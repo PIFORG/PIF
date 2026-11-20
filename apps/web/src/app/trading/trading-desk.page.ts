@@ -1,5 +1,8 @@
+import type { EchoOrderDraft } from '../core/echo/echo-api';
+import { EchoContextService } from '../core/echo/echo-context.service';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import '../../styles/lazy-trading';
 import {
   MarketApi,
   PortfolioApi,
@@ -16,20 +19,36 @@ import {
 } from '../core/api/trading-api';
 import { LineChartComponent, type ChartSeries } from '../shared/charts/charts.components';
 import { IconComponent } from '../shared/icon/icon.component';
-import { HeadingActionsSlot, PageHeadingComponent } from '../shared/page-heading/page-heading.component';
 import { WORKSPACE_PRIMITIVES } from '../shared/workspace/workspace.components';
 import { OrderTicketComponent } from './order-ticket.component';
-import { emptyTicket, type TicketDraft } from './ticket-draft';
-import { dateTime, describeTradingError, dt, pct, price, sectorLabel, shortTime, units } from './trading-format';
+import { emptyTicket, toOrderTerms, type TicketDraft } from './ticket-draft';
+import {
+  assetClassLabel,
+  dateTime,
+  describeTradingError,
+  dt,
+  pct,
+  price,
+  sectorLabel,
+  shortTime,
+  units,
+} from './trading-format';
 import {
   CreatePortfolioFormComponent,
   PortfolioPickerComponent,
-  ProvenanceNoteComponent,
   SignedAmountComponent,
 } from './trading-parts.components';
 import { OrdersTableComponent, PositionsTableComponent, TradesTableComponent } from './trading-tables.components';
 
 const RANGES: HistoryRange[] = ['1D', '5D', '1M', '3M', '6M', 'ALL'];
+const RANGE_LABELS: Record<HistoryRange, string> = {
+  '1D': '1 j',
+  '5D': '5 j',
+  '1M': '1 mois',
+  '3M': '3 mois',
+  '6M': '6 mois',
+  ALL: 'Tout',
+};
 const REFRESH_MS = 30_000;
 
 type Filter = 'ALL' | 'WATCHLIST' | AssetClass;
@@ -62,6 +81,8 @@ export function resultMessage(result: SubmitOrderResult): Toast {
       const what =
         order.type === 'STOP'
           ? `Stop-loss placé : ${units(order.quantity)} ${order.symbol} seront vendus au bid s'il descend à ${price(order.stopPrice)} DT.`
+          : order.type === 'TAKE_PROFIT'
+            ? `Prise de bénéfices placée : ${units(order.quantity)} ${order.symbol} seront vendus au bid s'il monte à ${price(order.stopPrice)} DT.`
           : `Votre ordre ${order.side === 'BUY' ? 'd\'achat' : 'de vente'} à cours limité de ${units(order.quantity)} ${order.symbol} à ${price(order.limitPrice)} DT est en cours.`;
       return { tone: 'pos', text: `${prefix}${what}${order.expiresAt ? ` Il expire le ${dateTime(order.expiresAt)} s'il n'est pas exécuté.` : ''}` };
     }
@@ -75,14 +96,11 @@ export function resultMessage(result: SubmitOrderResult): Toast {
   imports: [
     RouterLink,
     IconComponent,
-    PageHeadingComponent,
-    HeadingActionsSlot,
     ...WORKSPACE_PRIMITIVES,
     LineChartComponent,
     OrderTicketComponent,
     CreatePortfolioFormComponent,
     PortfolioPickerComponent,
-    ProvenanceNoteComponent,
     SignedAmountComponent,
     OrdersTableComponent,
     PositionsTableComponent,
@@ -117,6 +135,7 @@ export class TradingDeskPage {
   protected readonly toast = signal<Toast | null>(null);
 
   protected readonly ranges = RANGES;
+  protected readonly rangeLabel = RANGE_LABELS;
   protected readonly dash = '\u2014';
   protected readonly dt = dt;
   protected readonly price = price;
@@ -124,6 +143,7 @@ export class TradingDeskPage {
   protected readonly shortTime = shortTime;
   protected readonly dateTime = dateTime;
   protected readonly sectorLabel = sectorLabel;
+  protected readonly assetClassLabel = assetClassLabel;
 
   protected readonly portfolio = computed(() => this.portfolios()?.find((p) => p.id === this.activeId()) ?? null);
   protected readonly symbol = computed(() => this.draft().symbol);
@@ -142,10 +162,23 @@ export class TradingDeskPage {
     const watched = this.watched();
     return (this.market()?.instruments ?? []).filter((i) => {
       if (filter === 'WATCHLIST' && !watched.has(i.symbol)) return false;
-      if ((filter === 'EQUITY' || filter === 'FUND') && i.assetClass !== filter) return false;
+      if (
+        (filter === 'EQUITY' ||
+          filter === 'FUND' ||
+          filter === 'BOND' ||
+          filter === 'COMMODITY' ||
+          filter === 'FX') &&
+        i.assetClass !== filter
+      ) {
+        return false;
+      }
       return !text || i.symbol.toLowerCase().includes(text) || i.name.toLowerCase().includes(text) || i.sector.toLowerCase().includes(text);
     });
   });
+  /** Order ticket: only instruments eligible for paper trading (excludes non-tradable indices). */
+  protected readonly tradableInstruments = computed(() =>
+    (this.market()?.instruments ?? []).filter((i) => i.tradable !== false),
+  );
 
   /** The chart of the selected instrument, or null while its history is missing or belongs to another symbol. */
   protected readonly chart = computed(() => {
@@ -168,11 +201,25 @@ export class TradingDeskPage {
       rangeChange,
     };
   });
+  /** Parsed ticket for ÉCHO's pre-trade check; null until symbol and a positive quantity are typed. */
+  protected readonly echoDraft = computed<EchoOrderDraft | null>(() => {
+    const d = this.draft();
+    const qty = Number(d.quantity.trim());
+    if (!d.symbol || !(qty > 0)) return null;
+    const t = toOrderTerms(d);
+    return { symbol: t.symbol, side: t.side, type: t.type, quantity: t.quantity, limitPrice: t.limitPrice ?? null, stopPrice: t.stopPrice ?? null };
+  });
+  private readonly echo = inject(EchoContextService);
+  protected examineWithEcho(): void {
+    this.echo.askEcho('Examiner le risque de cet ordre');
+  }
   protected readonly formatAxis = (v: number) => v.toFixed(2);
 
   constructor() {
     void this.loadPortfolios();
     void this.loadMarket();
+    const echoCtx = inject(EchoContextService);
+    effect(() => echoCtx.publish({ symbol: this.symbol() || null, portfolioId: this.activeId(), orderDraft: this.echoDraft() }));
     inject(DestroyRef).onDestroy(() => (this.destroyed = true));
 
     effect(() => {
@@ -205,12 +252,19 @@ export class TradingDeskPage {
       this.marketApi
         .history(symbol, range)
         .then((data) => {
-          if (!cancelled) this.history.set(data);
+          if (cancelled) return;
+          this.history.set(data);
+          this.historyError.set(null);
         })
         .catch((err) => {
           if (!cancelled) {
             this.history.set(null);
-            this.historyError.set(describeTradingError(err, 'L\'historique des prix n\'a pas pu être chargé.'));
+            this.historyError.set(
+              describeTradingError(
+                err,
+                'L\'historique des prix n\'a pas pu être chargé. Réessayez ou choisissez un autre instrument.',
+              ),
+            );
           }
         });
       onCleanup(() => (cancelled = true));
@@ -246,7 +300,12 @@ export class TradingDeskPage {
       this.draft.update((d) => {
         if (d.symbol) return d;
         const requested = new URLSearchParams(window.location.search).get('symbol');
-        const initial = data.instruments.find((i) => i.symbol === requested) ?? data.instruments[0];
+        const tradable = data.instruments.filter((i) => i.tradable !== false);
+        const initial =
+          tradable.find((i) => i.symbol === requested) ??
+          tradable.find((i) => i.fictional) ??
+          tradable[0] ??
+          data.instruments[0];
         return { ...d, symbol: initial?.symbol ?? '' };
       });
     } catch (err) {
@@ -284,7 +343,11 @@ export class TradingDeskPage {
     this.draft.update((d) =>
       d.symbol === next && !side
         ? d
-        : { ...emptyTicket(next), side: side ?? d.side, type: d.type === 'STOP' && side !== 'SELL' ? 'MARKET' : d.type },
+        : {
+            ...emptyTicket(next),
+            side: side ?? d.side,
+            type: (d.type === 'STOP' || d.type === 'TAKE_PROFIT') && side !== 'SELL' ? 'MARKET' : d.type,
+          },
     );
   }
 

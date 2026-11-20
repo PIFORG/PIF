@@ -1,3 +1,4 @@
+import '../../styles/lazy-stress';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { describeApiError } from '../core/api/errors';
 import {
@@ -18,7 +19,6 @@ import {
 } from '../core/api/stress-api';
 import { FR } from '../core/i18n/fr';
 import { LineChartComponent, type ChartSeries } from '../shared/charts/charts.components';
-import { PageHeadingComponent } from '../shared/page-heading/page-heading.component';
 import { WORKSPACE_PRIMITIVES } from '../shared/workspace/workspace.components';
 import { mdt, num, pp, prob, pts, ratio } from './stress-format';
 
@@ -54,7 +54,7 @@ interface Gauge {
 @Component({
   selector: 'mtr-stress-testing-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PageHeadingComponent, ...WORKSPACE_PRIMITIVES, LineChartComponent],
+  imports: [...WORKSPACE_PRIMITIVES, LineChartComponent],
   host: { style: 'display: contents' },
   templateUrl: './stress-testing.page.html',
   styleUrl: './stress-testing.page.css',
@@ -163,8 +163,8 @@ export class StressTestingPage {
     if (!r || r.sensitivity.length < 2) return null;
     const min = r.thresholds.cet1Minimum * 100;
     const series: ChartSeries[] = [
-      { label: 'Banque conventionnelle', values: r.sensitivity.map((p) => p.CONVENTIONAL.cet1Ratio * 100), tone: 'brand' },
-      { label: 'Banque participative', values: r.sensitivity.map((p) => p.PARTICIPATIVE.cet1Ratio * 100), tone: 'cyan' },
+      { label: 'Banque conventionnelle', values: r.sensitivity.map((p) => p.CONVENTIONAL.cet1Ratio * 100), tone: 'brand', area: true },
+      { label: 'Banque participative', values: r.sensitivity.map((p) => p.PARTICIPATIVE.cet1Ratio * 100), tone: 'mauve' },
       { label: `Seuil CET1 ${num(min, 0)} %`, values: r.sensitivity.map(() => min), tone: 'muted', dashed: true },
     ];
     const first = r.sensitivity[0];

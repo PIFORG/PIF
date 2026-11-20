@@ -1,0 +1,184 @@
+# READINESS PostgreSQL — base principale `PIF`
+
+**Statut :** préparation technique complète · **aucune migration exécutée sur `PIF`**  
+**Date :** 2026-11-15  
+**Références :** `PLAN_MIGRATION_TAKE_PROFIT_PIF.md`, `MATRICE_EXHAUSTIVE_FINALISATION.md`, code `apps/api` + `tools/db-harness/prisma/schema.prisma`
+
+---
+
+## 1. Objectif
+
+Rendre le produit **prêt** à utiliser la base `PIF` après **autorisation explicite** de migration, sans nouvelle phase de développement applicatif pour les fonctionnalités déjà livrées (BOND/FX/COMMODITY pédagogiques, TAKE_PROFIT).
+
+---
+
+## 2. Écarts de schéma connus (ne pas déduire de la base de test)
+
+| Élément | `PIF_spring_test` (référence validée) | `PIF` (principale) | Action requise |
+|---|---|---|---|
+| Enum ordres `TradingOrderType` | `MARKET`, `LIMIT`, `STOP`, `TAKE_PROFIT` | `MARKET`, `LIMIT`, `STOP` (sans TAKE_PROFIT selon audit antérieur) | `ALTER TYPE … ADD VALUE 'TAKE_PROFIT'` |
+| Classes d’actifs BOND / FX / COMMODITY | instruments seed + valuation live sur test | à confirmer sur schéma réel avant apply | seed / upsert instruments pédagogiques si absents |
+| Tables actuarielles / scénarios | migrations harness présentes | vérifier présence | appliquer migrations manquantes si absentes |
+| Tables admin plateforme `platform_admin_flags` / `platform_news_items` / défis | migration `20261119220000_platform_admin_content` **appliquée sur `PIF_spring_test`** (2026-11-19) | **absentes sur `PIF`** | script `tools/db-harness/apply-admin-migration-isolated.mjs` refuse toute base ≠ `PIF_spring_test` ; reload store au `ApplicationReadyEvent` |
+| Données historiques | non concernées | **préserver** | migrations additives uniquement |
+
+> **Règle :** ne jamais inférer l’état de `PIF` depuis `PIF_spring_test`. Rejouer les requêtes de vérification **sur `PIF`** avant toute exécution.
+
+---
+
+## 3. Ordre de migration proposé (après autorisation + sauvegarde)
+
+1. **Sauvegarde** : `pg_dump` logique de `PIF` (schéma + données).
+2. **Vérification pré-migration** (enums, tables, contraintes).
+3. **Enum TAKE_PROFIT** (voir script ci-dessous / plan dédié).
+4. **Instruments BOND/FX/COMMODITY** si absents (upsert pédagogique TNDB, EURT, OILX — pas de cours réels inventés).
+5. **Migrations additives** éventuelles (actuariat / autres) déjà présentes dans le harness, uniquement si manquantes.
+6. **Admin content** `20261119220000_platform_admin_content` (flags + news) si la persistance hors JVM est souhaitée.
+7. **Vérifications post-migration**.
+8. **Smoke** API + parcours Angular sur données isolées (halt instrument, publish news, take-profit, BOND/FX).
+
+### 3.1 Script TAKE_PROFIT (idempotent)
+
+```sql
+BEGIN;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_enum e
+    JOIN pg_type t ON t.oid = e.enumtypid
+    JOIN pg_namespace n ON n.oid = t.typnamespace
+    WHERE n.nspname = 'public'
+      AND t.typname = 'TradingOrderType'
+      AND e.enumlabel = 'TAKE_PROFIT'
+  ) THEN
+    ALTER TYPE public."TradingOrderType" ADD VALUE 'TAKE_PROFIT';
+  END IF;
+END $$;
+COMMIT;
+```
+
+Adapter `typname` si le schéma réel diffère (`\dT+`).
+
+### 3.2 Vérification enum
+
+```sql
+SELECT e.enumlabel
+FROM pg_enum e
+JOIN pg_type t ON t.oid = e.enumtypid
+WHERE t.typname = 'TradingOrderType'
+ORDER BY e.enumsortorder;
+```
+
+---
+
+## 4. Prérequis
+
+- Autorisation écrite du propriétaire de `PIF`.
+- Version PostgreSQL connue (impact sur réversibilité des enums).
+- Application déjà déployée avec code TAKE_PROFIT / BOND / FX (présent dans `OrderType`, `TradingDtos`, `MarketService`).
+- Fenêtre de maintenance courte.
+- Aucune migration concurrente.
+
+---
+
+## 5. Tests sur copie isolée (recommandés avant `PIF`)
+
+1. Cloner le schéma (et éventuellement un échantillon anonymisé).
+2. Appliquer les scripts dans l’ordre.
+3. Exécuter `mvnw -P database-tests test` pointé sur la copie.
+4. Smoke Angular : négociation take-profit, cotations BOND/FX, stress, actuariat.
+5. Contrôler contraintes, index, lignes historiques inchangées.
+
+---
+
+## 6. Risques enums PostgreSQL
+
+- `ADD VALUE` est **difficilement réversible**.
+- Après insertion de lignes `TAKE_PROFIT`, un retrait d’enum implique souvent **recréation du type** ou **restauration du dump**.
+- Procédure de récupération réelle = **restauration de sauvegarde**.
+
+---
+
+## 7. Configuration applicative (sans secrets)
+
+Vérifier avant mise en service (valeurs hors rapport) :
+
+- URL JDBC / pool Hikari
+- Profil Spring (`default` vs test)
+- JWT / cookies / CORS / HTTPS
+- SMTP si notifications
+- Logs sans PII
+
+---
+
+## 8. Distinction critique
+
+**Migrer `PIF` ≠ obtenir des cotations boursières réelles.**  
+Les instruments pédagogiques restent synthétiques / fictifs sauf intégration fournisseur explicitement configurée.
+
+---
+
+## 9. Opérations manuelles restantes (hors code)
+
+| # | Opération | Qui | Bloquant prod ? |
+|---|---|---|---|
+| 1 | Autorisation migration `PIF` | propriétaire | oui |
+| 2 | `pg_dump` | ops | oui |
+| 3 | Apply TAKE_PROFIT (+ seeds si besoin) | DBA | oui pour take-profit en prod |
+| 4 | Smoke post-migration | QA | oui |
+| 5 | Basculer `DATABASE_URL` prod vers `PIF` migrée | ops | selon déploiement |
+
+**Aucune nouvelle phase de développement applicatif** n’est requise pour ces fonctionnalités déjà livrées, sous réserve que le schéma cible corresponde aux écarts documentés.
+
+---
+
+## 10. Confirmation session courante
+
+- **`PIF` non modifiée** pendant cette session.
+- Code métier TAKE_PROFIT / BOND / FX déjà présent et testé sur environnement isolé.
+- Document de plan TAKE_PROFIT existant : `docs/project/PLAN_MIGRATION_TAKE_PROFIT_PIF.md`.
+
+**MISE EN SERVICE EN ATTENTE D'AUTORISATION DE MIGRATION.**
+---
+
+## Mise à jour 2026-11-20 (campagne E2E clôture)
+
+- Migration admin / comptes E2E : **uniquement** `PIF_spring_test`.
+- Vérification: 0 utilisateurs `@pif-spring-test.local` sur `PIF` ; table `platform_news_items` absente de `PIF`.
+- **Aucune autorisation** de migration sur la base principale dans cette campagne.
+
+## Mise à jour 2026-11-20 (finalisation production — recontrôle)
+
+- Script : `node tools/e2e/check-pif-untouched.mjs`
+- `PIF` : 20 users, **0** `@pif-spring-test.local`, `platform_news_items` = **false**
+- `PIF_spring_test` : 28 users, comptes E2E admin/investor présents, `platform_news_items` = **true**
+- Aucune migration, seed ou écriture sur `PIF` pendant la campagne de finalisation.
+
+## Mise à jour 2026-11-20 (clôture définitive)
+
+- Suite Spring complète exécutée sur PIF_spring_test uniquement.
+- check-pif-untouched.mjs : PIF inchangée.
+
+## Mise à jour 2026-11-20 (mandat ultime — préparation contrôlée)
+
+### Probe lecture seule `PIF` (aucune écriture)
+- `TradingOrderType` : `MARKET`, `LIMIT`, `STOP` (**pas** `TAKE_PROFIT`)
+- Tables `platform_*` : **absentes**
+- Classes d’actifs : EQUITY (6) · FUND (1) — **pas** BOND/FX/COMMODITY
+- `public_tables` : 25 · `check-pif-untouched.mjs` → `writesOnMain: false`
+
+### Schéma isolé `PIF_spring_test` (représentatif / déjà migré)
+- `TradingOrderType` inclut `TAKE_PROFIT`
+- `platform_admin_flags`, `platform_news_items`, `platform_challenges`, `platform_challenge_entries`
+- Assets : EQUITY/FUND (+ BOND/FX/COMMODITY pédagogiques)
+- `apply-admin-migration-isolated.mjs` **refuse** toute base ≠ `PIF_spring_test` (prouvé sur `PIF`)
+- Spring `-P database-tests` : **3946** tests, 0 failure, BUILD SUCCESS sur schéma isolé
+- Application compatible schéma cible isolé : **OUI**
+
+### Critère « techniquement prêt »
+- Scripts TAKE_PROFIT + admin content + seeds pédagogiques : **présentés / testés en isolé**
+- Sauvegarde/restauration : procédure = `pg_dump` puis restauration (enums non rollback SQL universel)
+- Migration production `PIF` : **NON exécutée** · **EN_ATTENTE_AUTORISATION_MIGRATION_PIF**
+
+**Verdict Chantier B :** `PRET_POUR_MIGRATION_CONTROLEE`

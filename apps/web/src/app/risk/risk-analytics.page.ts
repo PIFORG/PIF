@@ -1,3 +1,4 @@
+import { EchoContextService } from '../core/echo/echo-context.service';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -17,7 +18,6 @@ import { formatNumber } from '../core/format/finance';
 import { sectorLabel } from '../trading/trading-format';
 import { FR } from '../core/i18n/fr';
 import { AllocationBarComponent, LineChartComponent, type ChartSeries } from '../shared/charts/charts.components';
-import { HeadingActionsSlot, PageHeadingComponent } from '../shared/page-heading/page-heading.component';
 import { WORKSPACE_PRIMITIVES } from '../shared/workspace/workspace.components';
 import { dateTime, describeTradingError, dt, pct } from '../trading/trading-format';
 import { MetricValueComponent, PortfolioPickerComponent, ProvenanceNoteComponent, SignedAmountComponent } from '../trading/trading-parts.components';
@@ -52,8 +52,6 @@ export class RiskMetricRowComponent {
   imports: [
     FormsModule,
     RouterLink,
-    PageHeadingComponent,
-    HeadingActionsSlot,
     ...WORKSPACE_PRIMITIVES,
     LineChartComponent,
     AllocationBarComponent,
@@ -108,7 +106,7 @@ export class RiskAnalyticsPage {
     const last = points[points.length - 1];
     const series: ChartSeries[] = [
       { label: 'Valeur', values: points.map((p) => p.equity), tone: 'brand', area: true },
-      { label: 'Apports nets', values: points.map((p) => p.netContributions), tone: 'muted', dashed: true },
+      { label: 'Apports nets', values: points.map((p) => p.netContributions), tone: 'mauve', dashed: true },
     ];
     return {
       enough: true as const,
@@ -159,6 +157,8 @@ export class RiskAnalyticsPage {
 
   constructor() {
     void this.loadPortfolios();
+    const echoCtx = inject(EchoContextService);
+    effect(() => echoCtx.publish({ portfolioId: this.activeId() }));
     inject(DestroyRef).onDestroy(() => (this.destroyed = true));
 
     effect(() => {

@@ -2,6 +2,7 @@ package com.pif.api.learning;
 
 import static com.pif.api.learning.LearningRepository.map;
 import static com.pif.api.learning.engine.MissionCatalog.MISSIONS;
+import com.pif.api.admin.PlatformAdminStore;
 import com.pif.api.data.Db;
 import com.pif.api.finance.Money;
 import com.pif.api.learning.LearningRepository.Session;
@@ -14,6 +15,7 @@ import com.pif.api.web.ApiException;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.*;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -24,8 +26,16 @@ public class LearningService {
   private final LearningRepository repo;
   private final TransactionTemplate tx;
   private final Clock clock;
-  public LearningService(LearningRepository repo, TransactionTemplate tx, Clock clock) {
+  private final PlatformAdminStore platformFlags;
+  @Autowired
+  public LearningService(LearningRepository repo, TransactionTemplate tx, Clock clock,
+      @Autowired(required = false) PlatformAdminStore platformFlags) {
     this.repo=repo; this.tx=tx; this.clock=clock;
+    this.platformFlags = platformFlags;
+  }
+  /** Test constructor. */
+  LearningService(LearningRepository repo, TransactionTemplate tx, Clock clock) {
+    this(repo, tx, clock, null);
   }
   private Instant now() { return clock.instant(); }
   private static ApiException error(HttpStatus status,String code,String message) { return new ApiException(status,code,message); }
@@ -81,9 +91,14 @@ public class LearningService {
     for(var m:MISSIONS) {
       var p=progress.get(m.slug());
       var active=sessions.stream().filter(s->s.kind().equals("MISSION")&&s.status().equals("ACTIVE")&&s.slug().equals(m.slug())).findFirst().orElse(null);
+      boolean adminDisabled = platformFlags != null
+          && platformFlags.isDisabled(PlatformAdminStore.FLAG_MISSION_PREFIX + m.slug());
       rows.add(map("slug",m.slug(),"version",m.version(),"order",m.order(),"title",LearningFr.missionTitle(m.slug(),m.title()),"level",m.level(),
-          "availability",m.availability(),"summary",m.summary(),"estimatedMinutes",m.estimatedMinutes(),
-          "competencies",LearningViews.competencies(m),"playable",MissionCatalog.isPlayable(m),
+          "availability",adminDisabled ? "DISABLED_BY_ADMIN" : m.availability(),
+          "summary",LearningFr.missionSummary(m.slug(),m.summary()),"estimatedMinutes",m.estimatedMinutes(),
+          "competencies",LearningViews.competencies(m),
+          "playable",!adminDisabled && MissionCatalog.isPlayable(m),
+          "adminDisabled",adminDisabled,
           "levelLocked",Definitions.LEVELS.indexOf(m.level())>Definitions.LEVELS.indexOf(unlocked),"relatedStorySlug",m.relatedStorySlug(),
           "progress",map("attempts",p==null?0:p.attempts(),"passed",p!=null&&p.passed(),"bestScore",p==null?null:p.bestScore(),
               "activeSessionId",active==null?null:active.id())));
@@ -92,6 +107,9 @@ public class LearningService {
   }
   public Map<String,Object> start(AuthUser user,String slug,String mode) {
     var m=mission(slug);
+    if(platformFlags != null && platformFlags.isDisabled(PlatformAdminStore.FLAG_MISSION_PREFIX + slug)) {
+      throw error(HttpStatus.FORBIDDEN,"MISSION_DISABLED","Cette mission a été désactivée par un administrateur.");
+    }
     if(!MissionCatalog.isPlayable(m))throw error(HttpStatus.CONFLICT,"MISSION_NOT_AVAILABLE",com.pif.api.web.Messages.get("learning.mission_unavailable"));
     return tx.execute(status->{
       // Lock the owner, as no active-session uniqueness constraint exists in the preserved schema.
@@ -331,6 +349,33 @@ public class LearningService {
         "note", LearningFr.timemachineCompareNote(),
         "sessions",List.of(comparison(a),comparison(b)));
   }
+  /**
+   * Read-only Time Machine for ÉCHO: replays the recorded decisions before {@code from}, then holds until the
+   * end (same rule as a HOLD branch). Nothing is persisted, no command is appended, scoring is untouched.
+   */
+  public Map<String,Object> whatIfHold(AuthUser user,UUID id,int from) {
+    var l=load(user.id(),id,false);
+    if(l.session().status().equals("ACTIVE"))throw error(HttpStatus.CONFLICT,"BRANCH_REQUIRES_ENDED_SESSION",
+        com.pif.api.web.Messages.get("learning.branch_requires_ended"));
+    int last=Math.max(1,l.session().seq());
+    int seq=Math.max(1,Math.min(from,last));
+    var log=l.commands().stream().map(c->new Simulator.RecordedCommand(c.seq(),c.command())).toList();
+    var played=TimeMachine.play(l.ctx(),TimeMachine.branchCommands(l.ctx(),log,seq,"HOLD")).state();
+    var actual=l.state();
+    var decisions=l.commands().stream().filter(c->c.command().isPlaceOrder()||c.command().type().equals("CANCEL_ORDER"))
+        .map(c->map("seq",c.seq(),"step",c.step(),"outcome",c.outcome(),"command",c.command().toJson())).toList();
+    return map("sessionId",id,"missionSlug",l.session().slug(),
+        "missionTitle",LearningFr.missionTitle(l.ctx().mission().slug(),l.ctx().mission().title()),
+        "fromSeq",seq,"strategy","HOLD","persisted",false,"decisions",decisions,
+        "actual",outcome(l.ctx(),actual),"alternative",outcome(l.ctx(),played));
+  }
+  private Map<String,Object> outcome(Context ctx,SimState state) {
+    var a=state.status.equals("ACTIVE")?null:Assessments.assessSession(ctx,state);
+    return map("status",state.status,"metrics",LearningViews.metricsView(ctx,state),
+        "assessment",a==null?null:map("total",a.total(),"passed",a.passed(),
+            "components",a.components().stream().map(c->map("key",c.key(),"score",c.score())).toList()),
+        "equityCurve",curve(state));
+  }
   public Map<String,Object> profile(AuthUser user) {
     var progress=progress(user.id());var mastery=Mastery.computeMastery(repo.observations(user.id()));var sessions=repo.sessions(user.id());
     var assessments=sessions.stream().filter(s->s.kind().equals("MISSION")).map(s->{
@@ -354,7 +399,12 @@ public class LearningService {
         "stats",map("missionsPassed",progress.values().stream().filter(Mastery.MissionProgress::passed).count(),"missionsAttempted",progress.size(),
             "assessedSessions",assessments.size(),"implementedMissions",MISSIONS.stream().filter(m->m.availability().equals("IMPLEMENTED")).count(),
             "playableMissions",MISSIONS.stream().filter(MissionCatalog::isPlayable).count()),"activeSessions",active,"recentAssessments",recent,
-        "recommendations",Mastery.recommend(MISSIONS,progress,mastery,user.user().experienceLevel()).stream().map(Mastery.Recommendation::toJson).toList(),
+        "recommendations",Mastery.recommend(MISSIONS,progress,mastery,user.user().experienceLevel()).stream().map(r->{
+          var row=new java.util.LinkedHashMap<>(r.toJson());
+          row.put("title",LearningFr.missionTitle(r.slug(),r.title()));
+          row.put("reason",LearningFr.recommendationReason(r.reason()));
+          return row;
+        }).toList(),
         "calibration",map("ratedOrders",rated,"observations",observed,"minimumOrders",Assessments.CALIBRATION_MIN_ORDERS,"interpretable",observed>=Assessments.CALIBRATION_MIN_ORDERS,
             "brierScore",observed>0?brier/observed:null,"meanConfidence",rated>0?confidence/rated:null,"hitRate",observed>0?hits/observed:null,"signals",signals,
             "note", LearningFr.profileCalibrationNote(Assessments.CALIBRATION_MIN_ORDERS)));

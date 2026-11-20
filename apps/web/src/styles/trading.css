@@ -1,5 +1,90 @@
 /* apps/web/src/components/trading/trading.module.css with a tr- prefix. Uses the workspace tokens only. */
 
+.tr-pageTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid color-mix(in srgb, var(--mtr-border) 55%, transparent);
+}
+
+.tr-pageEyebrow {
+  margin: 0 0 0.2rem;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--mtr-text-3);
+}
+
+.tr-pageTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.tr-pageLede {
+  margin: 0.15rem 0 0;
+  font-size: 0.75rem;
+  color: var(--mtr-text-3);
+  max-width: 42rem;
+}
+
+.tr-tapeStrip {
+  display: flex;
+  flex-wrap: wrap;
+  margin-bottom: var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--mtr-border) 70%, transparent);
+  border-radius: var(--radius-sm);
+  background: var(--mtr-surface);
+  overflow: hidden;
+}
+
+.tr-tapeCell {
+  flex: 1 1 8rem;
+  min-width: 7rem;
+  padding: 0.55rem 0.85rem;
+  border-right: 1px solid color-mix(in srgb, var(--mtr-border) 60%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.tr-tapeCell:last-child {
+  border-right: 0;
+}
+
+.tr-tapeLabel {
+  display: block;
+  font-size: 0.625rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--mtr-text-3);
+}
+
+.tr-tapeValue {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--mtr-text);
+}
+
+.tr-tapeHint {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: var(--mtr-text-3);
+}
+
 .tr-kpis {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -62,13 +147,14 @@
   display: flex;
   align-items: flex-start;
   gap: var(--space-2);
-  margin-bottom: var(--space-4);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--mtr-border);
-  background: var(--mtr-surface);
+  margin-bottom: var(--space-3);
+  padding: var(--space-2) 0;
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--mtr-border) 55%, transparent);
+  background: transparent;
   color: var(--mtr-text-2);
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
 }
 
 .tr-provenance strong {
@@ -118,6 +204,12 @@
   background: transparent;
   text-align: left;
   cursor: pointer;
+  transition: background-color var(--mtr-dur-hover) var(--mtr-ease-standard);
+}
+
+.tr-instrumentButton:focus-visible {
+  outline: 2px solid var(--mtr-focus);
+  outline-offset: -2px;
 }
 
 .tr-instrumentButton:hover {
@@ -213,8 +305,8 @@
   gap: var(--space-2);
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 1.75rem;
-  font-weight: 650;
+  font-size: 1.5rem;
+  font-weight: 600;
   letter-spacing: -0.02em;
 }
 
@@ -227,23 +319,32 @@
   display: inline-flex;
   flex-wrap: wrap;
   gap: 2px;
-  padding: 3px;
-  border-radius: var(--radius-md);
+  padding: 2px;
+  border-radius: var(--radius-sm);
   background: var(--mtr-sunken);
-  border: 1px solid var(--mtr-border);
+  border: 1px solid color-mix(in srgb, var(--mtr-border) 65%, transparent);
 }
 
 .tr-ranges button {
-  min-width: 2.6rem;
-  min-height: 2rem;
+  min-width: 2.4rem;
+  min-height: 1.85rem;
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--mtr-text-2);
   font: inherit;
-  font-size: 0.75rem;
-  font-weight: 600;
+  font-size: 0.6875rem;
+  font-weight: 500;
   cursor: pointer;
+  transition:
+    background-color var(--mtr-dur-hover) var(--mtr-ease-standard),
+    color var(--mtr-dur-hover) var(--mtr-ease-standard),
+    box-shadow var(--mtr-dur-select) var(--mtr-ease-standard);
+}
+
+.tr-ranges button:focus-visible {
+  outline: 2px solid var(--mtr-focus);
+  outline-offset: 1px;
 }
 
 .tr-ranges button:hover {
@@ -343,6 +444,15 @@
   font: inherit;
   font-weight: 600;
   cursor: pointer;
+  transition:
+    background-color var(--mtr-dur-hover) var(--mtr-ease-standard),
+    color var(--mtr-dur-hover) var(--mtr-ease-standard),
+    box-shadow var(--mtr-dur-select) var(--mtr-ease-standard);
+}
+
+.tr-segmented button:focus-visible {
+  outline: 2px solid var(--mtr-focus);
+  outline-offset: 1px;
 }
 
 .tr-segmented button[aria-pressed='true'] {
@@ -510,10 +620,10 @@
 
 .tr-chartPlot {
   min-height: 220px;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   background: var(--mtr-sunken);
-  border: 1px solid var(--mtr-border);
-  padding: var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--mtr-border) 60%, transparent);
+  padding: var(--space-2);
 }
 
 .tr-emptyInline {
@@ -604,10 +714,10 @@
 }
 
 .tr-contextLabel {
-  margin: var(--space-4) 0 var(--space-2);
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  margin: var(--space-3) 0 var(--space-2);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
   color: var(--mtr-text-3);
 }
@@ -615,11 +725,11 @@
 /* ---------- Tape (desk + markets) ---------- */
 
 .tr-tape {
-  gap: 1px;
-  padding: 1px;
-  background: var(--mtr-border);
-  border: 1px solid var(--mtr-border);
-  border-radius: var(--radius-md);
+  gap: 0;
+  padding: 0;
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--mtr-border) 65%, transparent);
+  border-radius: var(--radius-sm);
   overflow: hidden;
 }
 
@@ -644,9 +754,9 @@
 }
 
 .tr-deskPage .tr-areaMarket .ws-panel {
-  background: var(--mtr-sunken);
+  background: var(--mtr-surface);
   padding: var(--space-3);
-  border-color: var(--mtr-border-strong);
+  border-color: color-mix(in srgb, var(--mtr-border) 70%, transparent);
 }
 
 .tr-deskPage .tr-areaMarket .ws-panelHead {
@@ -663,26 +773,26 @@
 
 .tr-deskPage .tr-instrumentRow[data-selected='true'] {
   border-color: transparent;
-  background: color-mix(in srgb, var(--mtr-brand) 16%, var(--mtr-surface));
-  box-shadow: inset 3px 0 0 var(--mtr-brand);
+  background: color-mix(in srgb, var(--mtr-brand) 10%, var(--mtr-surface));
+  box-shadow: inset 2px 0 0 var(--mtr-brand);
 }
 
 .tr-deskPage .tr-instrumentRow[data-status='HALTED'] {
-  border-style: dashed;
+  border-style: solid;
   border-color: color-mix(in srgb, var(--mtr-neg) 45%, var(--mtr-border));
+  background: var(--mtr-neg-soft);
 }
 
 .tr-deskPage .tr-areaChart .ws-panel {
-  border-color: color-mix(in srgb, var(--mtr-brand) 36%, var(--mtr-border));
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--mtr-brand) 8%, transparent), transparent 140px),
-    var(--mtr-surface);
-  box-shadow: var(--shadow-md);
+  border-color: var(--mtr-border);
+  background: var(--mtr-surface);
+  box-shadow: none;
 }
 
 .tr-deskPage .tr-bigPrice {
-  font-size: clamp(1.85rem, 2.2vw, 2.55rem);
-  letter-spacing: -0.03em;
+  font-size: clamp(1.5rem, 1.8vw, 2rem);
+  letter-spacing: -0.02em;
+  font-weight: 600;
 }
 
 .tr-deskPage .tr-areaChart .ch-plot {
@@ -691,22 +801,23 @@
     linear-gradient(var(--mtr-grid) 1px, transparent 1px),
     linear-gradient(90deg, var(--mtr-grid) 1px, transparent 1px);
   background-size: 22px 22px;
-  border: 1px solid var(--mtr-border);
-  border-radius: var(--radius-md);
+  border: 1px solid color-mix(in srgb, var(--mtr-border) 55%, transparent);
+  border-radius: var(--radius-sm);
 }
 
 .tr-deskPage .tr-quoteGrid {
-  margin-top: 0;
-  padding: var(--space-3);
-  border: 1px solid var(--mtr-border);
-  border-radius: var(--radius-md);
-  background: var(--mtr-canvas);
+  margin-top: var(--space-2);
+  padding: var(--space-2) 0 0;
+  border: 0;
+  border-top: 1px solid var(--mtr-border);
+  border-radius: 0;
+  background: transparent;
 }
 
 .tr-deskPage .tr-quoteGrid dt {
-  font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  font-size: 0.625rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
 }
 
@@ -717,18 +828,19 @@
 }
 
 .tr-deskPage .tr-areaTicket > .ws-panel {
-  border-color: color-mix(in srgb, var(--mtr-brand) 50%, var(--mtr-border));
-  background:
-    radial-gradient(90% 42% at 100% 0%, color-mix(in srgb, var(--mtr-brand) 20%, transparent), transparent 62%),
-    var(--mtr-surface);
-  box-shadow: var(--mtr-shadow-md);
+  border-color: color-mix(in srgb, var(--mtr-border) 70%, transparent);
+  background: var(--mtr-surface);
+  box-shadow: none;
+  /* Action zone marker — keeps the order ticket distinct without neon chrome. */
+  border-top: 1px solid var(--mtr-brand);
 }
 
 .tr-deskPage .tr-areaTicket .tr-segmented button {
-  min-height: 2.65rem;
-  font-size: 0.72rem;
-  letter-spacing: 0.07em;
+  min-height: 2.4rem;
+  font-size: 0.6875rem;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
+  font-weight: 500;
 }
 
 .tr-deskPage .tr-areaTicket .input.num,
@@ -738,8 +850,8 @@
 }
 
 .tr-deskPage .tr-areaTicket .tr-actions .btn {
-  min-height: 2.75rem;
-  font-weight: 650;
+  min-height: 2.5rem;
+  font-weight: 600;
 }
 
 .tr-deskPage .tr-areaTicket .tr-review {
@@ -754,8 +866,8 @@
 }
 
 .tr-fold {
-  border: 1px solid var(--mtr-border);
-  border-radius: var(--radius-md);
+  border: 1px solid color-mix(in srgb, var(--mtr-border) 65%, transparent);
+  border-radius: var(--radius-sm);
   background: var(--mtr-surface);
   overflow: hidden;
 }
@@ -764,11 +876,11 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: 0.65rem var(--space-3);
+  padding: 0.55rem var(--space-3);
   cursor: pointer;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
   color: var(--mtr-text-2);
   list-style: none;
@@ -828,9 +940,9 @@
 }
 
 .tr-riskStrip dt {
-  font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
+  font-size: 0.625rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
   color: var(--mtr-text-3);
 }
@@ -859,13 +971,13 @@
   font-family: var(--font-sans);
   font-size: 0.62rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--mtr-amber);
   background: var(--mtr-amber-soft);
   border: 1px solid color-mix(in srgb, var(--mtr-amber) 40%, transparent);
-  border-radius: 999px;
-  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  padding: 2px 6px;
 }
 
 .tr-sourceSep {
@@ -877,9 +989,10 @@
   align-items: center;
   margin-bottom: var(--space-3);
   padding: var(--space-2);
-  background: var(--mtr-sunken);
-  border: 1px solid var(--mtr-border);
-  border-radius: var(--radius-md);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--mtr-border) 55%, transparent);
+  border-radius: 0;
 }
 
 .tr-search.tr-command .select {
@@ -887,20 +1000,221 @@
 }
 
 .tr-watchStrip .ws-panel {
-  border-left: 3px solid var(--mtr-amber);
-  background: color-mix(in srgb, var(--mtr-amber) 6%, var(--mtr-surface));
+  border-left: 2px solid color-mix(in srgb, var(--mtr-amber) 70%, var(--mtr-border));
+  background: var(--mtr-surface);
 }
 
 .tr-universe .ws-panel {
-  padding: var(--space-4);
-  background: var(--mtr-canvas);
-  border-color: color-mix(in srgb, var(--mtr-brand) 32%, var(--mtr-border));
-  box-shadow: var(--shadow-md);
+  padding: var(--space-3) var(--space-4);
+  background: var(--mtr-surface);
+  border-color: var(--mtr-border);
+  box-shadow: none;
 }
 
 .tr-reference .ws-panel {
   background: var(--mtr-sunken);
   box-shadow: none;
+}
+
+/* ---------- Markets board (terminal layout) ---------- */
+
+.tr-marketsBoard .tr-pageTopActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  justify-content: flex-end;
+}
+
+.tr-marketsBoard .tr-sourceInline {
+  margin: 0;
+}
+
+.tr-marketsLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16.5rem, 20rem);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.tr-marketsMain {
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--mtr-border) 65%, transparent);
+  border-radius: var(--radius-sm);
+  background: var(--mtr-surface);
+}
+
+.tr-marketsMainHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.tr-sectionTitle {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--mtr-text);
+}
+
+.tr-sectionMeta {
+  margin: 0.15rem 0 0;
+  font-size: 0.75rem;
+  color: var(--mtr-text-3);
+}
+
+.tr-marketsRail {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.tr-railBlock {
+  padding: var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--mtr-border) 65%, transparent);
+  border-radius: var(--radius-sm);
+  background: var(--mtr-surface);
+}
+
+.tr-railMuted {
+  background: var(--mtr-sunken);
+}
+
+.tr-railHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.tr-railEmpty {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--mtr-text-3);
+}
+
+.tr-watchChips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.tr-watchChips > li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.25rem;
+  align-items: stretch;
+}
+
+.tr-watchChip {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.45rem;
+  align-items: center;
+  min-height: 2.1rem;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid var(--mtr-border);
+  border-radius: var(--radius-sm);
+  background: var(--mtr-canvas);
+  color: inherit;
+  text-decoration: none;
+  font-size: 0.78rem;
+}
+
+.tr-watchChip:hover {
+  border-color: color-mix(in srgb, var(--mtr-brand) 40%, var(--mtr-border));
+  background: color-mix(in srgb, var(--mtr-brand) 8%, var(--mtr-surface));
+  text-decoration: none;
+}
+
+.tr-watchChipRemove {
+  border: 1px solid var(--mtr-border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--mtr-text-3);
+  cursor: pointer;
+  min-width: 2.1rem;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.tr-watchChipRemove:hover {
+  color: var(--mtr-neg);
+  border-color: var(--mtr-neg);
+}
+
+.tr-newsList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.65rem;
+}
+
+.tr-newsList li {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.tr-newsList strong {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--mtr-text);
+}
+
+.tr-newsList span {
+  font-size: 0.72rem;
+  color: var(--mtr-text-3);
+}
+
+.tr-fundGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55rem 0.75rem;
+  margin: var(--space-2) 0 0;
+}
+
+.tr-fundGrid dt {
+  margin: 0;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--mtr-text-3);
+}
+
+.tr-fundGrid dd {
+  margin: 0.1rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--mtr-text);
+}
+
+@media (max-width: 1100px) {
+  .tr-marketsLayout {
+    grid-template-columns: 1fr;
+  }
+
+  .tr-marketsRail {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .tr-marketsRail {
+    grid-template-columns: 1fr;
+  }
+
+  .tr-marketsBoard .tr-search.tr-command {
+    grid-template-columns: 1fr;
+  }
 }
 
 .tr-blotterTable tbody th strong {
@@ -936,6 +1250,96 @@
   box-shadow: inset 3px 0 0 var(--mtr-neg);
 }
 
+/* ---------- Portfolio wealth board ---------- */
+
+.tr-booksLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 19rem);
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  align-items: start;
+}
+
+.tr-booksMain,
+.tr-booksRail {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.tr-booksPanel {
+  padding: var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--mtr-border) 65%, transparent);
+  border-radius: var(--radius-sm);
+  background: var(--mtr-surface);
+}
+
+.tr-booksPanelHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.tr-booksBoard .tr-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.tr-booksPreview {
+  margin-top: var(--space-4);
+  display: grid;
+  gap: var(--space-3);
+}
+
+.tr-booksPreview .tr-booksStrip {
+  opacity: 0.92;
+  border-style: dashed;
+}
+
+.tr-tapeMuted {
+  color: var(--text-muted, #5b6b86);
+  font-weight: 500;
+}
+
+.tr-inlineLink {
+  color: var(--brand-primary, #123a7a);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.tr-inlineLink:hover,
+.tr-inlineLink:focus-visible {
+  text-decoration: underline;
+}
+
+.tr-booksHint {
+  margin: 0;
+  max-width: 52rem;
+  color: var(--text-muted, #5b6b86);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+@media (max-width: 1100px) {
+  .tr-booksLayout {
+    grid-template-columns: 1fr;
+  }
+
+  .tr-booksRail {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .tr-booksRail {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ---------- Portfolio story ---------- */
 
 .tr-narrative {
@@ -948,11 +1352,9 @@
 
 .tr-narrativeCurve .ws-panel {
   height: 100%;
-  border-color: color-mix(in srgb, var(--mtr-brand) 34%, var(--mtr-border));
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--mtr-brand) 10%, transparent), transparent 46%),
-    var(--mtr-surface);
-  box-shadow: var(--shadow-md);
+  border-color: var(--mtr-border);
+  background: var(--mtr-surface);
+  box-shadow: none;
 }
 
 .tr-narrativeCurve .ch-plot {
@@ -961,8 +1363,8 @@
     linear-gradient(var(--mtr-grid) 1px, transparent 1px),
     linear-gradient(90deg, var(--mtr-grid) 1px, transparent 1px);
   background-size: 22px 22px;
-  border: 1px solid var(--mtr-border);
-  border-radius: var(--radius-md);
+  border: 1px solid color-mix(in srgb, var(--mtr-border) 55%, transparent);
+  border-radius: var(--radius-sm);
 }
 
 .tr-narrativeRail {
@@ -983,14 +1385,14 @@
 }
 
 .tr-books .tr-narrativeRail .tr-kpis .ws-kpi:first-child {
-  background:
-    radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--mtr-brand) 18%, transparent), transparent 58%),
-    var(--mtr-sunken);
-  border-color: color-mix(in srgb, var(--mtr-brand) 28%, var(--mtr-border));
+  background: transparent;
+  border-color: transparent;
+  border-left: 2px solid var(--mtr-brand);
+  padding-left: var(--space-3);
 }
 
 .tr-books .tr-narrativeRail .tr-kpis .ws-kpi:first-child .ws-kpiValue {
-  font-size: 1.85rem;
+  font-size: 1.65rem;
 }
 
 .tr-cashFacts {
@@ -998,10 +1400,11 @@
   grid-template-columns: 1fr 1fr;
   gap: var(--space-3);
   margin: 0;
-  padding: var(--space-3);
-  border: 1px solid var(--mtr-border);
-  border-radius: var(--radius-md);
-  background: var(--mtr-sunken);
+  padding: var(--space-3) 0;
+  border: 0;
+  border-top: 1px solid color-mix(in srgb, var(--mtr-border) 55%, transparent);
+  border-radius: 0;
+  background: transparent;
 }
 
 .tr-cashFacts div:first-child {
@@ -1080,12 +1483,12 @@
   display: block;
   height: 100%;
   max-width: 100%;
-  background: linear-gradient(90deg, var(--mtr-brand-strong), var(--mtr-cyan));
+  background: var(--mtr-brand);
 }
 
 .tr-positions .ws-panel {
-  background: var(--mtr-canvas);
-  border-color: color-mix(in srgb, var(--mtr-brand) 22%, var(--mtr-border));
+  background: var(--mtr-surface);
+  border-color: var(--mtr-border);
 }
 
 .tr-riskBoard,
@@ -1243,24 +1646,13 @@
 }
 
 .tr-labShell::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: -1;
-  background:
-    radial-gradient(780px 400px at 88% -4%, color-mix(in srgb, var(--mtr-cyan) 10%, transparent), transparent 68%),
-    radial-gradient(600px 340px at 2% 22%, color-mix(in srgb, var(--mtr-brand) 11%, transparent), transparent 70%);
+  content: none;
 }
 
 .tr-riskShell .tr-kpis .ws-kpi,
 .tr-backtestShell .tr-kpis .ws-kpi {
-  border-color: color-mix(in srgb, var(--mtr-cyan) 18%, var(--mtr-border));
-  background: linear-gradient(
-    165deg,
-    color-mix(in srgb, var(--mtr-cyan) 5%, var(--mtr-surface)),
-    var(--mtr-surface)
-  );
+  border-color: var(--mtr-border);
+  background: var(--mtr-surface);
 }
 
 .tr-riskShell .ws-panel,
@@ -1287,4 +1679,271 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+}
+
+/* ---------- Terminal trading desk ---------- */
+
+.tr-terminal {
+  gap: 0.65rem;
+  padding-top: 0.35rem;
+}
+
+.tr-termHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid var(--mtr-border);
+  margin-bottom: 0.35rem;
+}
+
+.tr-termTitle h1 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--mtr-brand-text);
+  letter-spacing: -0.02em;
+}
+
+.tr-termMeta {
+  margin: 0.15rem 0 0;
+  font-size: 0.75rem;
+  color: var(--mtr-text-2);
+}
+
+.tr-termActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.tr-termStrip {
+  display: flex;
+  gap: 0.85rem;
+  margin: 0;
+}
+
+.tr-termStrip div {
+  min-width: 4.5rem;
+}
+
+.tr-termStrip dt {
+  margin: 0;
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--mtr-text-3);
+}
+
+.tr-termStrip dd {
+  margin: 0.1rem 0 0;
+  font-size: 0.875rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.tr-termPanel {
+  border: 1px solid var(--mtr-border);
+  background: var(--mtr-surface);
+  padding: 0.65rem 0.7rem;
+  border-radius: var(--radius-md);
+  min-width: 0;
+}
+
+.tr-termPanelHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.tr-termPanelHead h2 {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--mtr-brand-text);
+}
+
+.tr-termCount {
+  font-size: 0.6875rem;
+  color: var(--mtr-text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.tr-termOnboard h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+
+.tr-termOnboard {
+  display: grid;
+  grid-template-columns: minmax(12rem, 18rem) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+  margin-bottom: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+
+.tr-termOnboardCopy h2 {
+  margin: 0 0 0.35rem;
+  font-size: 1rem;
+}
+
+.tr-termOnboard p {
+  margin: 0;
+  color: var(--mtr-text-2);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+@media (max-width: 720px) {
+  .tr-termOnboard {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Terminal desk columns must respect the same breakpoints as .tr-deskPage .tr-desk.
+   An unconditional 3-col rule here outranked the responsive areas and pinned
+   chart/ticket/market into the first 270px track with an empty void on the right. */
+.tr-deskPage.tr-terminal .tr-desk {
+  gap: 0.55rem;
+  margin-bottom: 0.55rem;
+}
+
+@media (min-width: 1281px) {
+  .tr-deskPage.tr-terminal .tr-desk {
+    grid-template-columns: minmax(220px, 270px) minmax(0, 1fr) minmax(300px, 340px);
+    grid-template-areas: 'market chart ticket';
+  }
+}
+
+@media (max-width: 1280px) and (min-width: 1025px) {
+  .tr-deskPage.tr-terminal .tr-desk {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+    grid-template-areas:
+      'chart ticket'
+      'market ticket';
+  }
+}
+
+@media (max-width: 1024px) {
+  .tr-deskPage.tr-terminal .tr-desk {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'chart'
+      'ticket'
+      'market';
+  }
+}
+
+/* ---------- Backtesting research lab ---------- */
+
+.tr-btLab {
+  display: grid;
+  grid-template-columns: minmax(18rem, 24rem) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.tr-btConfig {
+  position: sticky;
+  top: 0.75rem;
+}
+
+.tr-btResults {
+  min-width: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.tr-btIdle {
+  padding: var(--space-4);
+  border: 1px dashed var(--mtr-border);
+  border-radius: var(--radius-md);
+  background: var(--mtr-sunken);
+}
+
+@media (max-width: 1100px) {
+  .tr-btLab {
+    grid-template-columns: 1fr;
+  }
+
+  .tr-btConfig {
+    position: static;
+  }
+}
+
+.tr-deskPage.tr-terminal .tr-areaChart .tr-termPanel {
+  border-left: 3px solid var(--mtr-brand-strong);
+}
+
+.tr-deskPage.tr-terminal .tr-areaChart .tr-termPanel,
+.tr-deskPage.tr-terminal .tr-areaTicket .tr-termPanel,
+.tr-deskPage.tr-terminal .tr-areaMarket .tr-termPanel {
+  background: var(--mtr-surface);
+  box-shadow: none;
+}
+
+.tr-chartName {
+  font-weight: 500;
+  color: var(--mtr-text-2);
+  font-size: 0.85em;
+}
+
+.tr-changeLine {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+  font-size: 0.8125rem;
+  color: var(--mtr-text-2);
+}
+
+.tr-blotter {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55rem;
+}
+
+.tr-termSideBlock {
+  max-height: 280px;
+  overflow: auto;
+}
+
+@media (max-width: 1100px) {
+  .tr-blotter {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .tr-termStrip {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
+/* ÉCHO pre-trade entry point under the order ticket (never submits). */
+.tr-echoCheck {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 1px dashed var(--color-accent);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-accent);
+  font: 500 12.5px/1.2 var(--font-sans);
+  cursor: pointer;
+}
+.tr-echoCheck:hover {
+  background: var(--color-accent-muted);
+}
+.tr-echoCheck:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }

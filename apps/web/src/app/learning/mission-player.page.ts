@@ -1,7 +1,9 @@
+import { EchoContextService } from '../core/echo/echo-context.service';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
+import '../../styles/lazy-learning';
 import { describeApiError, hasErrorCode } from '../core/api/errors';
 import {
   LEVEL_LABEL,
@@ -21,7 +23,6 @@ import {
 import { formatNumber } from '../core/format/finance';
 import { LineChartComponent, type ChartSeries } from '../shared/charts/charts.components';
 import { IconComponent } from '../shared/icon/icon.component';
-import { PageHeadingComponent } from '../shared/page-heading/page-heading.component';
 import { WORKSPACE_PRIMITIVES } from '../shared/workspace/workspace.components';
 import { sectorLabel } from '../trading/trading-format';
 import { ObjectiveListComponent, pct } from './learning-parts.components';
@@ -95,7 +96,6 @@ export class MissionMetricsComponent {
   imports: [
     RouterLink,
     IconComponent,
-    PageHeadingComponent,
     ...WORKSPACE_PRIMITIVES,
     LineChartComponent,
     ObjectiveListComponent,
@@ -159,8 +159,8 @@ export class MissionPlayerPage {
     const position = state.portfolio.positions.find((p) => p.symbol === selected);
     const stop = state.orders.find((o) => o.symbol === selected && o.type === 'STOP' && o.status === 'OPEN');
     const series: ChartSeries[] = [{ label: `${selected} cours médian`, values, tone: 'brand', area: true }];
-    if (position) series.push({ label: 'Votre coût moyen', values: values.map(() => position.averageCost), tone: 'muted', dashed: true });
-    if (stop?.stopPrice) series.push({ label: 'Votre seuil', values: values.map(() => stop.stopPrice as number), tone: 'cyan', dashed: true });
+    if (position) series.push({ label: 'Votre coût moyen', values: values.map(() => position.averageCost), tone: 'mauve', dashed: true });
+    if (stop?.stopPrice) series.push({ label: 'Votre seuil', values: values.map(() => stop.stopPrice as number), tone: 'violet', dashed: true });
     const stepWord = this.stepWord();
     const before = -firstStep;
     return {
@@ -176,7 +176,7 @@ export class MissionPlayerPage {
     if (!state) return null;
     const stepWord = this.stepWord();
     return {
-      series: [{ label: 'Valeur du portefeuille', values: state.equityCurve.map((p) => p.equity), tone: 'cyan', area: true }] as ChartSeries[],
+      series: [{ label: 'Valeur du portefeuille', values: state.equityCurve.map((p) => p.equity), tone: 'sky', area: true }] as ChartSeries[],
       xCount: state.steps + 1,
       summary: `Valeur du portefeuille du début jusqu'au ${stepWord.toLowerCase()} ${state.step} : ${formatDT(state.portfolio.equity)}.`,
       minSpan: (state.equityCurve[0]?.equity ?? state.portfolio.equity) * 0.04,
@@ -186,6 +186,8 @@ export class MissionPlayerPage {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => (this.destroyed = true));
+    const echoCtx = inject(EchoContextService);
+    effect(() => echoCtx.publish({ sessionId: this.sessionId() || null }));
     effect(() => {
       const id = this.sessionId();
       untracked(() => {

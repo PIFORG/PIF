@@ -60,7 +60,13 @@
       </div>
       @if (draft().type !== 'MARKET') {
         <div class="field">
-          <label class="field-label" for="ticket-price">{{ draft().type === 'LIMIT' ? 'Cours limite (DT)' : 'Cours stop (DT)' }}</label>
+          <label class="field-label" for="ticket-price">{{
+            draft().type === 'LIMIT'
+              ? 'Cours limite (DT)'
+              : draft().type === 'TAKE_PROFIT'
+                ? 'Cours de prise de bénéfices (DT)'
+                : 'Cours stop (DT)'
+          }}</label>
           <input
             id="ticket-price"
             class="input num"
@@ -87,8 +93,14 @@
     @if (draft().type === 'STOP' && draft().side === 'SELL') {
       <p class="tr-muted">Un stop attend que le cours acheteur descende jusqu'à votre cours stop, puis vend à ce cours. Il protège une position que vous détenez.</p>
     }
+    @if (draft().type === 'TAKE_PROFIT' && draft().side === 'SELL') {
+      <p class="tr-muted">Une prise de bénéfices attend que le cours acheteur monte jusqu'à votre seuil, puis vend au cours acheteur. Elle verrouille un gain sur une position détenue.</p>
+    }
     @if (draft().type === 'MARKET') {
-      <p class="tr-muted">Un ordre au marché s'exécute maintenant au meilleur prix, dans la limite de la quantité disponible ; le solde est annulé et ne reste pas en carnet.</p>
+      <p class="tr-muted">Un ordre au marché s'exécute maintenant au meilleur prix, dans la limite de la profondeur offerte sur cette période de cotation ; le solde est annulé (pas de liquidité fictive infinie).</p>
+    }
+    @if (draft().type === 'LIMIT') {
+      <p class="tr-muted">Un ordre à cours limité n'achète (ou ne vend) qu'au cours limite ou mieux. S'il n'est pas immédiatement exécutable, il reste ouvert jusqu'au croisement, à l'annulation ou à l'expiration.</p>
     }
 
     @if (notice()) {
@@ -142,8 +154,19 @@
           </ul>
         }
         <p class="tr-muted">
-          Cotation {{ price(r.quote.bid) }} / {{ price(r.quote.ask) }} à {{ shortTime(r.quote.asOf) }}.
-          {{ expired() ? "Cette cotation a expiré ; la confirmation actualisera d'abord l'aperçu." : 'Valable jusqu\'à ' + shortTime(r.quote.validUntil) + '.' }}
+          Cotation {{ price(r.quote.bid) }} / {{ price(r.quote.ask) }}.
+          @if (quoteIsHistorical()) {
+            Observation : clôture historique du {{ dateTime(r.quote.observationAsOf || r.quote.asOf) }}
+            (pas un cours live).
+            {{ expired()
+              ? "La fenêtre de confirmation de cet aperçu est terminée ; actualisez avant de confirmer."
+              : 'Confirmation de cet aperçu jusqu\'à ' + shortTime(r.quote.confirmUntil || r.quote.validUntil) + '.' }}
+          } @else {
+            À {{ shortTime(r.quote.asOf) }}.
+            {{ expired()
+              ? "Cette cotation a expiré ; la confirmation actualisera d'abord l'aperçu."
+              : 'Valable jusqu\'à ' + shortTime(r.quote.validUntil) + '.' }}
+          }
         </p>
       </section>
     }

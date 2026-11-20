@@ -1,5 +1,7 @@
+import { EchoContextService } from '../core/echo/echo-context.service';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import '../../styles/lazy-trading';
 import { hasErrorCode } from '../core/api/errors';
 import {
   PortfolioApi,
@@ -15,9 +17,8 @@ import {
 } from '../core/api/trading-api';
 import { formatNumber } from '../core/format/finance';
 import { AllocationBarComponent, LineChartComponent, type ChartSeries } from '../shared/charts/charts.components';
-import { HeadingActionsSlot, PageHeadingComponent } from '../shared/page-heading/page-heading.component';
 import { WORKSPACE_PRIMITIVES } from '../shared/workspace/workspace.components';
-import { dateTime, describeTradingError, dt, pct, sectorLabel } from './trading-format';
+import { assetClassLabelPlural, dateTime, describeTradingError, dt, pct, sectorLabel } from './trading-format';
 import {
   CreatePortfolioFormComponent,
   MetricValueComponent,
@@ -151,8 +152,6 @@ export class CashFlowFormComponent {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RouterLink,
-    PageHeadingComponent,
-    HeadingActionsSlot,
     ...WORKSPACE_PRIMITIVES,
     LineChartComponent,
     AllocationBarComponent,
@@ -186,6 +185,7 @@ export class PortfoliosPage {
 
   protected readonly dt = dt;
   protected readonly sectorLabel = sectorLabel;
+  protected readonly assetClassLabelPlural = assetClassLabelPlural;
   protected readonly pct = pct;
   protected readonly dateTime = dateTime;
   protected readonly signedPct = (v: number) => pct(v, true);
@@ -214,7 +214,7 @@ export class PortfoliosPage {
     const last = points[points.length - 1];
     const series: ChartSeries[] = [
       { label: 'Capitaux propres', values: points.map((p) => p.equity), tone: 'brand', area: true },
-      { label: 'Apports nets', values: points.map((p) => p.netContributions), tone: 'muted', dashed: true },
+      { label: 'Apports nets', values: points.map((p) => p.netContributions), tone: 'mauve', dashed: true },
     ];
     return {
       enough: true as const,
@@ -236,6 +236,8 @@ export class PortfoliosPage {
 
   constructor() {
     void this.loadPortfolios();
+    const echoCtx = inject(EchoContextService);
+    effect(() => echoCtx.publish({ portfolioId: this.activeId() }));
     inject(DestroyRef).onDestroy(() => (this.destroyed = true));
 
     effect(() => {

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, injec
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
+import '../../styles/lazy-learning';
 import { describeApiError, hasErrorCode } from '../core/api/errors';
 import {
   COMPETENCY_LABEL,
@@ -95,8 +96,8 @@ export class ComparisonViewComponent {
     const nameA = sessionName(a);
     const nameB = sessionName(b);
     const series: ChartSeries[] = [
-      { label: nameA, values: a.equityCurve.map((p) => p.equity), tone: 'brand' },
-      { label: nameB, values: b.equityCurve.map((p) => p.equity), tone: 'cyan', dashed: true },
+      { label: nameA, values: a.equityCurve.map((p) => p.equity), tone: 'brand', area: true },
+      { label: nameB, values: b.equityCurve.map((p) => p.equity), tone: 'mauve', dashed: true },
     ];
     return {
       nameA,

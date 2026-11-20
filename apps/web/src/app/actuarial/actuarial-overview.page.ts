@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import '../../styles/lazy-actuarial';
 import { ActuarialApi, type ActuarialOverview } from '../core/api/actuarial-api';
 import { FR } from '../core/i18n/fr';
 import { HeadingActionsSlot, PageHeadingComponent } from '../shared/page-heading/page-heading.component';
@@ -41,7 +42,7 @@ export class ActuarialOverviewPage {
   protected readonly ratio1 = (v: number) => ratio(v, 1);
   protected readonly workspaceText = (id: string) => WORKSPACE_TEXT[id] ?? '';
   protected readonly workspaceHref = (id: string) => ACTUARIAL_WORKSPACES.find((x) => x.id === id)?.href ?? null;
-  protected readonly savedDate = (iso: string) => new Date(iso).toLocaleDateString('en-GB');
+  protected readonly savedDate = (iso: string) => new Date(iso).toLocaleDateString('fr-FR');
 
   protected readonly markers = computed<ChartMarker[]>(() => {
     const r = this.data()?.reference.pricing;
