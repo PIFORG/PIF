@@ -10,7 +10,7 @@ Expose l’API HTTP sous le préfixe `/api` : authentification, marchés, portef
 ## Configuration
 
 ```bash
-copy .env.example .env
+copy .env .env
 # renseigner DATABASE_URL, secrets JWT / MFA, CORS_ORIGINS
 ```
 
