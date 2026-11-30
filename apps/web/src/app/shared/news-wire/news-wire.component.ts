@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ViewEncapsulation, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ViewEncapsulation, computed, inject, signal } from '@angular/core';
 import { NewsApi, type NewsFeed } from '../../core/api/news-api';
 import { describeApiError } from '../../core/api/errors';
 
@@ -35,7 +35,7 @@ interface WireItem {
           (focusin)="paused.set(true)"
           (focusout)="onFocusOut($event)"
         >
-          <div class="nw-track" [class.nw-paused]="paused() || reduceMotion()">
+          <div class="nw-track" [class.nw-paused]="paused() || reduceMotion()" [style.animationDuration.s]="scrollSeconds()">
             <div class="nw-seq">
               @for (item of items(); track item.id) {
                 <button type="button" class="nw-item" (click)="select(item.id)" [attr.aria-expanded]="selected() === item.id">
@@ -88,7 +88,12 @@ interface WireItem {
           </p>
           <p class="nw-detailTitle">{{ detail.title }}</p>
           <p class="nw-detailSummary">{{ detail.summary }}</p>
-          <button type="button" class="btn btn-ghost btn-sm" (click)="selected.set(null)">Fermer</button>
+          <div class="nw-detailActions">
+            @if (detail.url) {
+              <a class="btn btn-primary btn-sm" [href]="detail.url" target="_blank" rel="noopener noreferrer">Lire l'article ↗</a>
+            }
+            <button type="button" class="btn btn-ghost btn-sm" (click)="selected.set(null)">Fermer</button>
+          </div>
         </div>
       </div>
     }
@@ -101,6 +106,8 @@ export class FinancialNewsWireComponent {
   private userPaused = false;
 
   protected readonly items = signal<WireItem[]>([]);
+  /** Scroll duration grows with the number of headlines, so the reading speed stays constant and calm. */
+  protected readonly scrollSeconds = computed(() => Math.max(50, this.items().length * 8));
   protected readonly error = signal<string | null>(null);
   protected readonly loading = signal(true);
   protected readonly paused = signal(false);
@@ -111,6 +118,7 @@ export class FinancialNewsWireComponent {
     summary: string;
     sector: string;
     pedagogical: boolean;
+    url: string | null;
   } | null>(null);
 
   constructor() {
@@ -141,6 +149,7 @@ export class FinancialNewsWireComponent {
       summary: raw.summary,
       sector: raw.sector,
       pedagogical: isPedagogical(raw.provenance),
+      url: raw.originalUrl ?? null,
     });
     this.paused.set(true);
   }

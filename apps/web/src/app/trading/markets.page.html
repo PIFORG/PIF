@@ -146,6 +146,10 @@
     </section>
 
     <aside class="tr-marketsRail" aria-label="Suivi, actualités et fondamentaux">
+      <section class="tr-railBlock">
+        <mtr-news-tv />
+      </section>
+
       <section class="tr-railBlock" aria-labelledby="markets-watch-title">
         <div class="tr-railHead">
           <h2 id="markets-watch-title" class="tr-sectionTitle">Liste de suivi</h2>
@@ -154,7 +158,7 @@
         @if (!market()) {
           <div mtr-panel-skeleton [rows]="2"></div>
         } @else if (watchlist().length === 0) {
-          <p class="tr-railEmpty">Étoilez un instrument dans le tableau pour le suivre ici et en salle des marchés.</p>
+          <p class="tr-railEmpty">Étoilez un instrument pour le suivre ici et sur le desk.</p>
         } @else {
           <ul class="tr-watchChips">
             @for (i of watchlist(); track i.symbol) {

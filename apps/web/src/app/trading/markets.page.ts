@@ -17,6 +17,7 @@ import {
   units,
 } from './trading-format';
 import { SignedAmountComponent } from './trading-parts.components';
+import { NewsTvComponent } from './news-tv.component';
 
 const REFRESH_MS = 30_000;
 
@@ -131,7 +132,7 @@ export class InstrumentTableComponent {
 @Component({
   selector: 'mtr-markets-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, IconComponent, ...WORKSPACE_PRIMITIVES, SignedAmountComponent, InstrumentTableComponent],
+  imports: [RouterLink, IconComponent, ...WORKSPACE_PRIMITIVES, SignedAmountComponent, InstrumentTableComponent, NewsTvComponent],
   host: { style: 'display: contents' },
   templateUrl: './markets.page.html',
 })
