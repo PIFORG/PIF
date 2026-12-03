@@ -89,6 +89,8 @@ export class RoomSessionPage {
   protected readonly historyError = signal<string | null>(null);
   protected readonly marketError = signal<string | null>(null);
   protected readonly replay = signal<Record<string, unknown> | null>(null);
+  /** Only the clock date: polling replaces the room object every few seconds and must not reload the chart. */
+  private readonly simClock = computed(() => this.room()?.simClockDate ?? '');
 
   protected chatBody = '';
   protected convertPts = 50;
@@ -244,7 +246,7 @@ export class RoomSessionPage {
       const range = this.range();
       const kind = this.roomKind();
       const id = this.roomId();
-      const clock = this.room()?.simClockDate ?? '';
+      this.simClock();
       if (!symbol && kind !== 'ARCHIVE') return;
       let cancelled = false;
       untracked(() => this.historyError.set(null));
@@ -305,7 +307,9 @@ export class RoomSessionPage {
       const list = snap.instruments ?? [];
       this.instruments.set(list);
       this.marketError.set(null);
-      if (!list.some((i) => i.symbol === this.symbol()) && list[0]) {
+      // An Archive replay may chart a reference series (e.g. SPX) that is not in the tradable list: keep it.
+      const replaySymbol = this.roomKind() === 'ARCHIVE' ? String(this.replay()?.['symbol'] ?? '') : '';
+      if (!list.some((i) => i.symbol === this.symbol()) && this.symbol() !== replaySymbol && list[0]) {
         this.symbol.set(list[0].symbol);
       }
     } catch (err) {

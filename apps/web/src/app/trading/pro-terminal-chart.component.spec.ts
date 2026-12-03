@@ -1,6 +1,8 @@
-import { describeChartData } from './chart-data-badge';
+import { describeChartData, frDate } from './chart-data-badge';
 import {
   REPLAY_INTERVAL_MS,
+  REPLAY_SPEEDS,
+  replayIntervalForSpeed,
   buildCandles,
   buildFrames,
   ema,
@@ -46,6 +48,22 @@ describe('pro-terminal-chart replay', () => {
     expect(replayBarsDue(30, 0, REPLAY_INTERVAL_MS, 500)).toBe(30);
     expect(replayBarsDue(30, 60_000, REPLAY_INTERVAL_MS, 500)).toBe(500);
   });
+
+  it('offers ×1, ×10 and ×60 (N recorded sessions per second)', () => {
+    expect([...REPLAY_SPEEDS]).toEqual([1, 10, 60]);
+    expect(replayIntervalForSpeed(60)).toBe(REPLAY_INTERVAL_MS);
+    expect(replayIntervalForSpeed(10)).toBe(100);
+    expect(replayIntervalForSpeed(1)).toBe(1000);
+    // ×1 for 3 s from a paused bar 120 → exactly 3 more sessions; ×10 → 30 more.
+    expect(replayBarsDue(120, 3000, replayIntervalForSpeed(1), 5000)).toBe(123);
+    expect(replayBarsDue(120, 3000, replayIntervalForSpeed(10), 5000)).toBe(150);
+  });
+
+  it('resumes from the paused session instead of jumping ahead (clock re-anchored on resume)', () => {
+    // Paused at bar 200; on resume the anchor is the current bar and elapsed time restarts at 0.
+    expect(replayBarsDue(200, 0, replayIntervalForSpeed(60), 5000)).toBe(200);
+    expect(replayBarsDue(200, 160, replayIntervalForSpeed(60), 5000)).toBe(210);
+  });
 });
 
 describe('chart data badge', () => {
@@ -54,8 +72,21 @@ describe('chart data badge', () => {
     expect(describeChartData(false, 'REPLAY', null)?.label).toBe('SIMULÉ');
     expect(describeChartData(true, 'CLOSE', null)?.label).toBe('CLÔTURE RÉELLE');
     const replay = describeChartData(true, 'REPLAY', { shown: 3, total: 10, date: '2020-03-23', done: false });
-    expect(replay?.label).toBe('REJEU HISTORIQUE ×60');
-    expect(replay?.detail).toContain('2020-03-23');
+    expect(replay?.label).toBe('REJEU HISTORIQUE ×60 — données réelles');
+    expect(replay?.detail).toContain('23/03/2020');
+  });
+
+  it('names the BVMT source, the speed, the pause and the close date', () => {
+    const p = { shown: 3, total: 10, date: '2020-03-23', done: false };
+    const bvmt = describeChartData(true, 'REPLAY', p, { market: 'TN', speed: 60 });
+    expect(bvmt?.label).toBe('REJEU HISTORIQUE ×60 — données BVMT réelles');
+    expect(bvmt?.detail).toBe('Séance du 23/03/2020 · 3/10');
+    expect(describeChartData(true, 'REPLAY', p, { market: 'TN', speed: 10 })?.label).toContain('×10');
+    expect(describeChartData(true, 'REPLAY', p, { market: 'US' })?.label).toContain('données US réelles');
+    expect(describeChartData(true, 'REPLAY', p, { paused: true })?.detail).toMatch(/^En pause/);
+    const close = describeChartData(true, 'CLOSE', null, { market: 'TN', closeDate: '2026-10-29T15:00:00.000Z' });
+    expect(close?.label).toBe('CLÔTURE RÉELLE DU 29/10/2026');
+    expect(frDate('')).toBe('');
   });
 
   it('never labels a fictional instrument as a replay of real data', () => {

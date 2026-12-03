@@ -142,7 +142,7 @@
           <div class="tr-chartHead">
             <div>
               <h2 id="desk-chart-title">{{ inst.symbol }} <span class="tr-chartName">{{ inst.name }}</span></h2>
-              <div class="tr-bigPrice">{{ price(inst.quote?.mid) }} <small>DT mid</small></div>
+              <div class="tr-bigPrice">{{ price(inst.quote?.mid) }} <small>{{ inst.currency && inst.currency !== 'TND' ? inst.currency : 'DT' }} mid</small></div>
               @if (inst.changePct !== null) {
                 <span class="tr-changeLine"><span mtr-signed-amount [value]="inst.changePct / 100" kind="pct"></span> vs clôture</span>
               }
@@ -150,10 +150,21 @@
             <div class="tr-chartTools">
               @if (isReal()) {
                 <div class="tr-ranges" role="group" aria-label="Mode du graphique">
-                  <button type="button" [attr.aria-pressed]="chartMode() === 'REPLAY'" (click)="setChartMode('REPLAY')">Rejeu ×60</button>
+                  <button type="button" [attr.aria-pressed]="chartMode() === 'REPLAY'" (click)="setChartMode('REPLAY')">Rejeu</button>
                   <button type="button" [attr.aria-pressed]="chartMode() === 'CLOSE'" (click)="setChartMode('CLOSE')">Clôtures</button>
                 </div>
                 @if (replaying()) {
+                  <button
+                    type="button"
+                    class="tr-replayAgain tr-replayPlay"
+                    [attr.aria-pressed]="!replayPaused() && !replayProgress()?.done"
+                    (click)="toggleReplay()"
+                  >{{ replayPaused() || replayProgress()?.done ? '▶ Play' : '❚❚ Pause' }}</button>
+                  <div class="tr-ranges" role="group" aria-label="Vitesse du rejeu">
+                    @for (s of replaySpeeds; track s) {
+                      <button type="button" [attr.aria-pressed]="replaySpeed() === s" (click)="setReplaySpeed(s)">×{{ s }}</button>
+                    }
+                  </div>
                   <button type="button" class="tr-replayAgain" (click)="restartReplay()">Rejouer</button>
                 }
               }
@@ -183,6 +194,8 @@
                   [height]="440"
                   [replay]="true"
                   [replayRun]="replayRun()"
+                  [replayPaused]="replayPaused()"
+                  [replayIntervalMs]="replayIntervalMs()"
                   (replayProgress)="replayProgress.set($event)"
                 />
                 <p class="tr-muted">

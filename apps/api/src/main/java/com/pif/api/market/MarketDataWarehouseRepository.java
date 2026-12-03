@@ -207,25 +207,30 @@ public class MarketDataWarehouseRepository {
    * Limited to a readable sample of liquid names per source.
    */
   public List<Map<String, Object>> crisisSeriesCoverage(LocalDate start, LocalDate end) {
+    // At most 20 series per source, so one large source never crowds another (BVMT vs US archive) out.
     return jdbc.sql("""
-        SELECT b.source_id,
-               b.source_symbol,
-               COUNT(*)::bigint AS bars,
-               MIN(b.session_date) AS min_d,
-               MAX(b.session_date) AS max_d,
-               MIN(b.close_millimes) AS min_close,
-               MAX(b.close_millimes) AS max_close
-        FROM market_price_bars b
-        WHERE b.session_date >= :f AND b.session_date <= :t
-          AND b.source_symbol IN (
-            SELECT provider_symbol FROM instruments WHERE fictional = false AND provider_symbol IS NOT NULL
-            UNION
-            SELECT source_symbol FROM market_instruments_ext WHERE source_id = 'YAHOO'
-          )
-        GROUP BY b.source_id, b.source_symbol
-        HAVING COUNT(*) >= 3
-        ORDER BY b.source_id, bars DESC
-        LIMIT 40
+        SELECT source_id, source_symbol, bars, min_d, max_d, min_close, max_close
+        FROM (
+          SELECT b.source_id,
+                 b.source_symbol,
+                 COUNT(*)::bigint AS bars,
+                 MIN(b.session_date) AS min_d,
+                 MAX(b.session_date) AS max_d,
+                 MIN(b.close_millimes) AS min_close,
+                 MAX(b.close_millimes) AS max_close,
+                 ROW_NUMBER() OVER (PARTITION BY b.source_id ORDER BY COUNT(*) DESC, b.source_symbol) AS rn
+          FROM market_price_bars b
+          WHERE b.session_date >= :f AND b.session_date <= :t
+            AND b.source_symbol IN (
+              SELECT provider_symbol FROM instruments WHERE fictional = false AND provider_symbol IS NOT NULL
+              UNION
+              SELECT source_symbol FROM market_instruments_ext WHERE source_id = 'YAHOO'
+            )
+          GROUP BY b.source_id, b.source_symbol
+          HAVING COUNT(*) >= 3
+        ) s
+        WHERE rn <= 20
+        ORDER BY source_id, bars DESC, source_symbol
         """)
         .param("f", Date.valueOf(start))
         .param("t", Date.valueOf(end))

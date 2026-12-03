@@ -147,6 +147,10 @@ export interface HistoricalReplay {
   from: string | null;
   to: string | null;
   count: number;
+  /** Requested playback speed ×N (N sessions per second) and the matching delay between bars. */
+  speed?: number;
+  speeds?: number[];
+  intervalMs?: number;
   disclaimer: string;
   points: PriceHistoryPoint[];
 }

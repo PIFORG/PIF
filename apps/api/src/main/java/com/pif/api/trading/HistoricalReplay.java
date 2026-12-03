@@ -23,6 +23,11 @@ public final class HistoricalReplay {
 
   /** Kind exposed to clients; distinct from HISTORICAL (static closes) and FICTIONAL (simulator). */
   public static final String DATA_KIND = "HISTORICAL_REPLAY";
+  /** Playback speeds offered: ×N = N recorded sessions per second of playback. */
+  public static final List<Integer> SPEEDS = List.of(1, 10, 60);
+  public static final int DEFAULT_SPEED = 60;
+  /** Bars stored with only a close (e.g. the US 30-year archive): open/high/low are not sent, never invented. */
+  public static final String CLOSE_ONLY = "CLOSE_ONLY";
   /** Upper bound on bars per payload (~20 years of sessions). Older sessions are dropped first. */
   public static final int MAX_BARS = 5000;
 
@@ -34,6 +39,16 @@ public final class HistoricalReplay {
    * @param bars real bars in any order; sorted by session date and de-duplicated (last one wins)
    */
   public static Map<String, Object> payload(String symbol, String currency, List<Bar> bars, Provenance provenance) {
+    return payload(symbol, currency, bars, provenance, DEFAULT_SPEED);
+  }
+
+  /** Delay between two bars at speed ×N (×60 → 16 ms, ×10 → 100 ms, ×1 → 1000 ms). */
+  public static int intervalMs(int speed) {
+    return Math.max(1, 1000 / Math.max(1, speed));
+  }
+
+  public static Map<String, Object> payload(String symbol, String currency, List<Bar> bars, Provenance provenance,
+      int speed) {
     List<Bar> ordered = chronological(bars);
     if (ordered.size() > MAX_BARS) ordered = ordered.subList(ordered.size() - MAX_BARS, ordered.size());
     Map<String, Object> m = new LinkedHashMap<>();
@@ -46,6 +61,9 @@ public final class HistoricalReplay {
     m.put("from", ordered.isEmpty() ? null : ordered.get(0).sessionDate().toString());
     m.put("to", ordered.isEmpty() ? null : ordered.get(ordered.size() - 1).sessionDate().toString());
     m.put("count", ordered.size());
+    m.put("speed", speed);
+    m.put("speeds", SPEEDS);
+    m.put("intervalMs", intervalMs(speed));
     m.put("disclaimer", "Rejeu accéléré de clôtures journalières réelles enregistrées. "
         + "Aucune barre n'est inventée ; ce n'est ni un flux en direct ni une prévision.");
     m.put("points", ordered.stream().map(HistoricalReplay::point).toList());
@@ -72,9 +90,11 @@ public final class HistoricalReplay {
     Map<String, Object> point = new LinkedHashMap<>();
     point.put("at", Db.iso(at));
     point.put("mid", dt(b.close()));
-    point.put("open", dt(b.open()));
-    point.put("high", dt(b.high()));
-    point.put("low", dt(b.low()));
+    if (!CLOSE_ONLY.equals(b.quality())) {
+      point.put("open", dt(b.open()));
+      point.put("high", dt(b.high()));
+      point.put("low", dt(b.low()));
+    }
     point.put("close", dt(b.close()));
     if (b.volume() != null) point.put("volume", b.volume());
     return point;

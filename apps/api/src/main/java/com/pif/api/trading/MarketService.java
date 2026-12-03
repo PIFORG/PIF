@@ -42,6 +42,7 @@ import org.springframework.stereotype.Service;
 public class MarketService {
 
   private static final Duration DAY = Duration.ofDays(1);
+  private static final java.util.Set<String> US_SOURCES = java.util.Set.of("YAHOO", "STOOQ", "ARCHIVE_30Y");
   /** Historical warehouse closes (CMF/BVMT, Yahoo). Kind is HISTORICAL; freshness is last session close, not live. */
   private static final Provenance HISTORICAL_PROVENANCE = Provenance.WAREHOUSE_HISTORICAL;
 
@@ -220,6 +221,10 @@ public class MarketService {
    * instruments have no recorded sessions and are refused rather than replaying simulator output as history.
    */
   public Map<String, Object> replay(String symbol, LocalDate from, LocalDate to) {
+    return replay(symbol, from, to, HistoricalReplay.DEFAULT_SPEED);
+  }
+
+  public Map<String, Object> replay(String symbol, LocalDate from, LocalDate to, int speed) {
     InstrumentRow instrument = findInstrument(symbol);
     if (instrument.fictional() || !warehouse.tablesPresent()) {
       throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "REPLAY_UNAVAILABLE",
@@ -237,7 +242,7 @@ public class MarketService {
       throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "from doit précéder to.");
     }
     return HistoricalReplay.payload(instrument.symbol(), instrument.quoteCurrency(),
-        warehouse.barsBetween(src.get(), start, end), HISTORICAL_PROVENANCE);
+        warehouse.barsBetween(src.get(), start, end), HISTORICAL_PROVENANCE, speed);
   }
 
   /** Mid-only history point (fictional intraday / daily closes without OHLC). */
@@ -560,15 +565,18 @@ public class MarketService {
     m.put("kind", "HISTORICAL_EPISODES");
     m.put("note",
         "Épisodes documentés pour simulations. Les séries renvoyées sont bornées à [startDate, endDate] "
-            + "pour éviter toute fuite d'information future. Couverture BVMT dès 2018 ; US Yahoo dès 2008.");
+            + "pour éviter toute fuite d'information future. Couverture BVMT dès 2018 ; US selon les séries "
+            + "chargées (archive 30 ans dès 1995).");
     List<Map<String, Object>> episodes = warehouse.tablesPresent() ? warehouse.crisisEpisodes() : List.of();
     if (warehouse.tablesPresent()) {
       for (Map<String, Object> ep : episodes) {
         LocalDate start = LocalDate.parse(String.valueOf(ep.get("startDate")));
         LocalDate end = LocalDate.parse(String.valueOf(ep.get("endDate")));
-        ep.put("series", warehouse.crisisSeriesCoverage(start, end));
+        List<Map<String, Object>> series = warehouse.crisisSeriesCoverage(start, end);
+        ep.put("series", series);
         ep.put("bvmtCoverage", !end.isBefore(LocalDate.of(2018, 1, 1)));
-        ep.put("usCoverage", !end.isBefore(LocalDate.of(2008, 1, 1)));
+        // US coverage comes from the data actually loaded (Yahoo, Stooq or the 30-year archive), not a fixed year.
+        ep.put("usCoverage", series.stream().anyMatch(s -> US_SOURCES.contains(String.valueOf(s.get("sourceId")))));
       }
     }
     m.put("episodes", episodes);

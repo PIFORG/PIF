@@ -65,11 +65,18 @@ public class MarketController {
   @GetMapping("/instruments/{symbol}/replay")
   @Operation(summary = "Historical replay", description = "Every recorded daily bar (OHLC) of a real instrument, "
       + "oldest first, for an accelerated replay. dataKind is HISTORICAL_REPLAY: real sessions only, nothing "
-      + "simulated. Fictional instruments return 422 REPLAY_UNAVAILABLE. Optional from/to (YYYY-MM-DD).")
+      + "simulated. Fictional instruments return 422 REPLAY_UNAVAILABLE. Optional from/to (YYYY-MM-DD) and "
+      + "speed (1, 10 or 60 sessions per second, default 60) echoed with the matching intervalMs.")
   public Map<String, Object> replay(@PathVariable("symbol") String symbol,
       @RequestParam(name = "from", required = false) String from,
-      @RequestParam(name = "to", required = false) String to) {
-    return market.replay(symbol, isoDate("from", from), isoDate("to", to));
+      @RequestParam(name = "to", required = false) String to,
+      @RequestParam(name = "speed", required = false) Integer speed) {
+    int s = speed == null ? HistoricalReplay.DEFAULT_SPEED : speed;
+    if (!HistoricalReplay.SPEEDS.contains(s)) {
+      throw new com.pif.api.web.ApiException(org.springframework.http.HttpStatus.BAD_REQUEST, "VALIDATION_ERROR",
+          "speed doit valoir 1, 10 ou 60.");
+    }
+    return market.replay(symbol, isoDate("from", from), isoDate("to", to), s);
   }
 
   private static java.time.LocalDate isoDate(String field, String raw) {

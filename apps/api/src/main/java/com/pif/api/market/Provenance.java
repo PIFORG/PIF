@@ -9,12 +9,13 @@ import java.util.Map;
  */
 public record Provenance(String providerId, String kind, String currency, String description) {
 
-  /** Warehouse session closes (CMF/BVMT, Yahoo) — last available close, not a live feed. */
+  /** Warehouse session closes (CMF/BVMT, US 30-year archive, Yahoo) — last available close, not a live feed. */
   public static final Provenance WAREHOUSE_HISTORICAL = new Provenance(
       "market-warehouse-v1",
       "HISTORICAL",
       "MIXED",
-      "Observations de séance historiques validées (CMF/BVMT, Yahoo). Affiche la dernière clôture disponible — "
+      "Observations de séance historiques validées (CMF/BVMT, archive US 30 ans, Yahoo). "
+          + "Affiche la dernière clôture disponible — "
           + "ce n'est ni un cours live ni un simple « delayed quote » d'un feed temps réel.");
 
   public Map<String, Object> toJson() {

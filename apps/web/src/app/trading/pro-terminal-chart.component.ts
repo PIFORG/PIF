@@ -243,6 +243,14 @@ export function buildFrames(points: PriceHistoryPoint[]): ChartFrames {
 export const REPLAY_SEED_BARS = 30;
 /** One recorded session every 16 ms ≈ 60 sessions per second, shown to users as "×60". */
 export const REPLAY_INTERVAL_MS = 16;
+/** Speeds offered to users: ×N = N recorded sessions per second. */
+export const REPLAY_SPEEDS = [1, 10, 60] as const;
+export type ReplaySpeed = (typeof REPLAY_SPEEDS)[number];
+
+/** Delay between two replayed bars at speed ×N (×60 → 16 ms, ×10 → 100 ms, ×1 → 1000 ms). */
+export function replayIntervalForSpeed(speed: number): number {
+  return Math.max(1, Math.floor(1000 / Math.max(1, speed)));
+}
 
 export interface ReplayProgress {
   /** Bars currently drawn. */
@@ -322,6 +330,8 @@ export class ProTerminalChartComponent {
   readonly replayIntervalMs = input(REPLAY_INTERVAL_MS);
   /** Bump to restart the replay from the beginning. */
   readonly replayRun = input(0);
+  /** Freeze the replay on the current bar; resuming continues from there (no restart). */
+  readonly replayPaused = input(false);
   /** Emitted after every replayed bar (and once when the replay starts). */
   readonly replayProgress = output<ReplayProgress>();
 
@@ -331,6 +341,18 @@ export class ProTerminalChartComponent {
   private chart: IChartApi | null = null;
   private resizeObs: ResizeObserver | null = null;
   private replayTimer: number | null = null;
+  /**
+   * Live replay state. Pacing is anchored: bars due = anchorShown + elapsed-since-anchorTime / step, so pausing or
+   * changing speed re-anchors and continues from the current bar instead of redrawing the chart.
+   */
+  private run: {
+    series: ChartSeries;
+    frames: ReturnType<typeof buildFrames>;
+    shown: number;
+    anchorShown: number;
+    anchorTime: number;
+    step: number;
+  } | null = null;
 
   protected readonly summary = computed(() => {
     const symbol = this.symbol();
@@ -351,12 +373,24 @@ export class ProTerminalChartComponent {
       const h = this.height();
       const shocks = this.shocks();
       const replay = this.replay();
-      const interval = this.replayIntervalMs();
       this.replayRun();
       // Ensure view child is resolved after first render.
       const el = this.host()?.nativeElement;
       if (!el) return;
-      untracked(() => this.render(el, pts, symbol, h, shocks, replay, interval));
+      untracked(() => this.render(el, pts, symbol, h, shocks, replay));
+    });
+
+    // Pause / resume / speed: never redraws, only re-anchors the clock of the running replay.
+    effect(() => {
+      const paused = this.replayPaused();
+      const step = Math.max(1, this.replayIntervalMs());
+      untracked(() => {
+        const run = this.run;
+        if (!run) return;
+        this.stopReplay();
+        run.step = step;
+        if (!paused) this.startReplay();
+      });
     });
 
     this.destroyRef.onDestroy(() => this.teardown());
@@ -367,8 +401,30 @@ export class ProTerminalChartComponent {
     this.replayTimer = null;
   }
 
+  /** (Re)starts the animation from the current bar at the current step. */
+  private startReplay(): void {
+    const run = this.run;
+    if (!run || run.shown >= run.frames.candles.length) return;
+    run.anchorShown = run.shown;
+    run.anchorTime = performance.now();
+    const tick = (now: number) => {
+      if (!this.chart || this.run !== run) return this.stopReplay();
+      const due = replayBarsDue(run.anchorShown, now - run.anchorTime, run.step, run.frames.candles.length);
+      while (run.shown < due) {
+        this.updateFrame(run.series, run.frames, run.shown);
+        run.shown += 1;
+      }
+      const progress = replayProgressAt(run.frames.candles, run.shown);
+      this.replayProgress.emit(progress);
+      if (progress.done) return this.stopReplay();
+      this.replayTimer = window.requestAnimationFrame(tick);
+    };
+    this.replayTimer = window.requestAnimationFrame(tick);
+  }
+
   private teardown(): void {
     this.stopReplay();
+    this.run = null;
     this.resizeObs?.disconnect();
     this.resizeObs = null;
     this.chart?.remove();
@@ -382,7 +438,6 @@ export class ProTerminalChartComponent {
     height: number,
     shocks: ChartShock[] = [],
     replay = false,
-    intervalMs = REPLAY_INTERVAL_MS,
   ): void {
     this.teardown();
     const frames = buildFrames(points);
@@ -443,26 +498,11 @@ export class ProTerminalChartComponent {
     this.resizeObs.observe(el);
 
     if (!replay) return;
-    let shown = seed;
-    this.replayProgress.emit(replayProgressAt(candles, shown));
-    if (shown >= candles.length) return;
     // Pace by elapsed time, not by timer ticks: each animation frame appends every bar that is due, so the
-    // replay keeps its ×60 rate even when frames or timers are slowed by a busy page.
-    const step = Math.max(1, intervalMs);
-    const started = performance.now();
-    const tick = (now: number) => {
-      if (!this.chart) return this.stopReplay();
-      const due = replayBarsDue(seed, now - started, step, candles.length);
-      while (shown < due) {
-        this.updateFrame(series, frames, shown);
-        shown += 1;
-      }
-      const progress = replayProgressAt(candles, shown);
-      this.replayProgress.emit(progress);
-      if (progress.done) return this.stopReplay();
-      this.replayTimer = window.requestAnimationFrame(tick);
-    };
-    this.replayTimer = window.requestAnimationFrame(tick);
+    // replay keeps its rate even when frames or timers are slowed by a busy page.
+    this.run = { series, frames, shown: seed, anchorShown: seed, anchorTime: 0, step: Math.max(1, this.replayIntervalMs()) };
+    this.replayProgress.emit(replayProgressAt(candles, seed));
+    if (!this.replayPaused()) this.startReplay();
   }
 
   private addSeries(chart: IChartApi, height: number): ChartSeries {

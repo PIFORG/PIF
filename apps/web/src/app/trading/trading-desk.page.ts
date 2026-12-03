@@ -22,7 +22,13 @@ import { IconComponent } from '../shared/icon/icon.component';
 import { WORKSPACE_PRIMITIVES } from '../shared/workspace/workspace.components';
 import { OrderTicketComponent } from './order-ticket.component';
 import { describeChartData } from './chart-data-badge';
-import { ProTerminalChartComponent, type ReplayProgress } from './pro-terminal-chart.component';
+import {
+  ProTerminalChartComponent,
+  REPLAY_SPEEDS,
+  replayIntervalForSpeed,
+  type ReplayProgress,
+  type ReplaySpeed,
+} from './pro-terminal-chart.component';
 import { emptyTicket, toOrderTerms, type TicketDraft } from './ticket-draft';
 import {
   assetClassLabel,
@@ -135,6 +141,11 @@ export class TradingDeskPage {
   protected readonly replayError = signal<string | null>(null);
   protected readonly replayRun = signal(0);
   protected readonly replayProgress = signal<ReplayProgress | null>(null);
+  /** Play / Pause and speed of the replay: pausing or changing speed continues from the current session. */
+  protected readonly replayPaused = signal(false);
+  protected readonly replaySpeed = signal<ReplaySpeed>(60);
+  protected readonly replaySpeeds = REPLAY_SPEEDS;
+  protected readonly replayIntervalMs = computed(() => replayIntervalForSpeed(this.replaySpeed()));
 
   protected readonly openOrders = signal<OrderView[] | null>(null);
   protected readonly trades = signal<ExecutionView[] | null>(null);
@@ -197,7 +208,15 @@ export class TradingDeskPage {
    * What the chart shows, always visible: recorded closes, an accelerated replay of them, or simulator output.
    * A replayed or simulated curve never passes for a live feed.
    */
-  protected readonly dataBadge = computed(() => describeChartData(this.isReal(), this.chartMode(), this.replayProgress()));
+  protected readonly dataBadge = computed(() => {
+    const inst = this.instrument();
+    return describeChartData(this.isReal(), this.chartMode(), this.replayProgress(), {
+      speed: this.replaySpeed(),
+      paused: this.replayPaused(),
+      market: inst?.market ?? null,
+      closeDate: inst?.quote?.asOf ?? null,
+    });
+  });
 
   protected setChartMode(mode: 'REPLAY' | 'CLOSE'): void {
     this.chartMode.set(mode);
@@ -205,7 +224,24 @@ export class TradingDeskPage {
 
   protected restartReplay(): void {
     this.chartMode.set('REPLAY');
+    this.replayPaused.set(false);
     this.replayRun.update((n) => n + 1);
+  }
+
+  /** Play / Pause. Play after the last session starts the replay over. */
+  protected toggleReplay(): void {
+    if (this.replayPaused()) {
+      if (this.replayProgress()?.done) this.restartReplay();
+      else this.replayPaused.set(false);
+    } else if (this.replayProgress()?.done) {
+      this.restartReplay();
+    } else {
+      this.replayPaused.set(true);
+    }
+  }
+
+  protected setReplaySpeed(speed: ReplaySpeed): void {
+    this.replaySpeed.set(speed);
   }
 
   /** Chart meta for the selected instrument, or null while history is missing / for another symbol. */
@@ -273,6 +309,7 @@ export class TradingDeskPage {
       untracked(() => {
         this.replayError.set(null);
         this.replayProgress.set(null);
+        this.replayPaused.set(false);
         if (this.replayData()?.symbol !== symbol) this.replayData.set(null);
       });
       this.marketApi
@@ -347,8 +384,9 @@ export class TradingDeskPage {
         if (d.symbol) return d;
         const requested = new URLSearchParams(window.location.search).get('symbol');
         const tradable = data.instruments.filter((i) => i.tradable !== false);
+        // A requested symbol is shown even when consultation-only (US archive, indices): chart + replay still play.
         const initial =
-          tradable.find((i) => i.symbol === requested) ??
+          data.instruments.find((i) => i.symbol === requested) ??
           tradable.find((i) => i.fictional) ??
           tradable[0] ??
           data.instruments[0];

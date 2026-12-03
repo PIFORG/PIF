@@ -87,6 +87,10 @@ public class OrderBookService {
         throw new ApiException(HttpStatus.NOT_FOUND, "PORTFOLIO_NOT_FOUND", "Portefeuille introuvable.");
       }
       InstrumentRow instrument = instrument(symbol);
+      if (!com.pif.api.trading.PortfoliosService.isTradable(instrument)) {
+        throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "INSTRUMENT_NOT_TRADABLE",
+            "Cet instrument est consultable (historique) mais non négociable.");
+      }
       Instant now = now();
       Settlement accounts = new Settlement(symbol, instrument.id(), req.portfolioId());
       BookOrder incoming = new BookOrder(Db.newId(), symbol, user.id(), req.portfolioId(), req.side(), req.type(),

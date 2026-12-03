@@ -79,6 +79,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class PortfoliosService {
 
   private static final int RISK_WINDOW_DAYS = 250;
+  private static final java.util.regex.Pattern NOT_TRADABLE =
+      java.util.regex.Pattern.compile("\"tradable\"\\s*:\\s*false");
   private static final Duration DAY = Duration.ofDays(1);
   private static final Duration QUOTE_PERIOD = Duration.ofMillis(SimulatedMarketProvider.BUCKET_MS);
 
@@ -821,7 +823,9 @@ public class PortfoliosService {
       if (instrument.fictional()) {
         double mark = com.pif.api.rooms.RoomQuoteContext.mark(symbol);
         if (mark != 1.0) {
-          q = new MarketQuote(q.symbol(), q.asOf(), q.mid() * mark, q.bid() * mark, q.ask() * mark, q.depth());
+          // Prices are whole millimes: the ledger rejects fractional execution prices.
+          q = new MarketQuote(q.symbol(), q.asOf(), Math.max(1, Math.round(q.mid() * mark)),
+              Math.max(1, Math.round(q.bid() * mark)), Math.max(1, Math.round(q.ask() * mark)), q.depth());
         }
       }
       quote = q.withSymbol(symbol);
@@ -830,13 +834,20 @@ public class PortfoliosService {
     return quote;
   }
 
-  private void assertTradable(InstrumentRow instrument) {
-    if (instrument.fictional()) return;
+  /**
+   * Desk and order-book tradability. Indices and consultation-only series (e.g. the USD archive, while portfolios
+   * are TND without FX conversion) carry metadata {@code tradable: false}.
+   */
+  public static boolean isTradable(InstrumentRow instrument) {
+    if (instrument.fictional()) return true;
     String json = instrument.metadataJson();
-    boolean tradable = true;
-    if (json != null && json.contains("\"tradable\":false")) tradable = false;
-    if ("Indice".equalsIgnoreCase(instrument.sector())) tradable = false;
-    if (!tradable) {
+    // jsonb::text renders "tradable": false (with a space): match either form.
+    if (json != null && NOT_TRADABLE.matcher(json).find()) return false;
+    return !"Indice".equalsIgnoreCase(instrument.sector());
+  }
+
+  private void assertTradable(InstrumentRow instrument) {
+    if (!isTradable(instrument)) {
       throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "INSTRUMENT_NOT_TRADABLE",
           "Cet instrument est consultable (historique) mais non négociable en paper trading.");
     }

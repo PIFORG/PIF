@@ -170,7 +170,7 @@ export class BacktestingPage {
       this.runError.set('Couverture insuffisante pour cet épisode.');
     } else if (!ep.bvmtCoverage) {
       this.runError.set(
-        'BVMT absente sur cette période (données dès 2018). Utilisez des symboles US Yahoo (ex. SPY, AAPL).',
+        'BVMT absente sur cette période (données dès 2018). Utilisez des symboles US (ex. SPX, SPY, AAPL — archive dès 1995).',
       );
     } else {
       this.runError.set(null);

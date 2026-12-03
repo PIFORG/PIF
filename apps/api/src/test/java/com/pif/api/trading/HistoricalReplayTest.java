@@ -60,6 +60,30 @@ class HistoricalReplayTest {
   }
 
   @Test
+  void speedIsEchoedWithItsInterval() {
+    Map<String, Object> p = HistoricalReplay.payload("OLV", "TND", List.of(bar("2024-01-02", 15_200)),
+        Provenance.WAREHOUSE_HISTORICAL, 10);
+    assertEquals(10, p.get("speed"));
+    assertEquals(100, p.get("intervalMs"));
+    assertEquals(List.of(1, 10, 60), p.get("speeds"));
+    assertEquals(16, HistoricalReplay.intervalMs(60));
+    assertEquals(1000, HistoricalReplay.intervalMs(1));
+    assertEquals(60, HistoricalReplay.payload("OLV", "TND", List.of(), Provenance.WAREHOUSE_HISTORICAL).get("speed"));
+  }
+
+  @Test
+  void closeOnlyBarsDoNotPretendToHaveOhlc() {
+    Bar closeOnly = new Bar(LocalDate.parse("2020-04-20"), -37_630, -37_630, -37_630, -37_630, null,
+        HistoricalReplay.CLOSE_ONLY, "ARCHIVE_30Y");
+    Map<String, Object> pt = points(HistoricalReplay.payload("WTI", "USD", List.of(closeOnly),
+        Provenance.WAREHOUSE_HISTORICAL)).get(0);
+    assertEquals(-37.63, ((Number) pt.get("close")).doubleValue(), 1e-9);
+    assertNull(pt.get("open"));
+    assertNull(pt.get("high"));
+    assertNull(pt.get("low"));
+  }
+
+  @Test
   void emptySeriesHasNoBounds() {
     Map<String, Object> p = HistoricalReplay.payload("X", "TND", List.of(), Provenance.WAREHOUSE_HISTORICAL);
     assertEquals(0, p.get("count"));
