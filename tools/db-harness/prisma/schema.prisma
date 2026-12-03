@@ -78,6 +78,8 @@ model User {
   competencyObservations CompetencyObservation[]
   mentorInteractions     MentorInteraction[]
   storyProgress          StoryProgress[]
+  storyLikes             StoryLike[]
+  storyComments          StoryComment[]
   tradingPortfolios      TradingPortfolio[]
   watchlistItems         WatchlistItem[]
   actuarialScenarios     ActuarialScenario[]
@@ -351,6 +353,39 @@ model StoryProgress {
 
   @@unique([userId, storySlug])
   @@map("story_progress")
+}
+
+/// FinStories social: one like per user per story.
+model StoryLike {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  storySlug String   @map("story_slug") @db.VarChar(80)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, storySlug])
+  @@index([storySlug], map: "story_likes_story_slug_idx")
+  @@map("story_likes")
+}
+
+/// FinStories social: moderated comments with optional A/B vote.
+model StoryComment {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  storySlug   String    @map("story_slug") @db.VarChar(80)
+  body        String    @db.VarChar(500)
+  /// VISIBLE | FLAGGED | REMOVED
+  status      String    @db.VarChar(16)
+  /// A | B | null
+  vote        String?   @db.VarChar(8)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  moderatedAt DateTime? @map("moderated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([storySlug, status, createdAt(sort: Desc)], map: "story_comments_story_visible_idx")
+  @@map("story_comments")
 }
 
 // ---------------------------------------------------------------- Virtual trading and portfolios

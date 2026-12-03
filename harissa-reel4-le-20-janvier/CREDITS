@@ -1,0 +1,22 @@
+Le 20 janvier — Saison 1, Histoire 2 « Harissa Challenge », Reel 4, final (PIF MarketLab) · sources et licences des éléments du film
+
+Musique      Partition originale en ré majeur (même thème que les Reels 1 à 3), synthétisée en code (music/score.py, numpy + numba) :
+             darbouka, claquements de mains, basse, guitare claire, luth de type oud, cuivres, marimba, nappe, bendir. Aucun échantillon.
+Bruitages    Synthétisés en code (mix.py + core/audio/sfx.py de la librairie Lemo-Opuscar). Aucun échantillon.
+Voix         Microsoft Edge TTS (service en ligne, voix neuronales), via edge-tts (https://github.com/rany2/edge-tts) :
+               Karim : fr-FR-HenriNeural · Inès : fr-FR-DeniseNeural · Malek : fr-FR-RemyMultilingualNeural (français et darija)
+               Khalti Zohra (darija) : ar-TN-ReemNeural
+             Ce sont des voix de synthèse d'un service de Microsoft, soumises aux conditions de Microsoft.
+             Vérifiez ces conditions avant tout usage commercial (promotion de PIF MarketLab comprise).
+             Les répliques en darija sont écrites en alphabet arabe pour la voix ; faites-les relire par une personne qui parle darija.
+Polices      Baloo 2 (Ek Type), Bungee (David Jonathan Ross), VT323 (Peter Hull) : Google Fonts, SIL Open Font License 1.1
+             (textes de licence dans fonts/). Les fichiers de fonts/ sont ceux de Google Fonts, non modifiés.
+Dessins      Personnages, décors, écrans, thermomètre, pots, tableaux et portails dessinés en code
+             (toon.js, chars.js, chars2.js, worlds.js, worlds2.js, worlds3.js, worlds4.js, worlds5.js, main.js).
+Code         toon.js (moteur de trait et de bouillonnement), les fonctions eye/mouth/hand de chars.js, les instruments
+             de music/score.py et le principe de voice.py sont adaptés du code de démo du style « Sci-Fi Sitcom Toon »
+             de la librairie Lemo-Opuscar, © 2026 Lemomo (LemoLab), licence MIT (texte dans LICENSE).
+Style        Inspiré des sitcoms animées en général. Aucun personnage, nom, réplique, logo, interface ni musique d'une œuvre existante n'est repris.
+Contenu      FELFLA, Malek, Sami et Khalti Zohra sont fictifs. Les textes, les prix, les résultats et les totaux viennent du brief fourni
+             (récapitulatif des chiffres, frais de 1 % compris), resserrés à la demande de la créatrice (voir TREATMENT.md).
+             « Kif kif » et « Bravo, sahbti » sont ajoutés à sa demande.

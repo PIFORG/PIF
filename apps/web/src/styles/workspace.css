@@ -45,9 +45,9 @@
 .ws-panel {
   min-width: 0;
   background: var(--mtr-surface);
-  border: 1px solid color-mix(in srgb, var(--mtr-border) 80%, transparent);
-  border-radius: var(--radius-sm);
-  padding: var(--space-3);
+  border: 1px solid var(--mtr-hairline);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4) var(--space-5);
   box-shadow: none;
 }
 
@@ -60,10 +60,10 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--space-3);
-  margin: 0 0 var(--space-3);
-  padding-bottom: var(--space-2);
-  border-bottom: 1px solid color-mix(in srgb, var(--mtr-border) 45%, transparent);
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--mtr-hairline);
 }
 
 .ws-panelTitles {
@@ -79,17 +79,18 @@
 
 .ws-panelTitle {
   margin: 0;
-  font-size: 0.8125rem;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--mtr-text);
 }
 
 .ws-panelDescription {
-  margin: 3px 0 0;
+  margin: 2px 0 0;
   font-size: 0.75rem;
   line-height: 1.4;
-  color: var(--mtr-text-3);
+  color: var(--mtr-text-2);
 }
 
 .ws-panelActions {
@@ -103,13 +104,13 @@
 .ws-kpi {
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
+  gap: 0.35rem;
   min-width: 0;
-  padding: 0.55rem 0.75rem;
-  background: var(--mtr-surface);
-  border: 1px solid color-mix(in srgb, var(--mtr-border) 75%, transparent);
-  border-radius: var(--radius-sm);
-  border-left: 2px solid var(--mtr-border);
+  padding: 0.9rem 1rem;
+  background: color-mix(in srgb, var(--mtr-elevated) 55%, var(--mtr-surface));
+  border: 1px solid var(--mtr-hairline);
+  border-radius: var(--radius-md);
+  box-shadow: none;
 }
 
 .ws-kpiTop {
@@ -131,7 +132,7 @@
 }
 
 .ws-kpi[data-tone='positive'] {
-  border-left-color: var(--mtr-pos);
+  background: color-mix(in srgb, var(--mtr-pos-soft) 70%, var(--mtr-surface));
 }
 
 .ws-kpi[data-tone='positive'] .ws-kpiIcon {
@@ -139,7 +140,7 @@
 }
 
 .ws-kpi[data-tone='negative'] {
-  border-left-color: var(--mtr-neg);
+  background: color-mix(in srgb, var(--mtr-neg-soft) 70%, var(--mtr-surface));
 }
 
 .ws-kpi[data-tone='negative'] .ws-kpiIcon {
@@ -147,7 +148,7 @@
 }
 
 .ws-kpi[data-tone='warning'] {
-  border-left-color: var(--mtr-amber);
+  background: color-mix(in srgb, var(--mtr-amber-soft) 70%, var(--mtr-surface));
 }
 
 .ws-kpi[data-tone='warning'] .ws-kpiIcon {
@@ -155,7 +156,7 @@
 }
 
 .ws-kpi[data-tone='brand'] {
-  border-left-color: var(--mtr-brand);
+  background: color-mix(in srgb, var(--mtr-brand-soft) 70%, var(--mtr-surface));
 }
 
 .ws-kpi[data-tone='brand'] .ws-kpiIcon {
@@ -211,18 +212,18 @@
   align-items: center;
   text-align: center;
   gap: var(--space-2);
-  padding: var(--space-7) var(--space-5);
+  padding: var(--space-4) var(--space-3);
   border: 1px dashed var(--mtr-border-strong);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   background: var(--mtr-sunken);
 }
 
 .ws-emptyIcon {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius-md);
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
   background: var(--mtr-elevated);
   color: var(--mtr-text-2);
   border: 1px solid var(--mtr-border);

@@ -1,7 +1,7 @@
 /* =============================================================================
-   Market Trading Room — Premium Interaction & Motion Layer
+   Market Trading Room — Interaction Layer (zero motion)
    Loaded last. State feedback only: hover / press / focus / selected / loading.
-   No artificial cursors, no permanent glow, no layout thrash.
+   No animations, no glow, no layout thrash.
    ============================================================================= */
 
 /* ---------- Focus ring (keyboard) ---------- */
@@ -20,6 +20,8 @@
 .btn:not(:disabled),
 .nav-link:not(.is-disabled),
 .inv-link,
+.inv-railLink,
+.inv-dockLink,
 .inv-menuLink,
 .inv-drawerList a,
 .inv-mobileToggle,
@@ -77,6 +79,8 @@ h4,
   .btn:not(:disabled),
   .nav-link,
   .inv-link,
+  .inv-railLink,
+  .inv-dockLink,
   .inv-menuLink,
   .inv-drawerList a,
   a.ac-tab,
@@ -93,13 +97,7 @@ h4,
   [role='button']:not([aria-disabled='true']),
   a[href]:not([aria-disabled='true']),
   summary {
-    transition:
-      background-color var(--mtr-dur-hover) var(--mtr-ease-standard),
-      border-color var(--mtr-dur-hover) var(--mtr-ease-standard),
-      color var(--mtr-dur-hover) var(--mtr-ease-standard),
-      opacity var(--mtr-dur-hover) var(--mtr-ease-standard),
-      box-shadow var(--mtr-dur-select) var(--mtr-ease-standard),
-      transform var(--mtr-dur-press) var(--mtr-ease-standard);
+    transition: none;
   }
 
   .btn-primary:not(:disabled):hover {
@@ -122,7 +120,7 @@ h4,
   .ac-segmented button:active,
   .tr-ranges button:active,
   .bs-preset:active {
-    transform: translateY(1px);
+    transform: none;
   }
 
   .nav-link:hover,
@@ -132,6 +130,12 @@ h4,
   }
 
   .inv-link:hover {
+    color: var(--mtr-text);
+    background: var(--mtr-hover);
+  }
+
+  .inv-railLink:hover,
+  .inv-dockLink:hover {
     color: var(--mtr-text);
     background: var(--mtr-hover);
   }
@@ -213,9 +217,7 @@ h4,
 /* ---------- Selected / pressed persistence (all pointers) ---------- */
 
 .tr-instrumentRow {
-  transition:
-    background-color var(--mtr-dur-select) var(--mtr-ease-standard),
-    border-color var(--mtr-dur-select) var(--mtr-ease-standard);
+  transition: none;
 }
 
 .tr-ranges button[aria-pressed='true'],
@@ -224,10 +226,7 @@ h4,
 .lr-segmented button[aria-pressed='true'],
 .st-controls button[aria-pressed='true'],
 .bs-preset[aria-pressed='true'] {
-  transition:
-    background-color var(--mtr-dur-select) var(--mtr-ease-standard),
-    color var(--mtr-dur-select) var(--mtr-ease-standard),
-    box-shadow var(--mtr-dur-select) var(--mtr-ease-standard);
+  transition: none;
 }
 
 a.inv-link[aria-current='page'],
@@ -235,48 +234,22 @@ button.inv-link[data-active='true'],
 .nav-link[aria-current='page'],
 a.ac-tab[aria-current='page'],
 .inv-menuLink[aria-current='page'] {
-  transition:
-    color var(--mtr-dur-select) var(--mtr-ease-standard),
-    background-color var(--mtr-dur-select) var(--mtr-ease-standard),
-    border-color var(--mtr-dur-select) var(--mtr-ease-standard),
-    box-shadow var(--mtr-dur-select) var(--mtr-ease-standard);
+  transition: none;
 }
 
 /* ---------- Menus / drawers ---------- */
 
 .inv-menu {
   transform-origin: top left;
-  animation: mtr-menu-in var(--mtr-dur-menu) var(--mtr-ease-out) both;
+  animation: none;
 }
 
 .inv-drawerLayer .inv-backdrop {
-  animation: mtr-backdrop-in var(--mtr-dur-dialog) var(--mtr-ease-out) both;
+  animation: none;
 }
 
 .inv-drawerLayer .inv-drawer {
-  animation: mtr-drawer-in var(--mtr-dur-dialog) var(--mtr-ease-out) both;
-}
-
-@keyframes mtr-menu-in {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes mtr-drawer-in {
-  from {
-    opacity: 0;
-    transform: translateX(12px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+  animation: none;
 }
 
 /* ---------- Charts (tooltip shell; series colors live in charts.css) ---------- */
@@ -292,12 +265,11 @@ a.ac-tab[aria-current='page'],
   background: color-mix(in srgb, var(--mtr-surface) 92%, transparent);
   color: var(--mtr-text);
   box-shadow: var(--shadow-sm);
-  backdrop-filter: blur(8px);
   font-size: 0.75rem;
   line-height: 1.4;
   pointer-events: none;
   transform: translate(-50%, calc(-100% - 12px));
-  animation: mtr-tip-in var(--mtr-dur-hover) var(--mtr-ease-out) both;
+  animation: none;
 }
 
 .ch-tip strong {
@@ -314,46 +286,17 @@ a.ac-tab[aria-current='page'],
   color: var(--mtr-text-2);
 }
 
-@keyframes mtr-tip-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
 /* ---------- Toast / feedback ---------- */
 
 .tr-toast,
 .lr-toast {
-  animation: mtr-toast-in var(--mtr-dur-content) var(--mtr-ease-out) both;
-}
-
-@keyframes mtr-toast-in {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+  animation: none;
 }
 
 /* ---------- Content state utility (opt-in) ---------- */
 
 .mtr-state-fade {
-  animation: mtr-state-fade var(--mtr-dur-content) var(--mtr-ease-standard) both;
-}
-
-@keyframes mtr-state-fade {
-  from {
-    opacity: 0.72;
-  }
-  to {
-    opacity: 1;
-  }
+  animation: none;
 }
 
 /* ---------- Trading desk density helpers ---------- */

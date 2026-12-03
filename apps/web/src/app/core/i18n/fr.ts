@@ -10,7 +10,7 @@ const FR = {
     groupAdmin: 'Administration',
     overview: "Vue d'ensemble",
     markets: 'Marchés financiers',
-    tradingDesk: 'Salle des marchés',
+    tradingDesk: 'Négociation',
     portfolios: 'Portefeuilles',
     riskAnalytics: 'Analyser les risques',
     backtesting: 'Tester une stratégie',
@@ -21,7 +21,7 @@ const FR = {
     marketQuest: 'Mon parcours',
     finStories: 'Histoires financières',
     challenges: 'Défis boursiers',
-    marketRooms: 'Salles de marché',
+    marketRooms: "Salles d'apprentissage",
     actuarialLab: 'Assurance et actuariat',
     profile: 'Profil',
     security: 'Sécurité',
@@ -86,13 +86,12 @@ const FR = {
   },
   settings: {
     title: 'Paramètres',
-    description: 'Gérez votre profil, la sécurité de connexion et les appareils connectés à votre compte.',
+    description: 'Profil, sécurité, appareils.',
     navAria: 'Paramètres',
   },
   admin: {
-    title: 'Administration de la plateforme',
-    description:
-      'Supervision des comptes, gestion des rôles et journal de sécurité. Chaque action est enregistrée.',
+    title: 'Administration',
+    description: 'Comptes, rôles, journal de sécurité.',
     navAria: 'Administration',
   },
   dashboard: {
@@ -107,47 +106,39 @@ const FR = {
     advanced: 'Avancé',
   },
   risk: {
-    title: 'Analyser les risques',
-    pageDescription:
-      "Valeur à risque, concentration et chocs sur vos positions virtuelles. Chaque chiffre est calculé côté serveur à partir de l'historique simulé.",
+    title: 'Risques',
+    pageDescription: 'VaR, concentration et chocs — calculés serveur.',
   },
   backtesting: {
-    title: 'Tester une stratégie',
-    pageDescription:
-      'Appliquez une stratégie de référence sur des clôtures fictives — calculées par le moteur, jamais inventées côté interface.',
+    title: 'Backtest',
+    pageDescription: 'Stratégie sur clôtures fictives du moteur.',
   },
   learn: {
     eyebrow: 'Apprentissage',
-    hubTitle: 'Mon parcours',
-    hubDescription:
-      'Apprenez en pratiquant dans une simulation de marché déterministe. Chaque mission est notée sur le risque, les décisions, le raisonnement et l’exécution — jamais sur le profit seul.',
-    storiesTitle: 'Histoires financières',
-    storiesDescription:
-      'Un investisseur, un dilemme, deux trajectoires. Choisissez A ou B mentalement — puis observez les deux futurs.',
-    backToHub: 'Retour à mon parcours',
+    hubTitle: 'Parcours',
+    hubDescription: 'Missions notées sur risque, décisions et exécution.',
+    storiesTitle: 'Reels',
+    storiesDescription: 'Dilemme · deux issues · votez A ou B.',
+    backToHub: 'Parcours',
   },
   actuarial: {
     eyebrow: 'Assurance',
-    labTitle: 'Assurance et actuariat',
-    labDescription:
-      'Outils pour tarifer, simuler les pertes, estimer les provisions, mesurer le capital et comparer actifs et passifs.',
-    pricingTitle: 'Calculer une prime',
-    pricingDescription:
-      'Réglez la fréquence et le coût des sinistres, puis construisez la prime à partir de l’espérance, du chargement de risque, des frais et de la marge.',
-    monteCarloTitle: 'Simuler les pertes',
-    monteCarloDescription:
-      'Simulez de nombreuses périodes de sinistres, puis lisez la queue : quantiles, moyennes de queue et probabilités de déficit, chacune avec un intervalle de confiance.',
-    reservingTitle: 'Estimer les provisions',
-    reservingDescription:
-      'Estimez les sinistres restant à payer à partir de triangles de développement : chain ladder, ratio de sinistralité attendu et Bornhuetter–Ferguson.',
-    openPricing: 'Ouvrir le calcul de prime',
+    labTitle: 'Actuariat',
+    labDescription: 'Prime, pertes, provisions, capital, ALM.',
+    pricingTitle: 'Prime',
+    pricingDescription: 'Fréquence, sévérité, chargements.',
+    monteCarloTitle: 'Monte Carlo',
+    monteCarloDescription: 'Queue, quantiles, déficit.',
+    reservingTitle: 'Provisions',
+    reservingDescription: 'Chain ladder, ELR, Bornhuetter–Ferguson.',
+    openPricing: 'Ouvrir',
   },
   modules: {
-    backToOverview: "Retour à la vue d'ensemble",
+    backToOverview: "Vue d'ensemble",
   },
   landing: {
-    heroTitleAccent: 'sans le risque du monde réel.',
-    tagline: 'Les marchés financiers, sans le risque du monde réel.',
+    heroTitleAccent: 'sans risque réel.',
+    tagline: 'Marchés financiers, sans risque réel.',
   },
   validation: {
     emailInvalid: 'Saisissez une adresse courriel valide',

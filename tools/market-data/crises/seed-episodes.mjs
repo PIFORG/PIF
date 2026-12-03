@@ -6,7 +6,8 @@ const EPISODES = [
     title_fr: 'Crise financière mondiale 2008–2009',
     start: '2008-09-01',
     end: '2009-06-30',
-    summary: 'Effondrement de Lehman Brothers, stress bancaire mondial, chute des indices actions et pic de volatilité.',
+    summary:
+      'Effondrement de Lehman Brothers, stress bancaire mondial. S&P 500 ≈ −57 % pic-creux ; reprise des hauts 2007 seulement vers 2013.',
     refs: [{ label: 'Fed History', url: 'https://www.federalreservehistory.org/essays/great-recession-and-its-aftermath' }],
   },
   {
@@ -14,7 +15,8 @@ const EPISODES = [
     title_fr: 'Crise de la dette souveraine et turbulences 2011',
     start: '2011-07-01',
     end: '2011-12-31',
-    summary: 'Tensions sur les dettes européennes et corrections marquées des marchés actions.',
+    summary:
+      'Tensions eurozone et premier downgrade AAA US (S&P). Corrections actions marquées (~20 %) sur l’été–automne 2011.',
     refs: [],
   },
   {
@@ -22,7 +24,8 @@ const EPISODES = [
     title_fr: 'Corrections de marché 2018',
     start: '2018-02-01',
     end: '2018-12-31',
-    summary: 'Volatilité en février puis marché baissier de fin dannee aux Etats-Unis.',
+    summary:
+      'Volmageddon de février (explosion du VIX) puis bear de fin d’année (~−20 %) lié aux hausses de taux.',
     refs: [],
   },
   {
@@ -30,15 +33,23 @@ const EPISODES = [
     title_fr: 'Krach COVID-19 2020',
     start: '2020-02-19',
     end: '2020-04-30',
-    summary: 'Chute brutale des indices liée à la pandémie, puis rebond ; VIX à des niveaux extrêmes.',
-    refs: [],
+    summary:
+      'Du pic S&P (~3386, 19 fév) au creux (~2237, 23 mars) : ≈ −34 % en ~33 jours. VIX close record 82,69 (16 mars) ; 4 circuit breakers. Rebond rapide ensuite (records repris vers août).',
+    refs: [
+      { label: 'S&P Global — 29 Days Later', url: 'https://www.spglobal.com/en/research-insights/market-insights/29-days-later' },
+      {
+        label: 'Coalition Greenwich — COVID capital markets',
+        url: 'https://www.greenwich.com/equities/us-capital-markets-performance-during-covid',
+      },
+    ],
   },
   {
     id: 'BEAR_2022',
     title_fr: 'Marché baissier et resserrement monétaire 2022',
     start: '2022-01-01',
     end: '2022-12-31',
-    summary: 'Hausse agressive des taux directeurs, inflation élevée, baisse prolongée des actions.',
+    summary:
+      'Inflation + hausses de taux : S&P ≈ −25 % (janv. → oct.). Actions et obligations baissent ensemble — diversification 60/40 sous stress.',
     refs: [{ label: 'FOMC', url: 'https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm' }],
   },
   {
@@ -46,7 +57,8 @@ const EPISODES = [
     title_fr: 'Turbulences bancaires 2023',
     start: '2023-03-01',
     end: '2023-05-31',
-    summary: 'Défaillances de banques régionales US et stress de liquidité (SVB et suites).',
+    summary:
+      'SVB et banques régionales US : pertes de duration + run de dépôts. Contagion sectorielle brutale, intervention publique.',
     refs: [],
   },
 ];

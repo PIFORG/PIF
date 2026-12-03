@@ -16,19 +16,20 @@
 
 .db-identityNote {
   color: var(--mtr-text-2);
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   max-width: 36rem;
+  line-height: 1.4;
 }
 
 .db-sampleBanner {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
-  margin-bottom: var(--space-5);
-  padding: var(--space-3) var(--space-4);
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  padding: var(--space-2) var(--space-3);
   border: 1px solid color-mix(in srgb, var(--mtr-amber) 40%, var(--mtr-border));
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   background: var(--mtr-amber-soft);
 }
 
@@ -36,6 +37,7 @@
   margin: 0;
   font-size: 0.8125rem;
   color: var(--mtr-text);
+  line-height: 1.45;
 }
 
 .db-pendingValue {
@@ -64,7 +66,7 @@
 
 .db-hero {
   margin-bottom: var(--space-3);
-  padding: var(--space-3) 0 var(--space-2);
+  padding: var(--space-2) 0;
   border-radius: 0;
   border: 0;
   background: transparent;
@@ -77,9 +79,9 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--space-3);
-  margin-bottom: var(--space-3);
-  padding-bottom: var(--space-2);
-  border-bottom: 1px solid color-mix(in srgb, var(--mtr-border) 75%, transparent);
+  margin-bottom: var(--space-5);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--mtr-hairline);
 }
 
 .db-heroBrand {
@@ -88,30 +90,30 @@
 
 .db-heroEyebrow {
   display: block;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 500;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  text-transform: none;
   color: var(--mtr-text-3);
   margin-bottom: var(--space-1);
 }
 
 .db-heroTitle {
   margin: 0;
-  font-size: 0.8125rem;
-  font-weight: 600;
+  font-size: clamp(1.5rem, 2vw, 1.85rem);
+  font-weight: 400;
   font-family: var(--font-display);
   color: var(--mtr-text);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.025em;
   text-transform: none;
 }
 
 .db-heroSubtitle {
   margin: var(--space-1) 0 0;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--mtr-text-3);
   max-width: 40rem;
-  line-height: 1.4;
+  line-height: 1.45;
 }
 
 .db-heroActions {
@@ -122,29 +124,37 @@
 
 .db-heroGrid {
   display: grid;
-  grid-template-columns: minmax(220px, 0.85fr) minmax(0, 2.2fr) minmax(200px, 0.75fr);
-  gap: var(--space-4);
+  grid-template-columns: minmax(200px, 0.9fr) minmax(0, 2.4fr) minmax(180px, 0.7fr);
+  gap: 0;
   align-items: stretch;
+  border: 1px solid var(--mtr-hairline);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  background: var(--mtr-surface);
 }
 
 .db-heroValue {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: 0;
   position: relative;
+  border-right: 1px solid var(--mtr-hairline);
+  background:
+    linear-gradient(165deg, color-mix(in srgb, var(--mtr-brand-soft) 55%, transparent), transparent 55%),
+    var(--mtr-surface);
 }
 
 .db-heroPrimary {
   position: relative;
-  padding: var(--space-3) 0;
-  border-radius: 0;
+  padding: var(--space-5) var(--space-5) var(--space-4);
   border: 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--mtr-border) 55%, transparent);
+  border-radius: 0;
   background: transparent;
+  box-shadow: none;
 }
 
 .db-heroLabel {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 500;
   text-transform: none;
   letter-spacing: 0.01em;
@@ -152,12 +162,13 @@
 }
 
 .db-heroEquity {
-  margin: var(--space-2) 0 var(--space-1);
+  margin: var(--space-3) 0 var(--space-2);
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: clamp(1.25rem, 2.2vw, 1.5rem);
+  font-size: clamp(1.75rem, 3vw, 2.35rem);
   font-weight: 600;
-  line-height: 1.15;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
   color: var(--mtr-text);
 }
 
@@ -168,38 +179,40 @@
 .db-heroPulse {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: 0;
+  border-top: 1px solid var(--mtr-hairline);
 }
 
 .db-heroOps {
-  padding: var(--space-2) 0 0;
-  border-radius: 0;
+  padding: var(--space-4) var(--space-5);
   border: 0;
-  border-top: 1px solid color-mix(in srgb, var(--mtr-border) 45%, transparent);
+  border-radius: 0;
+  border-top: 1px solid var(--mtr-hairline);
   background: transparent;
+  box-shadow: none;
 }
 
 .db-heroOpsLabel {
   display: block;
-  font-size: 0.65rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0.01em;
   color: var(--mtr-text-3);
   margin-bottom: var(--space-2);
 }
 
 .db-heroSessionCount {
-  font-size: 1.5rem;
-  font-weight: 700;
+  font-size: 1.35rem;
+  font-weight: 600;
 }
 
-/* KPI tiles inside hero — compact, not uniform cards */
+/* KPI tiles inside hero — quiet integrated rows */
 .db-hero .db-heroKpi.ws-kpi {
-  padding: 0.55rem 0.7rem;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--mtr-border);
-  background: var(--mtr-surface);
+  padding: var(--space-4) var(--space-5);
+  border-radius: 0;
+  border: 0;
+  background: transparent;
   box-shadow: none;
 }
 
@@ -213,12 +226,24 @@
   border-color: color-mix(in srgb, var(--mtr-amber) 35%, var(--mtr-border));
 }
 
+.db-heroChart {
+  min-width: 0;
+  border-right: 1px solid var(--mtr-hairline);
+}
+
 .db-heroPanel.ws-panel {
   height: 100%;
   margin: 0;
-  border: 1px solid var(--mtr-border);
-  background: color-mix(in srgb, var(--mtr-surface) 85%, transparent);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   box-shadow: none;
+  padding: var(--space-4) var(--space-5);
+}
+
+.db-heroPanel .ws-empty {
+  padding: var(--space-4) var(--space-3);
+  min-height: 0;
 }
 
 .db-heroLineChart {
@@ -227,15 +252,20 @@
 }
 
 /* Risk pod */
+.db-heroRisk {
+  min-width: 0;
+}
+
 .db-riskPod {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
   height: 100%;
-  padding: var(--space-3);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--mtr-border);
-  background: var(--mtr-surface);
+  padding: var(--space-4) var(--space-5);
+  border-radius: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .db-riskHead {
@@ -286,11 +316,10 @@
   align-items: center;
   justify-content: center;
   gap: 2px;
-  padding: var(--space-2) 0 0;
-  border-radius: 0;
-  border: 0;
-  border-top: 1px solid var(--mtr-border);
-  background: transparent;
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--mtr-hairline);
+  background: color-mix(in srgb, var(--mtr-elevated) 70%, transparent);
 }
 
 .db-readinessRing[data-level='complete'] {
@@ -299,7 +328,7 @@
 }
 
 .db-readinessPct {
-  font-size: 1.25rem;
+  font-size: 1.35rem;
   font-weight: 700;
   color: var(--mtr-brand-text);
 }
@@ -309,20 +338,21 @@
 }
 
 .db-readinessLabel {
-  font-size: 0.65rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--mtr-text-3);
+  font-size: 0.75rem;
+  text-transform: none;
+  letter-spacing: 0.01em;
+  color: var(--mtr-text-2);
 }
 
 /* ---------- Market intelligence strip ---------- */
 
 .db-marketStrip {
-  margin-bottom: var(--space-4);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--mtr-border);
+  margin-bottom: var(--space-5);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--mtr-hairline);
   background: var(--mtr-surface);
+  box-shadow: none;
   overflow: hidden;
 }
 
@@ -338,11 +368,11 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--mtr-cyan);
+  text-transform: none;
+  letter-spacing: -0.01em;
+  color: var(--mtr-text);
 }
 
 .db-marketStripEmpty {
@@ -368,10 +398,10 @@
   flex-shrink: 0;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--mtr-border);
-  background: var(--mtr-surface);
+  padding: 0.45rem 0.75rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--mtr-hairline);
+  background: color-mix(in srgb, var(--mtr-elevated) 60%, transparent);
   font-size: 0.8125rem;
 }
 
@@ -479,15 +509,14 @@
   grid-template-columns: 1.25rem 1fr auto;
   align-items: center;
   gap: var(--space-2) var(--space-3);
-  padding: var(--space-2) 0;
-  border-radius: 0;
-  border: 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--mtr-border) 70%, transparent);
-  background: transparent;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--mtr-border);
+  background: var(--mtr-elevated);
 }
 
 .db-insights li:last-child {
-  border-bottom: 0;
+  border-bottom: 1px solid var(--mtr-border);
 }
 
 .db-insightIcon {
@@ -537,7 +566,7 @@
 .db-progressTrack {
   flex: 1;
   height: 6px;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: var(--mtr-elevated);
   overflow: hidden;
 }
@@ -547,7 +576,7 @@
   height: 100%;
   border-radius: inherit;
   background: var(--mtr-brand);
-  transition: width var(--dur-slow) var(--ease);
+  transition: width var(--mtr-dur-hover) var(--mtr-ease-standard);
 }
 
 .db-checklist {
@@ -570,7 +599,7 @@
   place-items: center;
   width: 24px;
   height: 24px;
-  border-radius: 50%;
+  border-radius: 2px;
   color: var(--mtr-amber);
   background: var(--mtr-amber-soft);
 }
@@ -606,8 +635,6 @@
   display: block;
   color: var(--mtr-text-2);
   line-height: 1.4;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* ---------- Sessions ---------- */
@@ -633,7 +660,7 @@
   place-items: center;
   width: 32px;
   height: 32px;
-  border-radius: 8px;
+  border-radius: 2px;
   background: var(--mtr-elevated);
   color: var(--mtr-text-2);
   border: 1px solid var(--mtr-border);
@@ -670,10 +697,7 @@
   color: inherit;
   text-decoration: none;
   box-shadow: var(--shadow-sm);
-  transition:
-    border-color var(--dur-fast) var(--ease),
-    background-color var(--dur-fast) var(--ease),
-    box-shadow var(--dur-fast) var(--ease);
+  transition: var(--transition);
 }
 
 .db-module > :last-child {
@@ -685,7 +709,7 @@ a.db-module:hover {
   text-decoration: none;
   border-color: var(--mtr-border-strong);
   background: var(--mtr-hover);
-  box-shadow: none;
+  box-shadow: var(--shadow-md);
 }
 
 .db-module[aria-disabled='true'] {
@@ -711,6 +735,12 @@ a.db-module:hover {
 @media (max-width: 1280px) {
   .db-heroGrid {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .db-heroValue,
+  .db-heroChart {
+    border-right: 0;
+    border-bottom: 1px solid var(--mtr-hairline);
   }
 
   .db-canvasWide,

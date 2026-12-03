@@ -46,11 +46,11 @@ class StoryCaptionsFrTest {
 
   @Test
   void captionsQuoteTheSameAmountsAsTheEnglishScript() {
-    StoryDefinition sarah = StoryCatalog.find("sarah-and-the-market-crash");
-    String s2 = LearningFr.sceneCaption(sarah.slug(), "s2", "", StoryCatalog.captionValues(sarah.slug(), "s2"));
-    // 10,000 DT falling 15 % is 8,500 DT in the English script.
-    assertThat(sarah.scenes().get(1).caption()).contains("10,000").contains("8,500");
-    assertThat(s2).contains("10 000").contains("8 500");
+    StoryDefinition ines = StoryCatalog.find("ines-premiere-semaine");
+    String i2 = LearningFr.sceneCaption(ines.slug(), "i2", "", StoryCatalog.captionValues(ines.slug(), "i2"));
+    // NovaTech climbs 48 → 52 DT on the rumor in the English script.
+    assertThat(ines.scenes().get(1).caption()).contains("48").contains("52");
+    assertThat(i2).contains("48").contains("52");
   }
 
   @Test

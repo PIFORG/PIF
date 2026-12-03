@@ -288,11 +288,11 @@
         </dl>
       </section>
 
-      <section mtr-panel heading="Risque avant négociation" description="Ordre au marché hypothétique — instantané côté serveur ; l'aperçu de la salle de trading reste la référence pour l'exécution.">
+      <section mtr-panel heading="Risque avant négociation" description="Ordre au marché hypothétique — aperçu serveur ; le desk reste la référence d'exécution.">
         <p class="tr-muted">
-          Estimez comment un ordre au marché modifierait l'exposition et les espèces avant de négocier. Pour les frais, les hypothèses d'exécution et le ticket d'ordre, utilisez la salle de trading.
+          Estimez l'impact cash et exposition avant d'envoyer. Pour frais, hypothèses et ticket, ouvrez le desk.
         </p>
-        <a routerLink="/trading" class="btn btn-primary">Ouvrir la salle de trading</a>
+        <a routerLink="/trading" class="btn btn-primary">Ouvrir le desk</a>
         <form class="tr-ticket tr-formRow" (submit)="runPreTrade(); $event.preventDefault()" novalidate aria-label="Contrôle de risque avant négociation">
           <div class="field">
             <label class="field-label" for="pre-symbol">Symbole</label>

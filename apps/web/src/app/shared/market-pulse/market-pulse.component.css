@@ -63,13 +63,10 @@
 .nw-track {
   display: flex;
   width: max-content;
+  max-width: none;
   gap: 0;
-  /* Même vitesse pour marché et actualités. */
-  animation: mtr-tape-scroll 120s linear infinite;
-}
-
-.nw-track {
-  animation-duration: 120s;
+  overflow: visible;
+  animation: mtr-tape-scroll 90s linear infinite;
 }
 
 .mp-track.mp-paused,
@@ -259,16 +256,31 @@ button.nw-item:hover {
 @media (prefers-reduced-motion: reduce) {
   .mp-track,
   .nw-track {
-    animation: none;
     width: 100%;
+    max-width: 100%;
     overflow-x: auto;
     scrollbar-width: thin;
+    animation: none;
   }
 
   .mp-seq + .mp-seq,
   .nw-seq + .nw-seq {
     display: none;
   }
+}
+
+html[data-reduce-motion='true'] .mp-track,
+html[data-reduce-motion='true'] .nw-track {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  animation: none;
+}
+
+html[data-reduce-motion='true'] .mp-seq + .mp-seq,
+html[data-reduce-motion='true'] .nw-seq + .nw-seq {
+  display: none;
 }
 
 @media (max-width: 720px) {
@@ -284,18 +296,6 @@ button.nw-item:hover {
   }
 
   .mp-link {
-    display: none;
-  }
-
-  /* One animated ribbon only on small screens: keep quotes, freeze news. */
-  .nw-track {
-    animation: none;
-    width: 100%;
-    overflow-x: auto;
-    scrollbar-width: thin;
-  }
-
-  .nw-seq + .nw-seq {
     display: none;
   }
 

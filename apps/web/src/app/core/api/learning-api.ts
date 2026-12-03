@@ -483,7 +483,7 @@ export class LearningApi {
 
 /* ---------------------------------------------------------------- FinStories */
 
-export type StoryCharacter = 'SARAH' | 'ADAM' | 'YOUSSEF';
+export type StoryCharacter = 'SARAH' | 'ADAM' | 'YOUSSEF' | 'INES';
 
 export interface StoryProgress {
   positionMs: number;
@@ -505,9 +505,13 @@ export interface StorySummary {
   level: LearningLevel;
   relatedMissionSlug: string | null;
   durationMs: number;
-  media: { videoUrl: string | null; posterUrl: string | null; format: 'MOTION_GRAPHICS' };
+  media: { videoUrl: string | null; posterUrl: string | null; format: 'MOTION_GRAPHICS' | 'VIDEO' };
   progress: StoryProgress;
   recommended?: boolean;
+  /** Visible like count from the feed (optional until the social layer is loaded). */
+  likeCount?: number;
+  /** Visible comment count from the feed (optional until the social layer is loaded). */
+  commentCount?: number;
 }
 
 /** The FinStories feed shown on the MarketQuest hub (GET /learning/stories). */

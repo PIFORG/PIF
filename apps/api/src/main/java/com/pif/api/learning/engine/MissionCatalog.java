@@ -71,7 +71,7 @@ public final class MissionCatalog {
               ObjectiveDefinition.of("first-buy", "EXECUTE_ORDER", "Buy your first shares", true).side("BUY"),
               ObjectiveDefinition.of("invested", "MIN_INVESTED", "Stay at least 30 % invested on average", true).pct(30),
               ObjectiveDefinition.of("few-trades", "MAX_TRADES", "Use no more than 4 executed orders", false).count(4)),
-          List.of(maxLoss(20)), scoring(55, null, 5, 4), "GUIDED", "adam-first-order"),
+          List.of(maxLoss(20)), scoring(55, null, 5, 4), "GUIDED", "ines-premiere-semaine"),
       new MissionDefinition("protect-your-capital", 1, 2, "Protect Your Capital", "ROOKIE", "IMPLEMENTED",
           "You already own a volatile tech stock. Put protection in place before bad news arrives.", 8,
           List.of(competency("RISK_MANAGEMENT", 1), competency("TRADING_EXECUTION", 0.5)),
@@ -126,7 +126,7 @@ public final class MissionCatalog {
                   "Keep every position at or below 30 % from day 2", true).limitPct(30).fromStep(2),
               ObjectiveDefinition.of("invested", "MIN_INVESTED", "Stay at least 60 % invested on average", true)
                   .pct(60)),
-          List.of(maxLoss(20)), scoring(60, 30.0, 8, 10), "SOCRATIC", "youssef-all-in"),
+          List.of(maxLoss(20)), scoring(60, 30.0, 8, 10), "SOCRATIC", "ines-harissa-challenge"),
       new MissionDefinition("breaking-news", 1, 4, "Breaking News", "STRATEGIST", "CONFIGURED",
           "Two headlines, two very different stories. Decide which news matters for your portfolio.", 10,
           List.of(competency("MARKET_UNDERSTANDING", 1), competency("STRATEGIC_REASONING", 0.6)),
@@ -333,7 +333,7 @@ public final class MissionCatalog {
               ObjectiveDefinition.of("stop", "PROTECTIVE_STOP", "Protect at least one position with a stop", false),
               ObjectiveDefinition.of("react", "REACT_TO_EVENT", "Make a decision within two days of the crash", false)
                   .event("crash", 2)),
-          List.of(maxLoss(10)), scoring(65, 35.0, 10, 14), "SOCRATIC", "sarah-and-the-market-crash"));
+          List.of(maxLoss(10)), scoring(65, 35.0, 10, 14), "SOCRATIC", null));
 
   /** Declared before the static block below: that block validates the catalog, which uses this pattern. */
   private static final Pattern SLUG = Pattern.compile("^[a-z0-9]+(?:-[a-z0-9]+)*\\z");

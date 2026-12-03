@@ -37,13 +37,15 @@ public class EchoController {
   private final EchoMemoryService memory;
   private final EchoAlertService alerts;
   private final ObjectMapper mapper;
+  private final EchoLlmProperties llm;
 
   public EchoController(EchoConversationService conversations, EchoMemoryService memory, EchoAlertService alerts,
-      ObjectMapper mapper) {
+      ObjectMapper mapper, EchoLlmProperties llm) {
     this.conversations = conversations;
     this.memory = memory;
     this.alerts = alerts;
     this.mapper = mapper;
+    this.llm = llm;
   }
 
   @GetMapping("/capabilities")
@@ -52,9 +54,7 @@ public class EchoController {
     AuthUser.from(req);
     return Map.of(
         "engine", EchoAnswer.ENGINE,
-        "languageModel", Map.of("available", false, "reason",
-            "Aucun modèle conversationnel n'est installé ; ÉCHO combine un routeur d'intentions français déterministe "
-                + "et les moteurs de calcul existants."),
+        "languageModel", llm.capabilityInfo(),
         "tools", EchoFinancialTools.ALLOWLIST,
         "intents", List.of(EchoIntentRouter.Intent.values()),
         "alertRules", EchoAlertService.rules(),

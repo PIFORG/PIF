@@ -2,6 +2,8 @@ package com.pif.api.rooms;
 
 import com.pif.api.data.Db;
 import com.pif.api.finance.Money;
+import com.pif.api.learning.LearningRepository;
+import com.pif.api.learning.engine.Mastery;
 import com.pif.api.market.MarketDataWarehouseRepository;
 import com.pif.api.rooms.MarketRoomsRepository.MemberRow;
 import com.pif.api.rooms.MarketRoomsRepository.RoomRow;
@@ -26,6 +28,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException; // used by insertReward paths / clarity
 import org.springframework.http.HttpStatus;
@@ -48,10 +51,14 @@ public class MarketRoomsService {
   private final JdbcClient jdbc;
   private final Clock clock;
   private final TransactionTemplate tx;
+  private final LearningRepository learningRepo;
+  private final ForecastModelPort forecastModelPort;
+  /** Keeps Archive and Forecast on a 20s beat while Arena can tick faster. */
+  private final ConcurrentHashMap<UUID, Long> pacedAt = new ConcurrentHashMap<>();
 
   public MarketRoomsService(MarketRoomsRepository rooms, TradingRepository trading, PortfoliosService portfolios,
       MarketDataWarehouseRepository warehouse, RoomValuation valuation, RoomEventHub hub, JdbcClient jdbc,
-      Clock clock, PlatformTransactionManager txManager) {
+      Clock clock, PlatformTransactionManager txManager, LearningRepository learningRepo) {
     this.rooms = rooms;
     this.trading = trading;
     this.portfolios = portfolios;
@@ -62,6 +69,8 @@ public class MarketRoomsService {
     this.clock = clock;
     this.tx = new TransactionTemplate(txManager);
     this.tx.setTimeout(30);
+    this.learningRepo = learningRepo;
+    this.forecastModelPort = new ForecastModelPort.Noop();
   }
 
   public boolean available() {
@@ -76,21 +85,36 @@ public class MarketRoomsService {
     }
     Map<String, Object> m = new LinkedHashMap<>();
     m.put("rooms", list);
+    m.put("doors", doorsCatalog());
+    m.put("crises", CrisisTimelineCatalog.catalogJson());
     m.put("onboarding", onboardingCopy());
     m.put("disclaimer",
         "Simulation pédagogique uniquement — aucun argent réel, aucun produit financier réel.");
     return m;
   }
 
+  public Map<String, Object> doors() {
+    assertAvailable();
+    return Map.of("doors", doorsCatalog(), "crises", CrisisTimelineCatalog.catalogJson());
+  }
+
   public Map<String, Object> create(AuthUser user, Map<String, Object> body) {
     assertAvailable();
-    String title = text(body.get("title"), "Salle de marché");
+    String roomKindRaw = text(body.get("roomKind"), text(
+        body.get("rules") instanceof Map<?, ?> rm ? rm.get("roomKind") : null, "")).toUpperCase(Locale.ROOT);
+    final String roomKind = roomKindRaw.isBlank() ? null : roomKindRaw;
+    if (roomKind != null && !List.of("ARCHIVE", "ARENA", "FORECAST").contains(roomKind)) {
+      throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR",
+          "roomKind invalide (ARCHIVE, ARENA ou FORECAST).");
+    }
+
+    String title = text(body.get("title"), defaultTitle(roomKind));
     if (title.length() < 3 || title.length() > 80) {
       throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Titre de salle invalide (3–80 caractères).");
     }
-    String description = text(body.get("description"), "Simulation collaborative fictive.");
+    String description = text(body.get("description"), defaultDescription(roomKind));
     String visibility = text(body.get("visibility"), "PUBLIC").toUpperCase(Locale.ROOT);
-    String mode = text(body.get("mode"), "LEARNING").toUpperCase(Locale.ROOT);
+    String mode = text(body.get("mode"), defaultMode(roomKind)).toUpperCase(Locale.ROOT);
     if (!List.of("PUBLIC", "PRIVATE").contains(visibility)) {
       throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Visibilité invalide.");
     }
@@ -99,13 +123,14 @@ public class MarketRoomsService {
     }
     @SuppressWarnings("unchecked")
     Map<String, Object> rulesRaw = body.get("rules") instanceof Map<?, ?> map
-        ? (Map<String, Object>) map : Map.of();
-    Rules rules = Rules.fromJson(rulesRaw);
+        ? new LinkedHashMap<>((Map<String, Object>) map) : new LinkedHashMap<>();
+    if (roomKind != null) rulesRaw.put("roomKind", roomKind);
+    Rules rules = applyRoomKindPresets(user, roomKind, Rules.fromJson(rulesRaw), body);
     String marketScope = rules.marketScope() == null ? "FICTIONAL" : rules.marketScope().toUpperCase(Locale.ROOT);
     final LocalDate simClock;
     if (rules.simStartDate() != null && !rules.simStartDate().isBlank()) {
       simClock = LocalDate.parse(rules.simStartDate());
-    } else if (rules.crisisEpisodeId() != null && warehouse.tablesPresent()) {
+    } else if (rules.crisisEpisodeId() != null) {
       simClock = crisisStart(rules.crisisEpisodeId());
     } else {
       simClock = null;
@@ -116,16 +141,20 @@ public class MarketRoomsService {
     String code = uniqueCode();
     String display = displayName(user);
     final Rules rulesFinal = rules;
+    final String modeFinal = mode;
 
     RoomRow room = tx.execute(status -> {
       try {
-        RoomRow created = rooms.insertRoom(roomId, code, title, description, visibility, mode, user.id(),
+        RoomRow created = rooms.insertRoom(roomId, code, title, description, visibility, modeFinal, user.id(),
             writeJson(rulesFinal.toJson()), marketScope, rulesFinal.crisisEpisodeId(), simClock, rulesFinal.maxParticipants(),
             inviteExpires, now);
         UUID portfolioId = createRoomPortfolio(user.id(), code, rulesFinal.initialCapitalMillimes(), now);
-        rooms.insertMember(Db.newId(), roomId, user.id(),
-            "CLASSROOM".equals(mode) ? "HOST" : "HOST", display, portfolioId, now);
-        emit(roomId, "ROOM_CREATED", user.id(), Map.of("code", code, "title", title), now);
+        rooms.insertMember(Db.newId(), roomId, user.id(), "HOST", display, portfolioId, now);
+        Map<String, Object> createdPayload = new LinkedHashMap<>();
+        createdPayload.put("code", code);
+        createdPayload.put("title", title);
+        createdPayload.put("roomKind", roomKind);
+        emit(roomId, "ROOM_CREATED", user.id(), createdPayload, now);
         return created;
       } catch (DuplicateKeyException e) {
         throw new ApiException(HttpStatus.CONFLICT, "ROOM_CODE_COLLISION", "Réessayez la création de salle.");
@@ -169,6 +198,14 @@ public class MarketRoomsService {
           "SPECTATOR".equals(role) ? null : portfolioId, now);
       emit(room.id(), "MEMBER_JOINED", user.id(), Map.of("displayName", displayName(user), "role", role), now);
     });
+    if (rules.agentEnabled() || "ARENA".equalsIgnoreCase(rules.roomKind())) {
+      RoomRow fresh = requireRoom(room.id());
+      Rules live = rulesOf(fresh);
+      commitArenaShock(fresh, live, live.agentTickIndex(), null,
+          ArenaPerturbationAgent.onJoin(
+              live.sessionSalt() == null ? fresh.code() : live.sessionSalt(), displayName(user)),
+          user.id(), "MEMBER_JOIN");
+    }
     return detail(user, room.id());
   }
 
@@ -198,6 +235,13 @@ public class MarketRoomsService {
     Instant now = now();
     rooms.setActive(roomId, now, now);
     emit(roomId, "ROOM_STARTED", user.id(), Map.of("status", "ACTIVE"), now);
+    Rules rules = rulesOf(room);
+    if ("ARCHIVE".equalsIgnoreCase(rules.roomKind()) && room.simClockDate() != null) {
+      emitHistoricalBriefIfAny(roomId, rules.crisisEpisodeId(), room.simClockDate().toString(), user.id());
+    }
+    if (rules.agentEnabled() || "ARENA".equalsIgnoreCase(rules.roomKind())) {
+      tickArenaAgent(user, roomId, false);
+    }
     return detail(user, roomId);
   }
 
@@ -240,10 +284,359 @@ public class MarketRoomsService {
     }
     Instant now = now();
     rooms.advanceClock(roomId, next, now);
-    emit(roomId, "CLOCK_ADVANCED", user.id(), Map.of(
-        "simClockDate", next.toString(),
-        "label", "Simulation sur données historiques"), now);
+    Map<String, Object> clockPayload = new LinkedHashMap<>();
+    clockPayload.put("simClockDate", next.toString());
+    clockPayload.put("label", "Simulation sur données historiques");
+    CrisisTimelineCatalog.Phase phase = CrisisTimelineCatalog.phaseForDate(rules.crisisEpisodeId(), next.toString());
+    if (phase != null) clockPayload.put("phase", phase.toJson());
+    emit(roomId, "CLOCK_ADVANCED", user.id(), clockPayload, now);
+    emitHistoricalBriefIfAny(roomId, rules.crisisEpisodeId(), next.toString(), user.id());
     return detail(user, roomId);
+  }
+
+  public Map<String, Object> archiveView(AuthUser user, UUID roomId) {
+    requireMemberOrPublic(roomId, user);
+    RoomRow room = requireRoom(roomId);
+    Rules rules = rulesOf(room);
+    String episodeId = CrisisTimelineCatalog.normalizeId(rules.crisisEpisodeId());
+    CrisisTimelineCatalog.EpisodePack pack = CrisisTimelineCatalog.get(episodeId);
+    Map<String, Object> m = new LinkedHashMap<>();
+    m.put("roomKind", rules.roomKind());
+    m.put("archiveMode", rules.archiveMode());
+    m.put("crisisEpisodeId", episodeId);
+    m.put("simClockDate", room.simClockDate() == null ? null : room.simClockDate().toString());
+    if (pack != null) {
+      m.put("episode", pack.toJson());
+      String clock = room.simClockDate() == null ? pack.start() : room.simClockDate().toString();
+      CrisisTimelineCatalog.Phase phase = CrisisTimelineCatalog.phaseForDate(episodeId, clock);
+      m.put("currentPhase", phase == null ? null : phase.toJson());
+      m.put("briefsRevealed", CrisisTimelineCatalog.briefsOnOrBefore(episodeId, clock).stream()
+          .map(CrisisTimelineCatalog.Brief::toJson).toList());
+    } else {
+      m.put("episode", null);
+      m.put("currentPhase", null);
+      m.put("briefsRevealed", List.of());
+    }
+    m.put("honestLabel", "Simulation sur données historiques — pas un marché en direct.");
+    return m;
+  }
+
+  public Map<String, Object> archiveReplay(AuthUser user, UUID roomId, String symbol) {
+    requireMemberOrPublic(roomId, user);
+    RoomRow room = requireRoom(roomId);
+    Rules rules = rulesOf(room);
+    String episodeId = CrisisTimelineCatalog.normalizeId(
+        rules.crisisEpisodeId() != null ? rules.crisisEpisodeId() : "COVID_2020");
+    CrisisTimelineCatalog.EpisodePack pack = CrisisTimelineCatalog.get(episodeId);
+    if (pack == null) pack = CrisisTimelineCatalog.get("COVID_2020");
+    LocalDate from = LocalDate.parse(pack.start());
+    LocalDate clock = room.simClockDate() == null ? from : room.simClockDate();
+    LocalDate end = LocalDate.parse(pack.end());
+    LocalDate to = clock.isAfter(end) ? end : clock;
+    String requested = symbol == null || symbol.isBlank() ? null : symbol.trim().toUpperCase(Locale.ROOT);
+    List<com.pif.api.market.MarketDataWarehouseRepository.Bar> bars = List.of();
+    String resolved = requested == null ? "SPX" : requested;
+    if (warehouse.tablesPresent()) {
+      List<String> candidates = new ArrayList<>();
+      if (requested != null && !requested.startsWith("BV")) candidates.add(requested);
+      candidates.addAll(List.of("SPX", "^spx", "SPY", "spy.us", "^gspc"));
+      for (String candidate : candidates) {
+        var src = warehouse.resolveSourceSymbol(candidate, candidate);
+        if (src.isEmpty()) continue;
+        var found = warehouse.barsBetween(src.get(), from, to);
+        if (found.size() >= 2) {
+          bars = found;
+          resolved = candidate.startsWith("^") ? "SPX" : candidate.toUpperCase(Locale.ROOT);
+          break;
+        }
+      }
+    }
+    return ArchiveReplay.build(pack, to, resolved, bars.isEmpty() ? "REFERENCE" : "WAREHOUSE", bars);
+  }
+
+  public Map<String, Object> advanceToNextShock(AuthUser user, UUID roomId) {
+    RoomRow room = requireHostOrFacilitator(roomId, user);
+    if (!"ACTIVE".equals(room.status())) {
+      throw new ApiException(HttpStatus.CONFLICT, "INVALID_STATE", "Démarrez la salle avant d’avancer jusqu’au choc.");
+    }
+    Rules rules = rulesOf(room);
+    if ("FICTIONAL".equals(room.marketScope())) {
+      throw new ApiException(HttpStatus.BAD_REQUEST, "NO_HISTORICAL_CLOCK",
+          "Les chocs datés existent dans la salle Archive.");
+    }
+    String episodeId = CrisisTimelineCatalog.normalizeId(rules.crisisEpisodeId());
+    CrisisTimelineCatalog.EpisodePack pack = CrisisTimelineCatalog.get(episodeId);
+    if (pack == null) {
+      throw new ApiException(HttpStatus.BAD_REQUEST, "NO_EPISODE", "Aucun épisode historique sur cette salle.");
+    }
+    LocalDate current = room.simClockDate() == null ? LocalDate.parse(pack.start()) : room.simClockDate();
+    CrisisTimelineCatalog.Brief next = null;
+    for (CrisisTimelineCatalog.Brief b : pack.briefs()) {
+      if (LocalDate.parse(b.date()).isAfter(current)) {
+        next = b;
+        break;
+      }
+    }
+    if (next == null) {
+      throw new ApiException(HttpStatus.CONFLICT, "NO_NEXT_SHOCK", "Tous les chocs de l’épisode sont déjà révélés.");
+    }
+    LocalDate target = LocalDate.parse(next.date());
+    if (rules.simEndDate() != null && target.isAfter(LocalDate.parse(rules.simEndDate()))) {
+      target = LocalDate.parse(rules.simEndDate());
+    }
+    Instant now = now();
+    rooms.advanceClock(roomId, target, now);
+    Map<String, Object> payload = new LinkedHashMap<>();
+    payload.put("simClockDate", target.toString());
+    payload.put("label", "Saut au prochain choc historique");
+    payload.put("shock", next.toJson());
+    emit(roomId, "CLOCK_ADVANCED", user.id(), payload, now);
+    emitHistoricalBriefIfAny(roomId, episodeId, target.toString(), user.id());
+    return detail(user, roomId);
+  }
+
+  /** One action: start the archive if needed and jump the clock to the trough brief. */
+  public Map<String, Object> revealTrough(AuthUser user, UUID roomId) {
+    RoomRow room = requireHostOrFacilitator(roomId, user);
+    if ("ENDED".equals(room.status())) {
+      throw new ApiException(HttpStatus.CONFLICT, "ROOM_ENDED", "Cette salle est terminée.");
+    }
+    Rules rules = rulesOf(room);
+    if ("FICTIONAL".equals(room.marketScope())) {
+      throw new ApiException(HttpStatus.BAD_REQUEST, "NO_HISTORICAL_CLOCK",
+          "Le creux historique se révèle dans une salle Archive.");
+    }
+    String episodeId = CrisisTimelineCatalog.normalizeId(
+        rules.crisisEpisodeId() != null ? rules.crisisEpisodeId() : "COVID_2020");
+    CrisisTimelineCatalog.EpisodePack pack = CrisisTimelineCatalog.get(episodeId);
+    if (pack == null) {
+      throw new ApiException(HttpStatus.BAD_REQUEST, "NO_EPISODE", "Aucun épisode historique sur cette salle.");
+    }
+    CrisisTimelineCatalog.Brief trough = null;
+    for (CrisisTimelineCatalog.Brief b : pack.briefs()) {
+      String title = b.titleFr().toLowerCase(Locale.ROOT);
+      if ("CRITICAL".equals(b.severity()) && (title.contains("creux") || title.contains("trough"))) trough = b;
+    }
+    if (trough == null) {
+      for (CrisisTimelineCatalog.Brief b : pack.briefs()) {
+        if ("CRITICAL".equals(b.severity())) trough = b;
+      }
+    }
+    if (trough == null && !pack.briefs().isEmpty()) trough = pack.briefs().get(pack.briefs().size() - 1);
+    if (trough == null) {
+      throw new ApiException(HttpStatus.CONFLICT, "NO_TROUGH", "Cet épisode n’a pas de creux daté.");
+    }
+    LocalDate target = LocalDate.parse(trough.date());
+    if (rules.simEndDate() != null && target.isAfter(LocalDate.parse(rules.simEndDate()))) {
+      target = LocalDate.parse(rules.simEndDate());
+    }
+    Instant now = now();
+    if ("LOBBY".equals(room.status()) || "PAUSED".equals(room.status())) {
+      rooms.setActive(roomId, now, now);
+      emit(roomId, "ROOM_STARTED", user.id(), Map.of("status", "ACTIVE"), now);
+    }
+    rooms.advanceClock(roomId, target, now);
+    Map<String, Object> payload = new LinkedHashMap<>();
+    payload.put("simClockDate", target.toString());
+    payload.put("label", "Saut au creux de l’épisode");
+    payload.put("shock", trough.toJson());
+    emit(roomId, "CLOCK_ADVANCED", user.id(), payload, now);
+    for (CrisisTimelineCatalog.Brief b : pack.briefs()) {
+      LocalDate d = LocalDate.parse(b.date());
+      if (!d.isAfter(target)) emitHistoricalBriefIfAny(roomId, episodeId, d.toString(), user.id());
+    }
+    return detail(user, roomId);
+  }
+
+  public Map<String, Object> forecastView(AuthUser user, UUID roomId) {
+    requireMemberOrPublic(roomId, user);
+    RoomRow room = requireRoom(roomId);
+    Rules rules = rulesOf(room);
+    Map<String, Object> m = new LinkedHashMap<>();
+    m.put("roomKind", rules.roomKind());
+    Map<String, Object> scenario = rules.forecastScenario();
+    int tick = Math.max(1, rules.agentTickIndex());
+    boolean unlock = scenario != null && ("ENDED".equals(room.status()) || tick >= horizonOf(scenario));
+    m.put("scenario", scenario == null ? null : ForecastScenarioBuilder.visible(scenario, tick, unlock));
+    m.put("sessionSalt", rules.sessionSalt());
+    m.put("engineNote",
+        "Générateur procédural anti-adaptation (profil Learning). Port ML réservé pour plus tard.");
+    return m;
+  }
+
+  public Map<String, Object> forecastDebrief(AuthUser user, UUID roomId, Map<String, Object> body) {
+    MemberRow member = requireMember(roomId, user.id());
+    RoomRow room = requireRoom(roomId);
+    Rules rules = rulesOf(room);
+    Map<String, Object> scenario = rules.forecastScenario();
+    if (scenario == null) {
+      throw new ApiException(HttpStatus.BAD_REQUEST, "NO_FORECAST", "Cette salle n'a pas de scénario Forecast.");
+    }
+    boolean chasedNews = Boolean.TRUE.equals(body.get("chasedFirstNews"));
+    boolean sizedOk = !Boolean.FALSE.equals(body.get("sizedForDrawdown"));
+    double selfScore = num(body.get("selfScore"), 50);
+    Map<String, Object> debrief = new LinkedHashMap<>();
+    debrief.put("rubric", scenario.get("debriefRubricFr"));
+    debrief.put("archetype", scenario.get("archetype"));
+    debrief.put("targetCompetency", scenario.get("targetCompetency"));
+    debrief.put("chasedFirstNews", chasedNews);
+    debrief.put("sizedForDrawdown", sizedOk);
+    debrief.put("selfScore", selfScore);
+    debrief.put("coachingFr", forecastCoaching(chasedNews, sizedOk, scenario));
+    Instant now = now();
+    emit(roomId, "FORECAST_DEBRIEF", user.id(), debrief, now);
+    if (sizedOk && !chasedNews) {
+      try {
+        awardLearning(user, roomId, Map.of("sourceKind", "RISK_PRACTICE", "sourceRef",
+            "forecast-" + text(scenario.get("sessionSalt"), room.code())));
+      } catch (ApiException ignored) {
+        // already claimed or tables diverge — debrief still valid
+      }
+    }
+    Map<String, Object> out = detail(user, roomId);
+    out.put("debrief", debrief);
+    out.put("memberId", member.id().toString());
+    return out;
+  }
+
+  public Map<String, Object> tickArenaAgent(AuthUser user, UUID roomId) {
+    return tickArenaAgent(user, roomId, true);
+  }
+
+  private Map<String, Object> tickArenaAgent(AuthUser user, UUID roomId, boolean requireHost) {
+    RoomRow room = requireRoom(roomId);
+    if (requireHost) requireHostOrFacilitator(roomId, user);
+    else requireMemberOrPublic(roomId, user);
+    Rules rules = rulesOf(room);
+    if (!rules.agentEnabled() && !"ARENA".equalsIgnoreCase(rules.roomKind())) {
+      throw new ApiException(HttpStatus.BAD_REQUEST, "AGENT_DISABLED",
+          "L'agent de perturbation n'est actif que dans les salles Arena.");
+    }
+    if (!"ACTIVE".equals(room.status()) && requireHost) {
+      // allow internal start-hook even right after setActive; external ticks need ACTIVE
+    }
+    String salt = rules.sessionSalt() == null ? room.code() : rules.sessionSalt();
+    int nextTick = rules.agentTickIndex() + 1;
+    Map<String, Object> perturbation = ArenaPerturbationAgent.pick(salt, nextTick);
+    long delayMs = ArenaPerturbationAgent.nextDelaySeconds(salt, nextTick) * 1000L;
+    commitArenaShock(room, rules, nextTick, now().toEpochMilli() + delayMs, perturbation, user.id(), "TICK");
+    return Map.of("ok", true, "perturbation", perturbation, "agentTickIndex", nextTick);
+  }
+
+  /** Background pulse for active rooms: Arena shocks, Archive clock, Forecast reveal. */
+  public void pulseArenas() {
+    if (!available()) return;
+    List<MarketRoomsRepository.RoomRow> active;
+    try {
+      active = rooms.activeRooms();
+    } catch (Exception e) {
+      return;
+    }
+    for (MarketRoomsRepository.RoomRow room : active) {
+      Rules rules = rulesOf(room);
+      String kind = rules.roomKind() == null ? "" : rules.roomKind().toUpperCase(Locale.ROOT);
+      try {
+        switch (kind) {
+          case "ARENA" -> pulseArena(room, rules);
+          case "ARCHIVE" -> pulseArchive(room, rules);
+          case "FORECAST" -> pulseForecast(room, rules);
+          default -> {
+            if (rules.agentEnabled()) pulseArena(room, rules);
+          }
+        }
+      } catch (Exception ignored) {
+        // a single room must not stop the pulse
+      }
+    }
+  }
+
+  private void pulseArena(MarketRoomsRepository.RoomRow room, Rules rules) {
+    if (!rules.agentEnabled() && !"ARENA".equalsIgnoreCase(rules.roomKind())) return;
+    long nowMs = now().toEpochMilli();
+    long due = ArenaBook.nextPulseAt(rules.arenaState());
+    if (due > nowMs) return;
+    String salt = rules.sessionSalt() == null ? room.code() : rules.sessionSalt();
+    int nextTick = rules.agentTickIndex() + 1;
+    Map<String, Object> perturbation = ArenaPerturbationAgent.pick(salt, nextTick);
+    long delayMs = ArenaPerturbationAgent.nextDelaySeconds(salt, nextTick) * 1000L;
+    commitArenaShock(room, rules, nextTick, nowMs + delayMs, perturbation, null, "PULSE");
+  }
+
+  private void commitArenaShock(
+      RoomRow room, Rules rules, int tick, Long nextPulseAt, Map<String, Object> perturbation, UUID actor, String trigger) {
+    perturbation.put("trigger", trigger);
+    Map<String, Object> state = ArenaBook.advance(rules.arenaState(), perturbation, nextPulseAt);
+    rooms.updateRulesJson(room.id(), writeJson(rules.withArena(tick, state).toJson()), now());
+    injectArenaPerturbation(room.id(), perturbation, actor);
+  }
+
+  private boolean pace(UUID roomId, long minGapMs) {
+    long nowMs = System.currentTimeMillis();
+    Long prev = pacedAt.get(roomId);
+    if (prev != null && nowMs - prev < minGapMs) return false;
+    pacedAt.put(roomId, nowMs);
+    return true;
+  }
+
+  private void pulseArchive(MarketRoomsRepository.RoomRow room, Rules rules) {
+    if (!pace(room.id(), 20_000)) return;
+    if (rules.simEndDate() == null || rules.simEndDate().isBlank()) return;
+    LocalDate end = LocalDate.parse(rules.simEndDate());
+    LocalDate current = room.simClockDate() == null
+        ? (rules.simStartDate() == null ? end : LocalDate.parse(rules.simStartDate()))
+        : room.simClockDate();
+    LocalDate next = current.plusDays(1);
+    if (next.isAfter(end)) return;
+    Instant now = now();
+    rooms.advanceClock(room.id(), next, now);
+    Map<String, Object> clockPayload = new LinkedHashMap<>();
+    clockPayload.put("simClockDate", next.toString());
+    clockPayload.put("label", "Horloge Archive — le passé se révèle");
+    clockPayload.put("trigger", "PULSE");
+    String episodeId = rules.crisisEpisodeId();
+    CrisisTimelineCatalog.Phase phase = CrisisTimelineCatalog.phaseForDate(episodeId, next.toString());
+    if (phase != null) clockPayload.put("phase", phase.toJson());
+    emit(room.id(), "CLOCK_ADVANCED", null, clockPayload, now);
+    emitHistoricalBriefIfAny(room.id(), episodeId, next.toString(), null);
+  }
+
+  private void pulseForecast(MarketRoomsRepository.RoomRow room, Rules rules) {
+    if (!pace(room.id(), 20_000)) return;
+    Map<String, Object> scenario = rules.forecastScenario();
+    if (scenario == null) return;
+    int horizon = horizonOf(scenario);
+    int current = Math.max(1, rules.agentTickIndex());
+    if (current >= horizon) return;
+    int next = current + 1;
+    rooms.updateRulesJson(room.id(), writeJson(rules.withAgentTick(next).toJson()), now());
+    List<Map<String, Object>> dayEvents = eventsOnDay(scenario, next);
+    Map<String, Object> payload = new LinkedHashMap<>();
+    payload.put("revealedDay", next);
+    payload.put("horizonDays", horizon);
+    payload.put("events", dayEvents);
+    payload.put("fiction", true);
+    emit(room.id(), "FORECAST_DAY", null, payload, now());
+  }
+
+  private static int horizonOf(Map<String, Object> scenario) {
+    Object raw = scenario.get("horizonDays");
+    if (raw instanceof Number n) return Math.max(1, n.intValue());
+    return 8;
+  }
+
+  private static List<Map<String, Object>> eventsOnDay(Map<String, Object> scenario, int day) {
+    List<Map<String, Object>> out = new ArrayList<>();
+    Object raw = scenario.get("events");
+    if (!(raw instanceof List<?> events)) return out;
+    for (Object item : events) {
+      if (!(item instanceof Map<?, ?> event)) continue;
+      Object d = event.get("day");
+      if (!(d instanceof Number n) || n.intValue() != day) continue;
+      Map<String, Object> row = new LinkedHashMap<>();
+      event.forEach((k, v) -> row.put(String.valueOf(k), v));
+      out.add(row);
+    }
+    return out;
   }
 
   public Map<String, Object> state(AuthUser user, UUID roomId, long sinceSeq) {
@@ -667,6 +1060,7 @@ public class MarketRoomsService {
       if (room.simClockDate() != null && !"FICTIONAL".equalsIgnoreCase(room.marketScope())) {
         RoomQuoteContext.setAsOf(room.simClockDate());
       }
+      RoomQuoteContext.setMarks(ArenaBook.multipliers(rulesOf(room).arenaState()));
       return action.get();
     } finally {
       RoomQuoteContext.clear();
@@ -710,15 +1104,6 @@ public class MarketRoomsService {
     }
   }
 
-  private LocalDate crisisStart(String episodeId) {
-    try {
-      return jdbc.sql("SELECT start_date FROM market_crisis_episodes WHERE id = ?")
-          .param(episodeId).query(LocalDate.class).optional().orElse(LocalDate.of(2020, 2, 20));
-    } catch (Exception e) {
-      return LocalDate.of(2020, 2, 20);
-    }
-  }
-
   private void emit(UUID roomId, String type, UUID actor, Map<String, Object> payload, Instant now) {
     long seq = rooms.nextEventSeq(roomId);
     rooms.insertEvent(roomId, seq, type, actor, writeJson(payload), now);
@@ -734,7 +1119,16 @@ public class MarketRoomsService {
   private Map<String, Object> roomDetail(RoomRow room, MemberRow me, AuthUser user) {
     Rules rules = rulesOf(room);
     Map<String, Object> m = roomSummary(room);
-    m.put("rules", rules.toJson());
+    Map<String, Object> publicRules = new LinkedHashMap<>(rules.toJson());
+    if ("FORECAST".equalsIgnoreCase(rules.roomKind()) && rules.forecastScenario() != null) {
+      boolean unlock = "ENDED".equals(room.status())
+          || rules.agentTickIndex() >= horizonOf(rules.forecastScenario());
+      Map<String, Object> visible = ForecastScenarioBuilder.visible(
+          rules.forecastScenario(), Math.max(1, rules.agentTickIndex()), unlock);
+      publicRules.put("forecastScenario", visible);
+      m.put("forecast", visible);
+    }
+    m.put("rules", publicRules);
     m.put("members", rooms.activeMembers(room.id()).stream().map(this::memberPublic).toList());
     m.put("leaderboard", leaderboard(room));
     m.put("scoreExplanation", RoomEconomy.scoreExplanation());
@@ -742,6 +1136,9 @@ public class MarketRoomsService {
     m.put("isHost", room.hostUserId().equals(user.id()));
     m.put("canModerate", me != null && List.of("HOST", "FACILITATOR").contains(me.role()));
     m.put("market", marketSnapshot(user, room.id()));
+    if ("ARCHIVE".equalsIgnoreCase(rules.roomKind())) {
+      m.put("archive", archiveView(user, room.id()));
+    }
     m.put("voice", Map.of(
         "available", false,
         "reason",
@@ -756,6 +1153,7 @@ public class MarketRoomsService {
   }
 
   private Map<String, Object> roomSummary(RoomRow room) {
+    Rules rules = rulesOf(room);
     Map<String, Object> m = new LinkedHashMap<>();
     m.put("id", room.id().toString());
     m.put("code", room.code());
@@ -767,6 +1165,9 @@ public class MarketRoomsService {
     m.put("marketScope", room.marketScope());
     m.put("crisisEpisodeId", room.crisisEpisodeId());
     m.put("simClockDate", room.simClockDate() == null ? null : room.simClockDate().toString());
+    m.put("roomKind", rules.roomKind());
+    m.put("archiveMode", rules.archiveMode());
+    m.put("agentEnabled", rules.agentEnabled());
     m.put("participantCount", rooms.activeMemberCount(room.id()));
     m.put("maxParticipants", room.maxParticipants());
     m.put("eventSeq", room.eventSeq());
@@ -806,9 +1207,9 @@ public class MarketRoomsService {
   private Map<String, Object> onboardingCopy() {
     Map<String, Object> m = new LinkedHashMap<>();
     m.put("steps", List.of(
-        "Créez ou rejoignez une salle (code d'invitation).",
+        "Choisissez une porte : Archive, Arena ou Forecast.",
         "Recevez un capital fictif — ce n'est pas de l'argent réel.",
-        "Achetez/vendez via le ticket de la salle.",
+        "Archive = crises historiques · Arena = multi + agent · Forecast = scénario unique.",
         "Gagnez des points en terminant missions et quiz.",
         "Demandez un crédit virtuel seulement si les règles le permettent."));
     m.put("threeBalances", List.of(
@@ -816,6 +1217,150 @@ public class MarketRoomsService {
         Map.of("id", "points", "label", "Points d'apprentissage", "hint", "Récompensent l'apprentissage, pas la spéculation"),
         Map.of("id", "credit", "label", "Crédit virtuel", "hint", "Emprunt fictif = dette, jamais un gain")));
     return m;
+  }
+
+  private List<Map<String, Object>> doorsCatalog() {
+    List<Map<String, Object>> doors = new ArrayList<>();
+    doors.add(Map.of(
+        "id", "ARCHIVE",
+        "title", "Archive",
+        "subtitle", "Time machine des krachs",
+        "promise", "Rejouez le COVID 2020 ou tirez une crise historique au hasard.",
+        "durationHint", "Session guidée · horloge jour par jour",
+        "accent", "archive"));
+    doors.add(Map.of(
+        "id", "ARENA",
+        "title", "Arena",
+        "subtitle", "Multijoueur sous perturbations",
+        "promise", "Affrontez d'autres joueurs pendant qu'un agent injecte fake news et chocs.",
+        "durationHint", "Compétition live · fiction pédagogique",
+        "accent", "arena"));
+    doors.add(Map.of(
+        "id", "FORECAST",
+        "title", "Forecast",
+        "subtitle", "Stratégies anti-adaptation",
+        "promise", "Un scénario généré depuis votre profil — différent à chaque run.",
+        "durationHint", "Entraînement solo · générateur procédural",
+        "accent", "forecast"));
+    return doors;
+  }
+
+  private Rules applyRoomKindPresets(AuthUser user, String roomKind, Rules base, Map<String, Object> body) {
+    String salt = text(body.get("sessionSalt"), UUID.randomUUID().toString().replace("-", "").substring(0, 12));
+    if (roomKind == null) {
+      return base.withOverrides(base.marketScope(), base.crisisEpisodeId(), base.simStartDate(), base.simEndDate(),
+          null, null, base.agentEnabled(), base.sessionSalt() == null ? salt : base.sessionSalt(),
+          base.forecastScenario());
+    }
+    return switch (roomKind) {
+      case "ARCHIVE" -> {
+        String archiveMode = text(body.get("archiveMode"),
+            text(base.archiveMode(), "COVID")).toUpperCase(Locale.ROOT);
+        String episode;
+        if ("RANDOM".equals(archiveMode)) {
+          episode = CrisisTimelineCatalog.randomEpisodeId(null);
+        } else if ("COVID".equals(archiveMode) || archiveMode.isBlank()) {
+          episode = "COVID_2020";
+          archiveMode = "COVID";
+        } else if (archiveMode.startsWith("EPISODE:") || CrisisTimelineCatalog.get(archiveMode) != null) {
+          episode = CrisisTimelineCatalog.normalizeId(
+              archiveMode.startsWith("EPISODE:") ? archiveMode.substring(8) : archiveMode);
+          archiveMode = "EPISODE";
+        } else {
+          episode = CrisisTimelineCatalog.normalizeId(text(body.get("crisisEpisodeId"), base.crisisEpisodeId()));
+          if (episode == null) episode = "COVID_2020";
+          archiveMode = "COVID".equals(episode) || "COVID_2020".equals(episode) ? "COVID" : "EPISODE";
+        }
+        CrisisTimelineCatalog.EpisodePack pack = CrisisTimelineCatalog.get(episode);
+        String start = pack != null ? pack.start() : "2020-02-19";
+        String end = pack != null ? pack.end() : "2020-04-30";
+        yield base.withOverrides("HISTORICAL", episode, start, end, "ARCHIVE", archiveMode, false, salt, null);
+      }
+      case "ARENA" -> base.withOverrides("FICTIONAL", null, null, null, "ARENA", null, true, salt, null);
+      case "FORECAST" -> {
+        List<Mastery.CompetencyMastery> mastery = List.of();
+        try {
+          mastery = Mastery.computeMastery(learningRepo.observations(user.id()));
+        } catch (Exception ignored) {
+          // learning tables may be absent in some envs
+        }
+        Map<String, Object> scenario = ForecastScenarioBuilder.build(user.id(), mastery, salt, forecastModelPort);
+        yield base.withOverrides("FICTIONAL", null, null, null, "FORECAST", null, false, salt, scenario)
+            .withAgentTick(1);
+      }
+      default -> base;
+    };
+  }
+
+  private static String defaultTitle(String roomKind) {
+    if ("ARCHIVE".equals(roomKind)) return "Archive — crise historique";
+    if ("ARENA".equals(roomKind)) return "Arena — duel sous perturbations";
+    if ("FORECAST".equals(roomKind)) return "Forecast — run stratégique";
+    return "Salle de marché";
+  }
+
+  private static String defaultDescription(String roomKind) {
+    if ("ARCHIVE".equals(roomKind)) return "Simulation historique pédagogique (données passées, pas un live).";
+    if ("ARENA".equals(roomKind)) return "Compétition fictive avec agent de perturbations.";
+    if ("FORECAST".equals(roomKind)) return "Entraînement procédural anti-adaptation à partir du profil.";
+    return "Simulation collaborative fictive.";
+  }
+
+  private static String defaultMode(String roomKind) {
+    if ("ARENA".equals(roomKind)) return "COMPETITION";
+    if ("FORECAST".equals(roomKind)) return "PRACTICE";
+    return "LEARNING";
+  }
+
+  private void injectArenaPerturbation(UUID roomId, Map<String, Object> perturbation, UUID actorId) {
+    Instant now = now();
+    String type = switch (String.valueOf(perturbation.getOrDefault("type", "RUMOR"))) {
+      case "FAKE_NEWS" -> "ARENA_FAKE_NEWS";
+      case "SHOCK" -> "ARENA_SHOCK";
+      case "CIRCUIT_HINT" -> "ARENA_CIRCUIT";
+      case "QUIET" -> "ARENA_QUIET";
+      default -> "ARENA_RUMOR";
+    };
+    emit(roomId, type, actorId, perturbation, now);
+  }
+
+  private void emitHistoricalBriefIfAny(UUID roomId, String episodeId, String isoDate, UUID actorId) {
+    CrisisTimelineCatalog.Brief brief = CrisisTimelineCatalog.briefExactlyOn(episodeId, isoDate);
+    if (brief == null) return;
+    Map<String, Object> payload = new LinkedHashMap<>(brief.toJson());
+    payload.put("fiction", false);
+    payload.put("disclaimer", "Brief historique pédagogique — reconstitution, pas un flux live.");
+    emit(roomId, "HISTORICAL_BRIEF", actorId, payload, now());
+  }
+
+  private static String forecastCoaching(boolean chasedNews, boolean sizedOk, Map<String, Object> scenario) {
+    StringBuilder sb = new StringBuilder();
+    if (chasedNews) {
+      sb.append("Vous avez couru après la première news — le générateur place souvent un leurre. ");
+    } else {
+      sb.append("Bonne retenue sur le premier flux. ");
+    }
+    if (!sizedOk) {
+      sb.append("Recalibrez la taille : l'objectif est de survivre au scénario « ")
+          .append(scenario.getOrDefault("archetypeLabel", "?"))
+          .append(" ». ");
+    } else {
+      sb.append("Dimensionnement cohérent avec un drawdown adverse. ");
+    }
+    sb.append(scenario.getOrDefault("debriefRubricFr", ""));
+    return sb.toString().trim();
+  }
+
+  private LocalDate crisisStart(String episodeId) {
+    String id = CrisisTimelineCatalog.normalizeId(episodeId);
+    CrisisTimelineCatalog.EpisodePack pack = CrisisTimelineCatalog.get(id);
+    if (pack != null) return LocalDate.parse(pack.start());
+    try {
+      return jdbc.sql("SELECT start_date FROM market_crisis_episodes WHERE id = ?")
+          .param(id).query(LocalDate.class).optional().orElse(LocalDate.of(2020, 2, 20));
+    } catch (Exception e) {
+      return LocalDate.of(2020, 2, 20);
+    }
   }
 
   @SuppressWarnings("unchecked")

@@ -8,11 +8,10 @@ export function isTheme(value: unknown): value is Theme {
 
 /**
  * Choix explicite si l'utilisateur en a enregistré un.
- * Sans préférence stockée : mode clair (expérience de référence),
- * indépendamment de la préférence système.
+ * Sans préférence stockée : mode sombre (ergonomie terminal / Webull).
  */
 export function resolveTheme(stored: string | null, prefersLight: boolean): Theme {
   if (isTheme(stored)) return stored;
   void prefersLight;
-  return 'light';
+  return 'dark';
 }

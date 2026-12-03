@@ -44,7 +44,7 @@ public class LearningRepository {
     return jdbc.query("SELECT * FROM learning_commands WHERE session_id=? ORDER BY seq",(r,n)->new Logged(r.getInt("seq"),
         Command.fromJson(parse(r.getString("payload"))),r.getString("outcome"),r.getInt("step"),Db.instant(r,"created_at")),id);
   }
-  List<Mastery.Observation> observations(UUID user) {
+  public List<Mastery.Observation> observations(UUID user) {
     return jdbc.query("SELECT * FROM competency_observations WHERE user_id=? ORDER BY created_at ASC",(r,n)->
         new Mastery.Observation(r.getString("competency"),r.getDouble("score"),r.getDouble("weight"),r.getBoolean("assisted"),
             Db.instant(r,"created_at").toEpochMilli()),user);

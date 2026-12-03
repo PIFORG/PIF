@@ -38,6 +38,13 @@ public class MarketRoomsController {
     return rooms.catalog(AuthUser.from(req));
   }
 
+  @GetMapping("/doors")
+  @Operation(summary = "Three learning room doors + crisis catalog")
+  public Map<String, Object> doors(HttpServletRequest req) {
+    AuthUser.from(req);
+    return rooms.doors();
+  }
+
   @PostMapping
   @Operation(summary = "Create a market room")
   public Map<String, Object> create(HttpServletRequest req) {
@@ -147,5 +154,48 @@ public class MarketRoomsController {
   @PostMapping("/{id}/messages")
   public Map<String, Object> postMessage(HttpServletRequest req, @PathVariable("id") UUID id) {
     return rooms.postMessage(AuthUser.from(req), id, JsonBodyCache.get(req, mapper));
+  }
+
+  @GetMapping("/{id}/archive")
+  @Operation(summary = "Archive timeline, phases and revealed historical briefs")
+  public Map<String, Object> archive(HttpServletRequest req, @PathVariable("id") UUID id) {
+    return rooms.archiveView(AuthUser.from(req), id);
+  }
+
+  @GetMapping("/{id}/archive/replay")
+  @Operation(summary = "Archive price path clipped to the simulation clock, with revealed shocks")
+  public Map<String, Object> archiveReplay(HttpServletRequest req, @PathVariable("id") UUID id,
+      @RequestParam(value = "symbol", required = false) String symbol) {
+    return rooms.archiveReplay(AuthUser.from(req), id, symbol);
+  }
+
+  @PostMapping("/{id}/clock/next-shock")
+  @Operation(summary = "Advance the archive clock to the next historical shock date")
+  public Map<String, Object> nextShock(HttpServletRequest req, @PathVariable("id") UUID id) {
+    return rooms.advanceToNextShock(AuthUser.from(req), id);
+  }
+
+  @PostMapping("/{id}/clock/trough")
+  @Operation(summary = "Start the archive if needed and jump the clock to the trough")
+  public Map<String, Object> trough(HttpServletRequest req, @PathVariable("id") UUID id) {
+    return rooms.revealTrough(AuthUser.from(req), id);
+  }
+
+  @GetMapping("/{id}/forecast")
+  @Operation(summary = "Forecast procedural scenario brief")
+  public Map<String, Object> forecast(HttpServletRequest req, @PathVariable("id") UUID id) {
+    return rooms.forecastView(AuthUser.from(req), id);
+  }
+
+  @PostMapping("/{id}/forecast/debrief")
+  @Operation(summary = "Submit Forecast self-debrief (anti-adaptation coaching)")
+  public Map<String, Object> forecastDebrief(HttpServletRequest req, @PathVariable("id") UUID id) {
+    return rooms.forecastDebrief(AuthUser.from(req), id, JsonBodyCache.get(req, mapper));
+  }
+
+  @PostMapping("/{id}/agent/tick")
+  @Operation(summary = "Arena agent: inject a random pedagogical perturbation")
+  public Map<String, Object> agentTick(HttpServletRequest req, @PathVariable("id") UUID id) {
+    return rooms.tickArenaAgent(AuthUser.from(req), id);
   }
 }

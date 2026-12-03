@@ -30,9 +30,10 @@ describe('Landing page', () => {
     const harness = await RouterTestingHarness.create('/');
     await harness.fixture.whenStable();
     const root = harness.routeNativeElement as HTMLElement;
-    expect(root.querySelector('h1')?.textContent).toBe('Les marchés financiers, sans le risque du monde réel.');
+    expect(root.querySelector('h1')?.textContent).toBe('Les marchés, sans le risque du réel.');
+    expect(root.querySelector('.mk-heroBrand')?.textContent).toBe('Market Trading Room');
     expect(Array.from(root.querySelectorAll('.mk-pillar h3')).map((h) => h.textContent)).toEqual([
-      'Salle de trading simulée',
+      'Desk de négociation simulé',
       'Portefeuilles et analyse des risques',
       'Stratégies et tests historiques',
       'Prévisions que vous pouvez comprendre',

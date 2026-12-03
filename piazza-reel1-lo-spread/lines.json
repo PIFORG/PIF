@@ -1,0 +1,188 @@
+[
+ {
+"id": "h1",
+"who": "KARIM",
+"sub": false,
+"text": "Inès et son voyage à Milan",
+"say": "Inès et son voyage à Milan.",
+"voice": "fr-FR-HenriNeural",
+"rate": "+0%",
+"pitch": "-3Hz"
+},
+ {
+"id": "k1",
+"who": "KARIM",
+"tel": true,
+"text": "Une semaine chez Giulia. Ton rival est déjà arrivé.",
+"voice": "fr-FR-HenriNeural",
+"rate": "+0%",
+"pitch": "-3Hz",
+"asr": "Une semaine chez Julia. Ton rival est déjà arrivé.",
+"asr_note": "Giulia / Julia: same sound"
+},
+ {
+"id": "l1",
+"who": "LORENZO",
+"lang": "it",
+"text": "Salut ! Lorenzo, le nouveau.",
+"say": "Ciao! Lorenzo, il nuovo.",
+"voice": "it-IT-GiuseppeMultilingualNeural",
+"rate": "+4%",
+"pitch": "+0Hz",
+"asr": "Ciao Lorenzo il nuovo",
+"asr_note": "italien, sous-titré en français"
+},
+ {
+"id": "l2",
+"who": "LORENZO",
+"text": "Ici, les chiffres sont vrais.",
+"voice": "it-IT-GiuseppeMultilingualNeural",
+"rate": "+4%",
+"pitch": "+0Hz"
+},
+ {
+"id": "g1",
+"who": "GIULIA",
+"text": "Allora. Le simulateur rejoue de vraies journées. Cinq missions.",
+"voice": "fr-FR-VivienneMultilingualNeural",
+"rate": "+2%",
+"pitch": "-2Hz",
+"asr": "Allora. Le simulateur rejoue de vraies journées. 5 missions."
+},
+ {
+"id": "g2",
+"who": "GIULIA",
+"sub": false,
+"text": "MISSION 1 · INÈS 0 / LORENZO 0",
+"say": "Missione uno. Inès, zero. Lorenzo, zero.",
+"voice": "it-IT-IsabellaNeural",
+"rate": "+14%",
+"pitch": "+0Hz",
+"asr": "Missione 1. Ines 0. Lorenzo 0.",
+"asr_note": "Giulia lit le tableau en italien (accent italien) ; le texte affiché reste « MISSION 1 · INÈS 0 / LORENZO 0 »",
+"lang": "it"
+},
+ {
+"id": "d1",
+"who": "INÈS",
+"sub": false,
+"text": "29 mai 2018",
+"say": "Vingt-neuf mai deux mille dix-huit.",
+"voice": "fr-FR-DeniseNeural",
+"rate": "+6%",
+"pitch": "+0Hz",
+"asr": "29 mai 2018"
+},
+ {
+"id": "g3",
+"who": "GIULIA",
+"text": "Pas de gouvernement. On parle de sortir de l'euro.",
+"voice": "fr-FR-VivienneMultilingualNeural",
+"rate": "+2%",
+"pitch": "-2Hz"
+},
+ {
+"id": "s1",
+"who": "INÈS",
+"sub": false,
+"text": "Spread : 115 fin avril… 300 aujourd'hui.",
+"say": "Spread : cent quinze fin avril… trois cents aujourd'hui !",
+"voice": "fr-FR-DeniseNeural",
+"rate": "+6%",
+"pitch": "+0Hz",
+"asr": "Spread, 115 fin avril, 300 aujourd'hui."
+},
+ {
+"id": "g4",
+"who": "GIULIA",
+"text": "Ce que l'Italie paie de plus que l'Allemagne pour emprunter. Le thermomètre de la peur.",
+"voice": "fr-FR-VivienneMultilingualNeural",
+"rate": "+2%",
+"pitch": "-2Hz"
+},
+ {
+"id": "g5",
+"who": "GIULIA",
+"text": "Un point de taux en plus : environ 8,5 % de prix en moins, sur un BTP à dix ans.",
+"say": "Un point de taux en plus : environ huit virgule cinq pour cent de prix en moins, sur un B.T.P. à dix ans.",
+"voice": "fr-FR-VivienneMultilingualNeural",
+"rate": "+2%",
+"pitch": "-2Hz",
+"asr": "Un point de taux en plus, environ 8,5% de prix en moins sur un BTP à 10 ans."
+},
+ {
+"id": "i1",
+"who": "INÈS",
+"text": "Et là, il rapporte plus de 3 %.",
+"say": "Et là, il rapporte plus de trois pour cent.",
+"voice": "fr-FR-DeniseNeural",
+"rate": "+4%",
+"pitch": "+0Hz",
+"asr": "Et là, il rapporte plus de 3%."
+},
+ {
+"id": "l3",
+"who": "LORENZO",
+"lang": "it",
+"text": "J'achète quand tout le monde a peur.",
+"say": "Compro quando tutti hanno paura.",
+"voice": "it-IT-GiuseppeMultilingualNeural",
+"rate": "+2%",
+"pitch": "+0Hz",
+"asr": "Compro quando tutti hanno paura",
+"asr_note": "italien, sous-titré en français"
+},
+ {
+"id": "q0",
+"who": "GIULIA",
+"sub": false,
+"text": "32 parcours. Un seul bat Lorenzo.",
+"say": "Trente-deux parcours. Un seul bat Lorenzo.",
+"voice": "fr-FR-VivienneMultilingualNeural",
+"rate": "+2%",
+"pitch": "-2Hz",
+"asr": "32 parcours. Un seul BALORENZO.",
+"asr_note": "bat Lorenzo run together, as « bat Malek » in Story 2"
+},
+ {
+"id": "q1",
+"who": "GIULIA",
+"sub": false,
+"text": "Tu fais quoi ?",
+"voice": "fr-FR-VivienneMultilingualNeural",
+"rate": "-8%",
+"pitch": "-2Hz"
+},
+ {
+"id": "ca",
+"who": "INÈS",
+"sub": false,
+"text": "A : J'achète 10 000 € de BTP à dix ans : plus de 3 %, la peur est déjà dans le prix.",
+"say": "A. J'achète dix mille euros de B.T.P. à dix ans : plus de trois pour cent, la peur est déjà dans le prix.",
+"voice": "fr-FR-DeniseNeural",
+"rate": "+10%",
+"pitch": "+0Hz",
+"asr": "A. J'achète 10 000 euros de BTP à 10 ans, plus de 3%, la peur est déjà dans le prix."
+},
+ {
+"id": "cb",
+"who": "INÈS",
+"sub": false,
+"text": "B : J'attends un gouvernement : le spread peut encore monter.",
+"say": "B. J'attends un gouvernement : le spread peut encore monter.",
+"voice": "fr-FR-DeniseNeural",
+"rate": "+10%",
+"pitch": "+0Hz",
+"asr": "B. J'attends un gouvernement, le spread peut encore monter."
+},
+ {
+"id": "cm",
+"who": "KARIM",
+"sub": false,
+"text": "Commente A ou B",
+"say": "Commente A ou B.",
+"voice": "fr-FR-HenriNeural",
+"rate": "-6%",
+"pitch": "-3Hz"
+}
+]

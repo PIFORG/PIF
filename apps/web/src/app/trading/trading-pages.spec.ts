@@ -1,4 +1,25 @@
 import type { Type } from '@angular/core';
+
+vi.mock('lightweight-charts', () => {
+  const series = () => ({
+    setData: vi.fn(),
+    createPriceLine: vi.fn(),
+  });
+  return {
+    ColorType: { Solid: 'solid' },
+    CrosshairMode: { Normal: 0 },
+    CandlestickSeries: {},
+    HistogramSeries: {},
+    LineSeries: {},
+    createChart: vi.fn(() => ({
+      addSeries: vi.fn(series),
+      panes: vi.fn(() => [{ setHeight: vi.fn() }, { setHeight: vi.fn() }, { setHeight: vi.fn() }]),
+      timeScale: vi.fn(() => ({ fitContent: vi.fn() })),
+      applyOptions: vi.fn(),
+      remove: vi.fn(),
+    })),
+  };
+});
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import {
@@ -213,11 +234,48 @@ function button(root: HTMLElement, name: string): HTMLButtonElement | undefined 
   return Array.from(root.querySelectorAll('button')).find((b) => b.textContent?.trim() === name);
 }
 
+function buttonIncluding(root: HTMLElement, ...parts: string[]): HTMLButtonElement | undefined {
+  return Array.from(root.querySelectorAll('button')).find((b) => {
+    const text = b.textContent ?? '';
+    return parts.every((part) => text.includes(part));
+  });
+}
+
+const fixtures: ComponentFixture<unknown>[] = [];
+
 let marketApi: Record<string, ReturnType<typeof vi.fn>>;
 let portfolioApi: Record<string, ReturnType<typeof vi.fn>>;
 
+afterEach(() => {
+  while (fixtures.length) {
+    fixtures.pop()?.destroy();
+  }
+  TestBed.resetTestingModule();
+});
+
 beforeEach(() => {
   localStorage.clear();
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn().mockReturnValue({
+      matches: false,
+      media: '',
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }),
+  );
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
   marketApi = {
     status: vi.fn().mockResolvedValue(status),
     instruments: vi.fn().mockResolvedValue(snapshot),
@@ -281,6 +339,7 @@ async function render<T>(page: Type<T>) {
     ],
   });
   const fixture = TestBed.createComponent(page);
+  fixtures.push(fixture);
   await settle(fixture);
   return { fixture, root: fixture.nativeElement as HTMLElement };
 }
@@ -362,7 +421,9 @@ describe('Trading desk page', () => {
     expect(strip).toContain('Ouverts');
     expect(root.querySelector('.tr-instrumentRow[data-selected="true"]')?.textContent).toContain('CTB');
     expect(marketApi['history']).toHaveBeenCalledWith('CTB', '1D');
-    expect(root.querySelector('figure.ch-figure svg')?.getAttribute('aria-label')).toContain('CTB, cours médian sur 1D');
+    const chartHost = root.querySelector('mtr-pro-terminal-chart.tr-proChartHost');
+    expect(chartHost).not.toBeNull();
+    expect(chartHost!.querySelector('.tr-proChartCanvas')).not.toBeNull();
     expect(root.querySelector('.tr-chartHead')?.textContent?.replace(/\s+/g, ' ')).toContain('vs clôture');
     expect(portfolioApi['orders']).toHaveBeenCalledWith('p1', 'open', 50);
     expect(root.querySelector('mtr-order-ticket form')).not.toBeNull();
@@ -379,7 +440,7 @@ describe('Trading desk page', () => {
   it('cancels a working order and reports it', async () => {
     portfolioApi['cancel'].mockResolvedValue({ order: order({ status: 'CANCELLED' }), portfolio: summary({ openOrders: 0 }) });
     const { fixture, root } = await render(TradingDeskPage);
-    button(root, 'Annuler Achat CTB')!.click();
+    buttonIncluding(root, 'Annuler', 'CTB')!.click();
     await settle(fixture);
     expect(portfolioApi['cancel']).toHaveBeenCalledWith('p1', 'o1');
     expect(root.querySelector('.tr-toast')?.textContent).toContain("Ordre d'achat de CTB annulé.");

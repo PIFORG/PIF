@@ -68,10 +68,10 @@ export const MODULES: Record<string, ModuleDefinition> = {
   },
   trading: {
     slug: 'trading',
-    title: 'Salle des marchés',
+    title: 'Négociation',
     group: 'Espace de travail',
     icon: 'trading',
-    summary: 'Passer des ordres simulés au marché et à cours limité sur un capital virtuel, et consulter chaque exécution.',
+    summary: 'Ordres simulés au marché et à cours limité sur capital virtuel, avec suivi des exécutions.',
     capabilities: [
       'Ticket d\'ordre avec ordres au marché, à cours limité, stop et prise de bénéfices',
       'Contrôle pré-négociation du pouvoir d\'achat, du coût estimé et des frais',

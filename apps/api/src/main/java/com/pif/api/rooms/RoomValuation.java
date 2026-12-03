@@ -78,6 +78,7 @@ public class RoomValuation {
     double external = converted + creditDebt;
     String baseCurrency = pf.baseCurrency() == null ? "TND" : pf.baseCurrency();
 
+    Map<String, Double> marks = ArenaBook.multipliers(rules.arenaState());
     LocalDate asOfDate = room.simClockDate();
     boolean historical = asOfDate != null && !"FICTIONAL".equalsIgnoreCase(room.marketScope());
     String policy = historical
@@ -106,7 +107,7 @@ public class RoomValuation {
         // No silent FX conversion — flag incomplete so ranking is not presented as exact.
         currencyMismatch++;
       }
-      Optional<Double> midMillimes = midMillimes(inst, historical ? asOfDate : null, now);
+      Optional<Double> midMillimes = midMillimes(inst, historical ? asOfDate : null, now, marks);
       Map<String, Object> row = new LinkedHashMap<>();
       row.put("symbol", inst.symbol());
       row.put("currency", inst.quoteCurrency());
@@ -195,7 +196,7 @@ public class RoomValuation {
     return m;
   }
 
-  private Optional<Double> midMillimes(InstrumentRow inst, LocalDate asOf, Instant now) {
+  private Optional<Double> midMillimes(InstrumentRow inst, LocalDate asOf, Instant now, Map<String, Double> marks) {
     if (!inst.fictional() && warehouse.tablesPresent()) {
       Optional<String> src = warehouse.resolveSourceSymbol(inst.providerSymbol(), inst.symbol());
       if (src.isPresent()) {
@@ -208,7 +209,10 @@ public class RoomValuation {
     if (provider.supports(inst.providerSymbol())) {
       Instant at = asOf != null ? asOf.atTime(15, 0).toInstant(ZoneOffset.UTC) : now;
       MarketQuote q = provider.quote(inst.providerSymbol(), at);
-      if (q != null) return Optional.of(q.mid());
+      if (q != null) {
+        double factor = marks == null ? 1 : marks.getOrDefault(inst.symbol(), 1.0);
+        return Optional.of(q.mid() * factor);
+      }
     }
     return Optional.empty();
   }

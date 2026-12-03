@@ -14,7 +14,7 @@ Environnement : Windows 11, Java 25, Angular 22, PostgreSQL 16 (Docker `mtrs-pos
 | Build production | `ng build` | ✅ ; avertissement de budget initial 538,7 kB / 500 kB — ÉCHO n'y contribue pas (panneau chargé en `@defer (on idle)`, chunk séparé de 61 kB) |
 | Playwright ÉCHO | `journeys-echo.spec.ts` (projet `investor`) | **non exécuté** : l'API active sur :3002 a été démarrée avant l'ajout d'ÉCHO (`/api/echo/*` → 404) et doit être redémarrée |
 
-`login.page.spec.ts` contient une modification non commitée antérieure à ÉCHO (apostrophe non échappée ligne 121 : `'ne montre aucun message d'erreur au départ'`) ; elle n'a pas été modifiée.
+`login.page.spec.ts` contenait des apostrophes non échappées (antérieures à ÉCHO, provenant d'un merge de `main`) qui cassaient typecheck/lint/`ng test`. **Corrigées le 2026-11-21** (14 titres `it(...)` repassés en guillemets doubles, sens des tests inchangé) sur demande explicite ; typecheck, lint et `ng test` passent désormais.
 
 ## Critères d'acceptation
 
@@ -34,9 +34,15 @@ Environnement : Windows 11, Java 25, Angular 22, PostgreSQL 16 (Docker `mtrs-pos
 | Base `PIF` inchangée | ✅ (absente de la machine ; aucune connexion) |
 | Capacités dépendant d'un modèle absent distinguées | ✅ (`/echo/capabilities`, `engine`) |
 
+## Ajout 2026-11-21 — classifieur d'intention par LLM local (option)
+
+- Interface `IntentClassifier` + `OllamaIntentClassifier` (actif sur `ECHO_LLM_PROVIDER=ollama`) : le modèle local choisit **l'intention uniquement**, jamais un chiffre ; refus avant tout appel, repli déterministe sur timeout/erreur/JSON invalide ; bloc `routing` exposé dans la réponse et le panneau. Désactivé par défaut.
+- Tests : `OllamaIntentClassifierTest` (11, `RestClient`/client simulé : JSON valide, hors-enum, UNKNOWN, JSON cassé, timeout, modèle absent, refus sans appel, équivalence) ✅ ; test Angular du rendu du bloc routing ✅. Backend **3 950/3 950**, Angular **357/357**.
+- Banc d'évaluation `EchoIntentEvalTest` (~95 questions FR, 3 colonnes router / router+fuzzy / Ollama) → voir MODEL_EVALUATION.md.
+
 ## Non livré
 
-- Conversation libre par LLM (aucun modèle installé ; non téléchargé sans autorisation).
+- Conversation libre par LLM (réponses rédigées par le modèle) : exclue par conception — les réponses et tous les chiffres viennent des moteurs.
 - Alertes poussées par le serveur (SSE) : évaluation à la consultation + polling 60 s.
 - Captures visuelles et exécution Playwright.
 - Analyse de crise sur données réelles sur cette machine (entrepôt absent).

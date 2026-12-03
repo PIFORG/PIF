@@ -17,7 +17,10 @@ import {
   HistogramSeries,
   LineSeries,
   createChart,
+  createSeriesMarkers,
   type IChartApi,
+  type SeriesMarker,
+  type Time,
   type UTCTimestamp,
 } from 'lightweight-charts';
 import type { PriceHistoryPoint } from '../core/api/trading-api';
@@ -184,6 +187,28 @@ function toUtcTs(iso: string): UTCTimestamp | null {
   return Math.floor(ms / 1000) as UTCTimestamp;
 }
 
+function shockMarkers(candles: Candle[], shocks: ChartShock[]): SeriesMarker<Time>[] {
+  if (!shocks.length || !candles.length) return [];
+  const byDay = new Map<string, UTCTimestamp>();
+  for (const c of candles) byDay.set(new Date(c.time * 1000).toISOString().slice(0, 10), c.time);
+  const out: SeriesMarker<Time>[] = [];
+  for (const s of shocks) {
+    const time = byDay.get(s.date.slice(0, 10));
+    if (time == null) continue;
+    const hot = s.severity === 'CRITICAL' || s.severity === 'HIGH';
+    const label = s.label.length > 32 ? `${s.label.slice(0, 30)}…` : s.label;
+    out.push({
+      time,
+      position: 'aboveBar',
+      color: hot ? '#e85a74' : '#e8b86d',
+      shape: 'arrowDown',
+      text: label,
+    });
+  }
+  out.sort((a, b) => Number(a.time) - Number(b.time));
+  return out;
+}
+
 function lineData(times: UTCTimestamp[], values: (number | null)[]): TimedValue[] {
   const out: TimedValue[] = [];
   for (let i = 0; i < times.length; i++) {
@@ -198,6 +223,12 @@ function lineData(times: UTCTimestamp[], values: (number | null)[]): TimedValue[
  * TradingView-style multi-pane terminal chart for the desk: candles + WMA + RSI + MACD.
  * Indicators are computed client-side from closes already loaded with history.
  */
+export interface ChartShock {
+  date: string;
+  label: string;
+  severity?: string;
+}
+
 @Component({
   selector: 'mtr-pro-terminal-chart',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -217,6 +248,7 @@ export class ProTerminalChartComponent {
   readonly symbol = input.required<string>();
   readonly points = input.required<PriceHistoryPoint[]>();
   readonly height = input(420);
+  readonly shocks = input<ChartShock[]>([]);
 
   private readonly host = viewChild<ElementRef<HTMLDivElement>>('canvasHost');
   private readonly destroyRef = inject(DestroyRef);
@@ -240,10 +272,11 @@ export class ProTerminalChartComponent {
       const pts = this.points();
       const symbol = this.symbol();
       const h = this.height();
+      const shocks = this.shocks();
       // Ensure view child is resolved after first render.
       const el = this.host()?.nativeElement;
       if (!el) return;
-      untracked(() => this.render(el, pts, symbol, h));
+      untracked(() => this.render(el, pts, symbol, h, shocks));
     });
 
     this.destroyRef.onDestroy(() => this.teardown());
@@ -256,7 +289,7 @@ export class ProTerminalChartComponent {
     this.chart = null;
   }
 
-  private render(el: HTMLDivElement, points: PriceHistoryPoint[], _symbol: string, height: number): void {
+  private render(el: HTMLDivElement, points: PriceHistoryPoint[], _symbol: string, height: number, shocks: ChartShock[] = []): void {
     this.teardown();
     const candles = buildCandles(points);
     if (candles.length < 2) {
@@ -319,6 +352,8 @@ export class ProTerminalChartComponent {
       0,
     );
     candlesApi.setData(candles);
+    const markers = shockMarkers(candles, shocks);
+    if (markers.length) createSeriesMarkers(candlesApi, markers);
 
     const maApi = chart.addSeries(
       LineSeries,

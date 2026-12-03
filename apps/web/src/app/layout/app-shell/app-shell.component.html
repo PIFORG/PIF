@@ -1,6 +1,6 @@
-<a href="#main-content" class="skip-link">Aller au contenu</a>
+﻿<a href="#main-content" class="skip-link">Aller au contenu</a>
 
-<div class="inv-shell">
+<div class="inv-shell" [class.inv-shell--bleed]="isBleed()">
   <header class="inv-header">
     <div class="inv-bar">
       <a routerLink="/dashboard" class="inv-brand" aria-label="Market Trading Room — vue d'ensemble">
@@ -67,6 +67,7 @@
       <div class="inv-utils">
         @if (health(); as h) {
           <span class="inv-status" [attr.data-health]="h" [attr.title]="healthText[h]" role="status">
+            <span class="inv-statusDot" aria-hidden="true"></span>
             <span class="inv-statusLabel">{{ healthShort[h] }}</span>
           </span>
         }
@@ -92,9 +93,10 @@
     </div>
   </header>
 
-  <main id="main-content" class="inv-main" tabindex="-1">
+  <main id="main-content" class="inv-main" [class.inv-main--bleed]="isBleed()" tabindex="-1">
     <ng-content />
   </main>
+
   @defer (on idle) { <mtr-echo-panel /> }
 
   @if (drawerOpen()) {
@@ -103,7 +105,7 @@
       <div id="investor-drawer" #drawer class="inv-drawer" role="dialog" aria-modal="true" aria-label="Navigation">
         <div class="inv-drawerHead">
           <mtr-brand-lockup [size]="26" />
-          <button type="button" class="inv-mobileToggle" (click)="closeDrawer(true)" aria-label="Fermer le menu">
+          <button type="button" class="inv-mobileToggle inv-mobileToggle--always" (click)="closeDrawer(true)" aria-label="Fermer le menu">
             <svg mtrIcon name="close" [size]="18"></svg>
           </button>
         </div>

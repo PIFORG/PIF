@@ -1,11 +1,11 @@
-<div class="page-shell tr-room tr-deskPage tr-terminal">
+<div class="page-shell page-shell--bleed tr-room tr-deskPage tr-terminal">
   <header class="tr-termHead">
     <div class="tr-termTitle">
       <h1 class="tr-pageTitle">Négociation</h1>
       <p class="tr-termMeta">
-        Salle des marchés · virtuelle
+        Desk simulé
         @if (market(); as data) {
-          <span>· {{ data.provenance.kind === 'FICTIONAL' ? 'simulé' : data.provenance.providerId }}</span>
+          <span>· {{ data.provenance.kind === 'FICTIONAL' ? 'marché fictif' : data.provenance.providerId }}</span>
           <span>· {{ shortTime(data.asOf) }}</span>
         }
       </p>
@@ -157,17 +157,9 @@
             <div mtr-empty-state tone="error" heading="Historique indisponible" [description]="historyError()"></div>
           } @else if (chart(); as c) {
             @if (c.enough) {
-              <figure
-                mtr-line-chart
-                [series]="c.series"
-                [summary]="c.summary"
-                [formatY]="formatAxis"
-                [xLabels]="c.xLabels"
-                [minSpan]="c.minSpan"
-                [height]="360"
-              ></figure>
+              <mtr-pro-terminal-chart [symbol]="inst.symbol" [points]="c.points" [height]="440" />
               <p class="tr-muted">
-                Mid {{ c.resolution }}
+                {{ c.resolution }}
                 @if (c.rangeChange !== null) {
                   · <span mtr-signed-amount [value]="c.rangeChange" kind="pct"></span> sur la plage
                 }

@@ -10,7 +10,7 @@ import { ProductPreviewComponent } from './product-preview.component';
 const PILLARS: { icon: IconName; title: string; body: string }[] = [
   {
     icon: 'trading',
-    title: 'Salle de trading simulée',
+    title: 'Desk de négociation simulé',
     body: 'Passez des ordres au marché ou à cours limité sur un capital virtuel et observez l\'impact de l\'exécution, des frais et du glissement.',
   },
   {
@@ -47,7 +47,7 @@ const STEPS = [
   },
   {
     title: 'Entraînez-vous avec du capital virtuel',
-    body: 'Constituez des portefeuilles simulés et testez vos idées dans une salle de marché où les erreurs ne coûtent rien.',
+    body: 'Constituez des portefeuilles simulés et testez vos idées sur un desk de négociation où les erreurs ne coûtent rien.',
   },
   {
     title: 'Analysez, apprenez et progressez',
@@ -60,7 +60,7 @@ const LIVE_NOW = [
   'MFA via application d\'authentification et codes de récupération',
   'Gestion des appareils et des sessions',
   'Administration par rôles et journal d\'audit',
-  'Salle de trading, portefeuilles, marchés fictifs et risques',
+  'Desk de négociation, portefeuilles, marchés fictifs et risques',
   'Stratégies et backtests déterministes',
   'Parcours de formation, histoires financières, actuariat et crises bancaires',
   'Prévisions et compréhension des modèles (évaluation documentée)',

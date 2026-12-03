@@ -1,11 +1,11 @@
 <div class="page-shell st-cinemaShell" [attr.inert]="openIndex() !== null ? '' : null">
   <header class="st-pageTop">
-    <div>
-      <p class="st-pageEyebrow">FinStories</p>
+    <div class="st-pageIntro">
+      <p class="st-pageEyebrow">FinStories · Reels</p>
       <h1 class="st-pageTitle">{{ copy.storiesTitle }}</h1>
-      <p class="st-pageLede">Une décision · deux issues · une leçon — narration française intégrée.</p>
+      <p class="st-pageLede">{{ copy.storiesDescription }}</p>
     </div>
-    <a routerLink="/learn" class="btn btn-ghost btn-sm">{{ copy.backToHub }}</a>
+    <a routerLink="/learn" class="btn btn-ghost btn-sm st-pageBack">{{ copy.backToHub }}</a>
   </header>
 
   @if (error()) {
@@ -18,8 +18,8 @@
     } @else {
       @let weak = weakest();
 
-      <!-- Story rings: one per episode, the ring shows how much has been watched. -->
-      <nav class="st-rings" aria-label="Accès rapide aux histoires">
+      <!-- For you: one ring per story, the ring shows how much has been watched. -->
+      <nav class="st-rings" aria-label="Pour vous">
         @for (story of list; track story.slug; let index = $index) {
           <button
             type="button"
@@ -27,86 +27,88 @@
             [attr.data-character]="story.character"
             [attr.data-status]="status(story)"
             [style.--watched]="watched(story)"
-            [attr.aria-label]="'Ouvrir l’histoire ' + (index + 1) + ' : ' + story.title"
+            [attr.aria-label]="story.title + ' — ' + callToAction(story)"
             (click)="open(index, $event.currentTarget)"
           >
-            <span class="st-ringAvatar" aria-hidden="true"><span>{{ characterName[story.character].charAt(0) }}</span></span>
-            <span class="st-ringName">{{ characterName[story.character] }}</span>
+            <span class="st-ringAvatar" aria-hidden="true">
+              <img [src]="poster(story)" alt="" decoding="async" />
+            </span>
+            <span class="st-ringName" aria-hidden="true">{{ story.title }}</span>
           </button>
         }
       </nav>
 
-      <div class="st-galleryBar">
-        <p class="st-galleryHint">
-          <svg mtrIcon name="play" [size]="14" /> Touchez une histoire pour l’ouvrir en plein écran.
-          {{ weak ? 'Les histoires sur ' + competencyLabel[weak] + ' viennent en premier.' : '' }}
-        </p>
-        @if (voices().length > 0) {
-          <label class="st-voiceInline">
-            <span>Voix française</span>
-            <select class="input" [value]="voice()?.voiceURI ?? ''" (change)="chooseVoice($any($event.target).value)">
-              @for (v of voices(); track v.voiceURI) {
-                <option [value]="v.voiceURI" [selected]="v.voiceURI === voice()?.voiceURI">{{ voiceLabel(v) }}</option>
+      @for (story of list; track story.slug; let index = $index) {
+        @let episodes = episodesOf(story);
+        @let resumeAt = status(story) === 'IN_PROGRESS' ? resumeEpisode(story) : -1;
+        <section
+          class="st-series"
+          [attr.data-character]="story.character"
+          [attr.data-status]="status(story)"
+          [attr.aria-labelledby]="'st-series-' + story.slug"
+        >
+          <header class="st-seriesHead">
+            <div class="st-seriesCopy">
+              <div class="st-seriesTitleRow">
+                <h2 class="st-seriesTitle" [id]="'st-series-' + story.slug">{{ story.title }}</h2>
+                <span class="st-seriesChip" [attr.data-status]="status(story)" aria-hidden="true">
+                  {{ status(story) === 'DONE' ? 'Vu' : status(story) === 'IN_PROGRESS' ? 'En cours' : 'Nouveau' }}
+                </span>
+              </div>
+              <p class="st-seriesMeta">
+                {{ characterName[story.character] }} · {{ competencyLabel[story.competency] }} · {{ episodes.length }}
+                {{ episodes.length > 1 ? 'épisodes' : 'épisode' }} · {{ clock(videoDuration(story)) }}
+              </p>
+              @if (notes(story); as note) {
+                <p class="st-seriesNote">{{ note }}</p>
               }
-            </select>
-          </label>
-        }
-      </div>
-
-      <ul class="st-gallery" aria-label="Fil des histoires financières">
-        @for (story of list; track story.slug; let index = $index) {
-          @let state = status(story);
-          <li class="st-cardItem" [style.--delay]="index * 70 + 'ms'">
+            </div>
             <button
               type="button"
-              class="st-card"
-              [attr.data-character]="story.character"
-              [attr.data-status]="state"
-              [attr.aria-label]="index + 1 + ' sur ' + list.length + ' : ' + story.title + ' — ' + callToAction(story)"
+              class="st-seriesPlay"
+              [attr.aria-label]="callToAction(story) + ' : ' + story.title"
               (click)="open(index, $event.currentTarget)"
             >
-              <span class="st-poster" aria-hidden="true">
-                <span class="st-posterGlow"></span>
-                <span class="st-posterBars">
-                  @for (bar of [42, 64, 38, 76, 55, 88, 70]; track $index) {
-                    <span [style.--h]="bar + '%'" [style.--i]="$index"></span>
-                  }
-                </span>
-                <span class="st-posterTop">
-                  <span class="st-posterAvatar">{{ characterName[story.character].charAt(0) }}</span>
-                  <span class="st-posterWho">{{ characterName[story.character] }}<small>Épisode {{ index + 1 }}</small></span>
-                  <span class="st-posterChip" [attr.data-status]="state">{{ state === 'DONE' ? 'Vu' : state === 'IN_PROGRESS' ? 'En cours' : 'Nouveau' }}</span>
-                </span>
-                <span class="st-posterPlay"><svg mtrIcon name="play" [size]="26" /></span>
-                <span class="st-posterTitle">{{ story.title }}</span>
-                <span class="st-posterProgress"><span [style.width.%]="watched(story)"></span></span>
-              </span>
-              <span class="st-cardBody">
-                <span class="st-cardBadges">
-                  <span class="badge badge-muted">{{ characterName[story.character] }}</span>
-                  <span class="badge badge-muted">{{ levelLabel[story.level] }}</span>
-                  @if (story.recommended) {
-                    <span class="badge badge-info">Pour votre compétence la plus faible</span>
-                  }
-                  @if (story.progress.watchedEarlierVersion) {
-                    <span class="badge badge-muted">Version antérieure vue</span>
-                  }
-                  @if (story.progress.updatedSinceLastWatch) {
-                    <span class="badge badge-info">Mis à jour depuis votre visionnage</span>
-                  }
-                </span>
-                <span class="st-cardSummary">{{ story.summary }}</span>
-                <span class="st-cardMeta">
-                  <span>{{ competencyLabel[story.competency] }} · {{ clock(story.durationMs) }}</span>
-                  <span class="st-cardCta">{{ callToAction(story) }} <svg mtrIcon name="arrow-right" [size]="14" /></span>
-                </span>
-              </span>
+              <svg mtrIcon name="play" [size]="14" /> {{ callToAction(story) }}
             </button>
-          </li>
-        }
-      </ul>
+          </header>
 
-      <p class="st-transcript">Animations dessinées dans votre navigateur à partir du script ; aucun fichier vidéo. La narration, lorsqu'elle est activée, lit les sous-titres avec une voix française de synthèse : chaque scène attend la fin de la phrase. Ce sont des scénarios fictifs et illustratifs.{{ weak ? ' Ordre personnalisé : les histoires sur ' + competencyLabel[weak] + ' viennent en premier.' : '' }}</p>
+          <div class="st-reelsWrap">
+            <ol class="st-reels" [attr.aria-label]="'Épisodes de ' + story.title">
+              @for (ep of episodes; track ep.n; let i = $index) {
+                <li>
+                  <button
+                    type="button"
+                    class="st-tile"
+                    [attr.data-current]="i === resumeAt ? 'true' : null"
+                    [attr.data-done]="episodeWatched(story, i) >= 100 ? 'true' : null"
+                    [attr.aria-label]="'Épisode ' + ep.n + ' sur ' + episodes.length + (ep.title ? ' : ' + ep.title : '') + ' — ' + story.title"
+                    (click)="open(index, $event.currentTarget, i)"
+                  >
+                    <img class="st-tileImg" [src]="ep.poster || story.media.posterUrl || ''" alt="" loading="lazy" decoding="async" />
+                    <span class="st-tilePlay" aria-hidden="true">
+                      <svg mtrIcon name="play" [size]="22" />
+                    </span>
+                    <span class="st-tileText" aria-hidden="true">
+                      <small>Épisode {{ ep.n }}</small>
+                      @if (ep.title) {
+                        <span>{{ ep.title }}</span>
+                      }
+                    </span>
+                    <span class="st-tileProgress" aria-hidden="true"><span [style.width.%]="episodeWatched(story, i)"></span></span>
+                  </button>
+                </li>
+              }
+            </ol>
+          </div>
+        </section>
+      }
+
+      <p class="st-transcript">
+        Scénarios fictifs · pas un conseil en investissement.{{
+          weak ? ' Priorité : ' + competencyLabel[weak] + '.' : ''
+        }}
+      </p>
     }
   } @else {
     <div mtr-panel-skeleton [rows]="6"></div>
@@ -116,20 +118,32 @@
 @if (stories(); as list) {
   @if (openStory(); as story) {
     @let index = openIndex() ?? 0;
+    @let episodes = episodesOf(story);
     <div
       class="st-viewer"
       role="dialog"
       aria-modal="true"
       [attr.aria-label]="'Histoire ' + (index + 1) + ' sur ' + list.length + ' : ' + story.title"
       [attr.data-character]="story.character"
+      [attr.data-info]="infoOpen() ? 'open' : null"
       (keydown)="onViewerKey($event)"
       (wheel)="onWheel($event)"
     >
       <div class="st-viewerBackdrop" aria-hidden="true" (click)="close()"></div>
+      <div class="st-viewerGlow" aria-hidden="true"></div>
 
       <div class="st-viewerBar">
-        <span class="st-viewerCount">Histoire {{ index + 1 }} / {{ list.length }}</span>
-        <button #closeButton type="button" class="st-viewerClose" aria-label="Fermer l’histoire" (click)="close()">
+        <button
+          type="button"
+          class="st-viewerTool st-viewerInfoToggle"
+          aria-controls="st-viewer-info"
+          [attr.aria-expanded]="infoOpen()"
+          [attr.aria-label]="infoOpen() ? 'Masquer les détails de l’histoire' : 'Afficher les détails de l’histoire'"
+          (click)="toggleInfo()"
+        >
+          <svg mtrIcon name="info" [size]="20" />
+        </button>
+        <button #closeButton type="button" class="st-viewerTool" aria-label="Fermer l’histoire" (click)="close()">
           <svg mtrIcon name="close" [size]="20" />
         </button>
       </div>
@@ -138,88 +152,50 @@
         <div class="st-viewerStage" [attr.data-direction]="direction()">
           @for (current of [story]; track current.slug) {
             <div
-              mtr-story-player
+              mtr-story-video
               class="st-viewerPlayer"
               [summary]="current"
               [active]="true"
               [immersive]="true"
-              [muted]="muted()"
-              [captions]="captions()"
-              [reducedMotion]="reducedMotion()"
-              [speechAvailable]="speechAvailable()"
-              [voice]="voice()"
+              [autoplay]="!reducedMotion()"
+              [startEpisode]="startEpisode()"
               [hasNext]="index < list.length - 1"
-              (toggleMute)="toggleMute()"
-              (toggleCaptions)="toggleCaptions()"
               (next)="go(1)"
               (swipe)="onSwipe($event)"
               (finished)="onFinished()"
               (progressSaved)="onProgress($event)"
             ></div>
           }
-          @if (speechAvailable() && muted()) {
-            <div class="st-narrationGate" role="status">
-              <p>La narration française est coupée. Activez-la pour entendre chaque scène.</p>
-              <button type="button" class="btn btn-primary btn-sm" (click)="enableNarration()">Activer la narration</button>
-            </div>
-          }
+          <mtr-story-social [slug]="story.slug" [character]="story.character" />
         </div>
 
-        <div class="st-viewerNav">
-          <button type="button" aria-label="Histoire précédente" [disabled]="index === 0" (click)="go(-1)">
-            <svg mtrIcon name="arrow-up" [size]="18" />
-          </button>
-          <span class="st-viewerDots" aria-hidden="true">
-            @for (s of list; track s.slug; let i = $index) {
-              <span [attr.data-active]="i === index ? 'true' : null"></span>
-            }
-          </span>
-          <button type="button" aria-label="Histoire suivante" [disabled]="index === list.length - 1" (click)="go(1)">
-            <svg mtrIcon name="arrow-down" [size]="18" />
-          </button>
-        </div>
-
-        <aside class="st-viewerInfo">
-          <div class="st-cardBadges">
-            <span class="badge badge-muted">{{ characterName[story.character] }}</span>
-            <span class="badge badge-muted">{{ levelLabel[story.level] }}</span>
-            @if (story.recommended) {
-              <span class="badge badge-info">Pour votre compétence la plus faible</span>
-            }
-            @if (story.progress.completed) {
-              <span class="badge badge-active">Vu</span>
-            }
-          </div>
+        <aside id="st-viewer-info" class="st-viewerInfo" aria-label="Détails de l’histoire" [hidden]="!infoOpen()">
+          <p class="st-viewerKicker">{{ characterName[story.character] }} · {{ levelLabel[story.level] }}</p>
           <h2>{{ story.title }}</h2>
           <p>{{ story.summary }}</p>
-          <p class="st-viewerMeta">Compétence : {{ competencyLabel[story.competency] }} · {{ clock(story.durationMs) }}</p>
+          <p class="st-viewerMeta">
+            {{ competencyLabel[story.competency] }} · {{ episodes.length }} {{ episodes.length > 1 ? 'épisodes' : 'épisode' }} ·
+            {{ clock(videoDuration(story)) }}{{ story.progress.completed ? ' · Vu' : '' }}
+          </p>
           @if (story.relatedMissionSlug) {
             <a [routerLink]="['/learn/missions', story.relatedMissionSlug]" class="btn btn-secondary btn-sm" (click)="close()">S'entraîner dans le parcours</a>
           }
-          <div class="st-voice">
-            @if (voices().length > 0) {
-              <label class="st-voiceLabel">
-                Voix de narration (française)
-                <select class="input" [value]="voice()?.voiceURI ?? ''" (change)="chooseVoice($any($event.target).value)">
-                  @for (v of voices(); track v.voiceURI) {
-                    <option [value]="v.voiceURI" [selected]="v.voiceURI === voice()?.voiceURI">{{ voiceLabel(v) }}</option>
-                  }
-                </select>
-              </label>
-              @if (naturalVoiceMissing()) {
-                <p class="st-voiceHint">Les voix installées ici sont des voix de synthèse classiques. Pour une voix française plus naturelle, ouvrez la plateforme dans Microsoft Edge : ses voix « naturelles » (Denise, Henri…) sont choisies automatiquement.</p>
-              }
-            } @else {
-              <p class="st-voiceHint">Aucune voix française n'est installée dans ce navigateur : la narration est désactivée plutôt que lue avec un accent étranger. Les sous-titres restent disponibles.</p>
-            }
-          </div>
           <ul class="st-gestures">
-            <li><kbd>Toucher à droite</kbd> scène suivante · <kbd>à gauche</kbd> scène précédente</li>
-            <li><kbd>Maintenir</kbd> mettre en pause</li>
-            <li><kbd>Glisser ↑ ↓</kbd> ou <kbd>flèches ↑ ↓</kbd> changer d’histoire</li>
-            <li><kbd>Échap</kbd> fermer</li>
+            <li><kbd>↑</kbd> <kbd>↓</kbd> ou glisser : Reel précédent / suivant</li>
+            <li><kbd>←</kbd> <kbd>→</kbd> ou toucher à gauche / à droite : épisode précédent / suivant</li>
+            <li><kbd>K</kbd> ou maintenir : pause · <kbd>M</kbd> : son</li>
+            <li><kbd>Échap</kbd> : fermer</li>
           </ul>
         </aside>
+      </div>
+
+      <div class="st-viewerNav">
+        <button type="button" class="st-viewerTool" aria-label="Reel précédent" [disabled]="!canStepBack()" (click)="step(-1)">
+          <svg mtrIcon name="arrow-up" [size]="18" />
+        </button>
+        <button type="button" class="st-viewerTool" aria-label="Reel suivant" [disabled]="!canStepOn()" (click)="step(1)">
+          <svg mtrIcon name="arrow-down" [size]="18" />
+        </button>
       </div>
     </div>
   }

@@ -21,7 +21,10 @@ public class StoriesService {
   private final LearningRepository repo;
   private final TransactionTemplate tx;
   private final Clock clock;
-  public StoriesService(LearningRepository repo,TransactionTemplate tx,Clock clock) { this.repo=repo;this.tx=tx;this.clock=clock; }
+  private final StorySocialService social;
+  public StoriesService(LearningRepository repo,TransactionTemplate tx,Clock clock,StorySocialService social) {
+    this.repo=repo;this.tx=tx;this.clock=clock;this.social=social;
+  }
   private StoryDefinition story(String slug) {
     var s=StoryCatalog.find(slug);
     if(s==null)throw new ApiException(HttpStatus.NOT_FOUND,"STORY_NOT_FOUND",com.pif.api.web.Messages.get("learning.story_not_found"));
@@ -42,10 +45,14 @@ public class StoriesService {
         .min(Comparator.comparingDouble(Mastery.CompetencyMastery::score)).map(Mastery.CompetencyMastery::competency).orElse(null);
     record Item(Map<String,Object> value,boolean complete,boolean recommended) {}
     var items=new ArrayList<Item>();
+    var slugs=StoryCatalog.STORIES.stream().map(StoryDefinition::slug).toList();
+    var counts=social.socialCounts(slugs);
     for(var story:StoryCatalog.STORIES) {
       var value=summary(story);var progress=StoryProgress.progressView(story,stored(user.id(),story.slug()));
       boolean recommended=story.competency().equals(weakest);
       value.put("progress",progress.toJson());value.put("recommended",recommended);
+      long[] c=counts.getOrDefault(story.slug(),new long[]{0L,0L});
+      value.put("likeCount",c[0]);value.put("commentCount",c[1]);
       items.add(new Item(value,progress.completed(),recommended));
     }
     items.sort(Comparator.comparing(Item::complete).thenComparing(Item::recommended,Comparator.reverseOrder()));
@@ -61,7 +68,10 @@ public class StoriesService {
       scenes.add(json);
     }
     value.put("scenes",scenes);
-    value.put("progress",StoryProgress.progressView(s,stored(user.id(),slug)).toJson());return value;
+    value.put("progress",StoryProgress.progressView(s,stored(user.id(),slug)).toJson());
+    long[] c=social.socialCounts(List.of(slug)).getOrDefault(slug,new long[]{0L,0L});
+    value.put("likeCount",c[0]);value.put("commentCount",c[1]);
+    return value;
   }
   public Map<String,Object> save(AuthUser user,String slug,ProgressUpdate dto) {
     var s=story(slug);

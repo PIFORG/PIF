@@ -49,6 +49,23 @@ export interface EchoSource {
   provenance: Record<string, unknown> | null;
 }
 
+/**
+ * Audit trail of how the intent was chosen. Present on every answer. When a local LLM is enabled
+ * (ECHO_LLM_PROVIDER=ollama) it may have chosen the intent; it never produces a figure. On any failure the
+ * deterministic router is used and `fallbackReason` explains why.
+ */
+export interface EchoRouting {
+  classifier: 'deterministic' | 'ollama';
+  provider: string;
+  model: string | null;
+  llmRequested: boolean;
+  latencyMs: number;
+  rawLlmIntent: string | null;
+  validation: string;
+  fallbackReason: string | null;
+  deterministicIntent?: string;
+}
+
 export interface EchoAnswer {
   intent: string;
   status: EchoStatus;
@@ -66,6 +83,7 @@ export interface EchoAnswer {
   sources: EchoSource[];
   toolsUsed: string[];
   engine: string;
+  routing: EchoRouting | null;
 }
 
 export interface EchoOrderDraft {

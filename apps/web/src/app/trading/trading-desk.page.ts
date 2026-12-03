@@ -17,17 +17,16 @@ import {
   type PriceHistory,
   type SubmitOrderResult,
 } from '../core/api/trading-api';
-import { LineChartComponent, type ChartSeries } from '../shared/charts/charts.components';
 import { IconComponent } from '../shared/icon/icon.component';
 import { WORKSPACE_PRIMITIVES } from '../shared/workspace/workspace.components';
 import { OrderTicketComponent } from './order-ticket.component';
+import { ProTerminalChartComponent } from './pro-terminal-chart.component';
 import { emptyTicket, toOrderTerms, type TicketDraft } from './ticket-draft';
 import {
   assetClassLabel,
   dateTime,
   describeTradingError,
   dt,
-  pct,
   price,
   sectorLabel,
   shortTime,
@@ -97,7 +96,7 @@ export function resultMessage(result: SubmitOrderResult): Toast {
     RouterLink,
     IconComponent,
     ...WORKSPACE_PRIMITIVES,
-    LineChartComponent,
+    ProTerminalChartComponent,
     OrderTicketComponent,
     CreatePortfolioFormComponent,
     PortfolioPickerComponent,
@@ -180,23 +179,18 @@ export class TradingDeskPage {
     (this.market()?.instruments ?? []).filter((i) => i.tradable !== false),
   );
 
-  /** The chart of the selected instrument, or null while its history is missing or belongs to another symbol. */
+  /** Chart meta for the selected instrument, or null while history is missing / for another symbol. */
   protected readonly chart = computed(() => {
     const history = this.history();
     const symbol = this.symbol();
     if (!history || history.symbol !== symbol) return null;
-    const values = history.points.map((p) => p.mid);
     const first = history.points[0];
     const last = history.points[history.points.length - 1];
     const rangeChange = first && last && first.mid > 0 ? last.mid / first.mid - 1 : null;
-    if (values.length <= 1) return { enough: false as const };
-    const series: ChartSeries[] = [{ label: `${symbol} cours mid`, values, tone: 'brand', area: true }];
+    if (history.points.length <= 1) return { enough: false as const };
     return {
       enough: true as const,
-      series,
-      summary: `${symbol}, cours médian sur ${this.range()} : de ${price(first?.mid)} à ${price(last?.mid)} DT${rangeChange !== null ? `, ${pct(rangeChange, true)}` : ''}.`,
-      xLabels: [first ? dateTime(first.at) : '', last ? dateTime(last.at) : ''] as [string, string],
-      minSpan: (last?.mid ?? 1) * 0.01,
+      points: history.points,
       resolution: history.resolution,
       rangeChange,
     };
@@ -213,7 +207,6 @@ export class TradingDeskPage {
   protected examineWithEcho(): void {
     this.echo.askEcho('Examiner le risque de cet ordre');
   }
-  protected readonly formatAxis = (v: number) => v.toFixed(2);
 
   constructor() {
     void this.loadPortfolios();

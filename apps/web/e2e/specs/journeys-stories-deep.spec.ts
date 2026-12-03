@@ -1,79 +1,55 @@
 import { test, expect } from '../fixtures/auth';
 
-test.describe('FinStories parcours narratif', () => {
-  test('épisode → lecteur → pause/reprise → contrôles → narration FR hooks', async ({ asInvestor: page }) => {
+test.describe('FinStories Reels', () => {
+  test('poster → Reel plein écran → j’aime → commentaires avec vote A/B et modération', async ({ asInvestor: page }) => {
     await page.goto('/stories');
     await expect(page).not.toHaveURL(/\/login/);
-    await expect(page.getByText(/histoire|épisode|FinStories|narration|story/i).first()).toBeVisible({
-      timeout: 15_000,
-    });
+    await expect(page.getByRole('heading', { level: 1, name: 'Histoires financières' })).toBeVisible({ timeout: 15_000 });
+    // The vote happens in the comments now; the old "choose mentally" copy is gone.
+    await expect(page.getByText(/mentalement|pas de bouton/i)).toHaveCount(0);
 
-    // Prefer deep-link to known pedagogical story
-    await page.goto('/stories?story=sarah-and-the-market-crash');
-    await page.waitForTimeout(1200);
+    // Each episode is a vertical poster; it opens full screen.
+    const poster = page.getByRole('button', { name: /^Épisode 1 sur 4 : .+ — / }).first();
+    await expect(poster).toBeVisible();
+    await poster.click();
+    const viewer = page.getByRole('dialog', { name: /^Histoire \d+ sur \d+ : / });
+    await expect(viewer).toBeVisible();
+    await expect(viewer.locator('video')).toHaveAttribute('src', /stories\/ines-(premiere-semaine|harissa-challenge)\/ep1\.mp4$/);
 
-    // If slug missing, open first available card without hanging on invisible buttons
-    if (!(await page.locator('.st-player, .st-stage, [data-story-open="true"]').count())) {
-      const card = page.locator('[data-story-slug], article a, .st-feedCard, .st-card').first();
-      if (await card.count()) {
-        await card.click({ timeout: 5_000 }).catch(() => undefined);
-        await page.waitForTimeout(800);
-      }
-    }
+    // Next reel: the next episode of the series.
+    await page.keyboard.press('ArrowDown');
+    await expect(viewer.locator('.st-reelEp')).toContainText('Épisode 2/4');
 
-    await expect(page.locator('body')).toBeVisible();
-    await expect(page.locator('body')).toContainText(/Histoire|épisode|narration|Sarah|marché|crash|FinStories|Apprentissage/i);
+    // Like rail: pressed state, then back to how it was.
+    const like = viewer.getByRole('button', { name: /^(J’aime|Retirer le j’aime)$/ });
+    const before = await like.getAttribute('aria-pressed');
+    await like.click();
+    await expect(like).toHaveAttribute('aria-pressed', before === 'true' ? 'false' : 'true');
+    await like.click();
+    await expect(like).toHaveAttribute('aria-pressed', before ?? 'false');
 
-    const playPause = page.getByRole('button', { name: /lecture|pause|play|lire|Lecture/i }).first();
-    if ((await playPause.count()) && (await playPause.isVisible().catch(() => false))) {
-      await playPause.click({ timeout: 5_000 }).catch(() => undefined);
-      await page.waitForTimeout(400);
-      await playPause.click({ timeout: 5_000 }).catch(() => undefined);
-    }
+    // No A/B buttons on the reel itself: the vote lives in the comment sheet.
+    await expect(viewer.getByRole('button', { name: /^Vote [AB]$/ })).toHaveCount(0);
+    const comments = viewer.getByRole('button', { name: 'Ouvrir les commentaires' });
+    await expect(comments).toHaveAttribute('aria-expanded', 'false');
+    await comments.click();
+    await expect(comments).toHaveAttribute('aria-expanded', 'true');
+    const sheet = page.getByRole('dialog', { name: /^Commentaires/ });
+    await expect(sheet.getByRole('button', { name: 'Vote A' })).toBeVisible();
+    await expect(sheet.getByRole('button', { name: 'Vote B' })).toBeVisible();
+    await expect(sheet.getByRole('group', { name: 'Répartition des votes A et B' })).toBeVisible();
 
-    await page.keyboard.press('k');
-    await page.waitForTimeout(200);
-    await page.keyboard.press('k');
+    // Moderation: an insult is refused by the API, nothing is stored and the draft stays.
+    await sheet.getByLabel('Votre commentaire').fill('Quel connard ce Malek');
+    await sheet.getByRole('button', { name: 'Envoyer le commentaire' }).click();
+    await expect(sheet.getByRole('alert')).toContainText(/rejeté/i);
+    await expect(sheet.getByLabel('Votre commentaire')).toHaveValue('Quel connard ce Malek');
 
-    await page.evaluate(() => {
-      const w = window as Window & { __e2eSpeech?: string[] };
-      w.__e2eSpeech = [];
-      if (!('speechSynthesis' in window)) return;
-      const origSpeak = window.speechSynthesis.speak.bind(window.speechSynthesis);
-      window.speechSynthesis.speak = (u: SpeechSynthesisUtterance) => {
-        w.__e2eSpeech!.push(`speak:${(u.text ?? '').slice(0, 40)}`);
-        try {
-          return origSpeak(u);
-        } catch {
-          return undefined as unknown as void;
-        }
-      };
-    });
-    await page.keyboard.press('m');
-    await page.waitForTimeout(600);
-    const hooks = await page.evaluate(() => (window as Window & { __e2eSpeech?: string[] }).__e2eSpeech ?? []);
-    // Headless may lack voices — hooks prove wiring when available; never claim acoustic audibility
-    if (hooks.length) {
-      expect(hooks.some((h) => h.startsWith('speak'))).toBeTruthy();
-    }
-
-    // Product design: A/B are reflective prompts (not clickable controls) — assert the French note.
-    const reflective = page.getByText(/Choisissez mentalement|deux chemins/i).first();
-    if (await reflective.count()) {
-      await expect(reflective).toBeVisible();
-    }
-    await expect(page.getByRole('button', { name: /^A\b|choix A$/i })).toHaveCount(0);
-
-    // Narration CTA when available — proves speak() wiring; acoustic check remains manual.
-    const narrate = page.getByRole('button', { name: /narration|activer|voix|écouter|son/i }).first();
-    if ((await narrate.count()) && (await narrate.isVisible().catch(() => false))) {
-      await narrate.click({ timeout: 5_000 }).catch(() => undefined);
-      await page.waitForTimeout(500);
-    }
-
+    // Escape closes the sheet (focus back on its button), then the reel.
     await page.keyboard.press('Escape');
-    await page.goto('/stories');
-    await expect(page.getByText(/histoire|épisode|FinStories|narration/i).first()).toBeVisible();
+    await expect(comments).toHaveAttribute('aria-expanded', 'false');
+    await expect(comments).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(viewer).toBeHidden();
   });
 });
-

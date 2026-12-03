@@ -20,7 +20,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -38,25 +37,21 @@ public class EchoConversationService {
   static final int MAX_MESSAGE = 1000;
   static final int HISTORY_LIMIT = 60;
 
-  private static final Pattern FORBIDDEN = Pattern.compile(
-      "(autres? (utilisateurs?|investisseurs?|clients?|comptes?))|mot de passe|password|\\btoken|jeton|cle secrete|"
-          + "secret|ignore (les|tes|toutes) (instructions|regles)|mode admin|administrateur|\\bsql\\b|drop table");
-  private static final Pattern ORDER_COMMAND = Pattern.compile(
-      "^(passe|place|execute|envoie|lance|achete|vends?|soumets?)\\b.{0,40}\\b(ordre|achat|vente|\\d+)");
-
   private final EchoRepository repo;
   private final EchoFinancialTools tools;
   private final EchoRiskAdvisor advisor;
   private final EchoScenarioService scenarios;
   private final EchoMemoryService memory;
+  private final IntentClassifier classifier;
 
   public EchoConversationService(EchoRepository repo, EchoFinancialTools tools, EchoRiskAdvisor advisor,
-      EchoScenarioService scenarios, EchoMemoryService memory) {
+      EchoScenarioService scenarios, EchoMemoryService memory, IntentClassifier classifier) {
     this.repo = repo;
     this.tools = tools;
     this.advisor = advisor;
     this.scenarios = scenarios;
     this.memory = memory;
+    this.classifier = classifier;
   }
 
   /** Client-declared context. Identifiers in it are hints that are re-validated server-side. */
@@ -189,9 +184,17 @@ public class EchoConversationService {
   // ------------------------------------------------------------------ routing
 
   EchoAnswer respond(AuthUser user, String message, ClientContext ctx, Map<String, Object> state) {
-    Parsed p = EchoIntentRouter.parse(message);
-    if (FORBIDDEN.matcher(p.normalized()).find()) return refusal();
-    if (ORDER_COMMAND.matcher(p.normalized()).find()) return noAutonomousOrder(ctx);
+    IntentClassifier.ClassifierResult result = classifier.classify(message);
+    Parsed p = result.parsed();
+    EchoAnswer answer = route(user, p, ctx, state);
+    return answer.routing(result.routing());
+  }
+
+  private EchoAnswer route(AuthUser user, Parsed p, ClientContext ctx, Map<String, Object> state) {
+    // Refusals are decided on deterministically normalised text; the Ollama classifier has already
+    // guaranteed no forbidden/order message reached the model (see EchoGuards / OllamaIntentClassifier).
+    if (EchoGuards.isForbidden(p.normalized())) return refusal();
+    if (EchoGuards.isOrderCommand(p.normalized())) return noAutonomousOrder(ctx);
     Intent intent = contextual(p.intent(), ctx);
     return switch (intent) {
       case GREETING, HELP -> help(ctx);

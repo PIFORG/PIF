@@ -1,0 +1,24 @@
+Le budget — Saison 1, Histoire 3 « Piazza Affari », Reel 3 (PIF MarketLab) · sources et licences des éléments du film
+
+Musique      Partition originale en ré majeur, synthétisée en code (music/score.py, numpy + numba) : mandoline (pincée et en trémolo),
+             accordéon musette, contrebasse pincée, tambourin, claquements de doigts, cuivres, cymbale ; tarentelle en 6/8 sur
+             l'écran du choix. Aucun échantillon, aucun air existant.
+Bruitages    Synthétisés en code (mix.py + core/audio/sfx.py de la librairie Lemo-Opuscar). Aucun échantillon.
+Voix         Microsoft Edge TTS (service en ligne, voix neuronales), via edge-tts (https://github.com/rany2/edge-tts) :
+               Inès : fr-FR-DeniseNeural · Karim : fr-FR-HenriNeural
+               Lorenzo : it-IT-GiuseppeMultilingualNeural (français avec l'accent italien, et répliques en italien)
+               Giulia : fr-FR-VivienneMultilingualNeural pour le français ; it-IT-IsabellaNeural pour le tableau lu en italien
+               (« Commente A ou B » : même texte, même voix et mêmes réglages que dans les Histoires 1 et 2)
+             Ce sont des voix de synthèse d'un service de Microsoft, soumises aux conditions de Microsoft.
+             Vérifiez ces conditions avant tout usage commercial (promotion de PIF MarketLab comprise).
+             Les répliques en italien sont à faire relire par une personne qui parle italien.
+Faits réels  23 octobre 2018 : budget italien rejeté, taux à 10 ans à 3,59 %, spread à 318 ; 7 août 2023 : taxe de 40 % sur les surprofits des banques ;
+             sources dans le brief (histoire-03-piazza-affari.md, section 9). Aucun responsable politique n'est montré ni nommé.
+Polices      Baloo 2 (Ek Type), Bungee (David Jonathan Ross), VT323 (Peter Hull) : Google Fonts, SIL Open Font License 1.1
+             (textes de licence dans fonts/). Les fichiers de fonts/ sont ceux de Google Fonts, non modifiés.
+Dessins      Personnages, décors, la moka, les espressos, le thermomètre, la balançoire, les calendriers, le tampon, la façade de banque, le téléphone et le parachute dessinés en code
+             (toon.js, chars.js, chars3.js, worlds.js, worlds3.js, main.js). Aucun logo de banque n'est reproduit.
+Code         toon.js (moteur de trait et de bouillonnement), les fonctions eye/mouth/hand de chars.js, les instruments
+             de music/score.py et le principe de voice.py sont adaptés du code de démo du style « Sci-Fi Sitcom Toon »
+             de la librairie Lemo-Opuscar, © 2026 Lemomo (LemoLab), licence MIT (texte dans LICENSE).
+Style        Inspiré des sitcoms animées en général, et des jeux de soirée en micro-jeux pour le seul mot d'ordre « MISSION 1 ».

@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+﻿import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { HealthApi } from '../../core/api/health';
@@ -89,6 +89,7 @@ describe('Investor navbar menus (AppShell)', () => {
     expect(nav.textContent).toContain('Portefeuilles');
     expect(nav.textContent).toContain('Analyses');
     expect(nav.textContent).toContain('Apprentissage');
+    expect(root.querySelector('aside.inv-rail')).toBeFalsy();
     expect(root.querySelector('aside.adm-side')).toBeFalsy();
   });
 

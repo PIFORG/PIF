@@ -118,7 +118,7 @@ describe('Login page – connexion email / mot de passe', () => {
       expect(link).toBeTruthy();
     });
 
-    it('ne montre aucun message d'erreur au départ', async () => {
+    it("ne montre aucun message d'erreur au départ", async () => {
       const fixture = await render();
       const root = fixture.nativeElement as HTMLElement;
       expect(el(root, '#email-error')).toBeNull();
@@ -149,26 +149,26 @@ describe('Login page – connexion email / mot de passe', () => {
       expect(login).not.toHaveBeenCalled();
     });
 
-    it('n'appelle pas l'API si l'email est invalide', async () => {
+    it("n'appelle pas l'API si l'email est invalide", async () => {
       const fixture = await render();
       await submitPassword(fixture, 'pas-un-email', 'motdepasse');
       expect(login).not.toHaveBeenCalled();
     });
 
-    it('n'appelle pas l'API si le mot de passe est vide', async () => {
+    it("n'appelle pas l'API si le mot de passe est vide", async () => {
       const fixture = await render();
       await submitPassword(fixture, 'ada@example.com', '');
       expect(login).not.toHaveBeenCalled();
     });
 
-    it('supprime l'espace autour de l'email avant la validation', async () => {
+    it("supprime l'espace autour de l'email avant la validation", async () => {
       login.mockResolvedValue({ accessToken: 'jwt', user });
       const fixture = await render();
       await submitPassword(fixture, '  ada@example.com  ', 'secret');
       expect(login).toHaveBeenCalledWith({ email: 'ada@example.com', password: 'secret' });
     });
 
-    it('marque le champ email avec aria-invalid en cas d'erreur', async () => {
+    it("marque le champ email avec aria-invalid en cas d'erreur", async () => {
       const fixture = await render();
       const root = fixture.nativeElement as HTMLElement;
       el<HTMLButtonElement>(root, 'button[type="submit"]').click();
@@ -176,7 +176,7 @@ describe('Login page – connexion email / mot de passe', () => {
       expect(el<HTMLInputElement>(root, '#email').getAttribute('aria-invalid')).toBe('true');
     });
 
-    it('met à jour l'erreur email en temps réel après la première tentative', async () => {
+    it("met à jour l'erreur email en temps réel après la première tentative", async () => {
       const fixture = await render();
       const root = fixture.nativeElement as HTMLElement;
       // 1re soumission → déclenche la validation
@@ -190,7 +190,7 @@ describe('Login page – connexion email / mot de passe', () => {
       expect(el(root, '#email-error')).toBeNull();
     });
 
-    it('met à jour l'erreur mot de passe en temps réel après la première tentative', async () => {
+    it("met à jour l'erreur mot de passe en temps réel après la première tentative", async () => {
       const fixture = await render();
       const root = fixture.nativeElement as HTMLElement;
       el<HTMLButtonElement>(root, 'button[type="submit"]').click();
@@ -243,7 +243,7 @@ describe('Login page – connexion email / mot de passe', () => {
   // ══════════════════════════════════════════════════════════════════════════
 
   describe('échecs de connexion', () => {
-    it('affiche le message d'erreur de l'API et vide le champ mot de passe', async () => {
+    it("affiche le message d'erreur de l'API et vide le champ mot de passe", async () => {
       login.mockRejectedValue(new ApiError(401, 'Invalid email or password.', 'INVALID_CREDENTIALS'));
       const fixture = await render();
       await submitPassword(fixture);
@@ -254,7 +254,7 @@ describe('Login page – connexion email / mot de passe', () => {
       expect(navigate).not.toHaveBeenCalled();
     });
 
-    it('n'affiche plus l'erreur précédente après une nouvelle tentative', async () => {
+    it("n'affiche plus l'erreur précédente après une nouvelle tentative", async () => {
       login
         .mockRejectedValueOnce(new ApiError(401, 'Identifiants incorrects.', 'INVALID_CREDENTIALS'))
         .mockResolvedValueOnce({ accessToken: 'jwt', user });
@@ -280,7 +280,7 @@ describe('Login page – connexion email / mot de passe', () => {
       expect(resend?.getAttribute('href')).toBe('/resend-verification?email=ada%40example.com');
     });
 
-    it('encode correctement l'email dans le lien de renvoi', async () => {
+    it("encode correctement l'email dans le lien de renvoi", async () => {
       login.mockRejectedValue(new ApiError(403, 'Email not verified.', 'EMAIL_NOT_VERIFIED'));
       const fixture = await render();
       await submitPassword(fixture, 'user+tag@example.org', 'password1');
@@ -374,7 +374,7 @@ describe('Login page – connexion email / mot de passe', () => {
   // ══════════════════════════════════════════════════════════════════════════
 
   describe('authentification à deux facteurs (MFA)', () => {
-    it('affiche l'écran de vérification après un challenge MFA', async () => {
+    it("affiche l'écran de vérification après un challenge MFA", async () => {
       login.mockResolvedValue({ mfaRequired: true, mfaChallengeToken: 'challenge-1' });
       const fixture = await render();
       await submitPassword(fixture);
@@ -400,7 +400,7 @@ describe('Login page – connexion email / mot de passe', () => {
       expect(navigate).toHaveBeenCalledWith('/dashboard', { replaceUrl: true });
     });
 
-    it('affiche le message d'erreur et retourne à l'étape mot de passe si le code MFA est rejeté', async () => {
+    it("affiche le message d'erreur et retourne à l'étape mot de passe si le code MFA est rejeté", async () => {
       login.mockResolvedValue({ mfaRequired: true, mfaChallengeToken: 'challenge-1' });
       completeMfa.mockRejectedValue(new ApiError(401, 'Invalid code.', 'MFA_INVALID'));
       const fixture = await render();
@@ -417,7 +417,7 @@ describe('Login page – connexion email / mot de passe', () => {
       expect(navigate).not.toHaveBeenCalled();
     });
 
-    it('affiche le bouton « Retour à la connexion » sur l'écran MFA', async () => {
+    it("affiche le bouton « Retour à la connexion » sur l'écran MFA", async () => {
       login.mockResolvedValue({ mfaRequired: true, mfaChallengeToken: 'challenge-1' });
       const fixture = await render();
       await submitPassword(fixture);
@@ -429,7 +429,7 @@ describe('Login page – connexion email / mot de passe', () => {
       expect(back).toBeTruthy();
     });
 
-    it('revient à l'étape mot de passe si on clique sur Retour', async () => {
+    it("revient à l'étape mot de passe si on clique sur Retour", async () => {
       login.mockResolvedValue({ mfaRequired: true, mfaChallengeToken: 'challenge-1' });
       const fixture = await render();
       await submitPassword(fixture);

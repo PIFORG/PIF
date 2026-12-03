@@ -818,6 +818,12 @@ public class PortfoliosService {
       if (q == null) {
         throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "NO_PRICE", Messages.get("portfolio.no_price"));
       }
+      if (instrument.fictional()) {
+        double mark = com.pif.api.rooms.RoomQuoteContext.mark(symbol);
+        if (mark != 1.0) {
+          q = new MarketQuote(q.symbol(), q.asOf(), q.mid() * mark, q.bid() * mark, q.ask() * mark, q.depth());
+        }
+      }
       quote = q.withSymbol(symbol);
       ctx.quotes.put(symbol, quote);
     }

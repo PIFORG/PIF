@@ -1,12 +1,11 @@
-<div class="page-shell">
-  <header class="tr-pageTop">
-    <div class="tr-pageTopText">
-      <p class="eyebrow">Apprentissage collaboratif</p>
-      <h1 class="tr-pageTitle">Salles de marché</h1>
-      <p class="tr-pageLede">
-        Simulez ensemble : capital fictif, points d’apprentissage et crédit virtuel — aucune transaction réelle.
-      </p>
-    </div>
+<div class="page-shell rm-hall">
+  <header class="rm-hero">
+    <p class="eyebrow">Trois salles d’apprentissage</p>
+    <h1 class="rm-heroTitle">Choisissez votre porte</h1>
+    <p class="rm-heroLede">
+      Archive reconstitue les krachs. Arena oppose les joueurs à un agent de perturbations. Forecast génère un run
+      unique à partir de votre profil — capital fictif uniquement.
+    </p>
   </header>
 
   @if (error()) {
@@ -19,16 +18,96 @@
     <p class="field-hint">{{ disclaimer() }}</p>
   }
 
-  <div class="rm-steps" aria-label="Parcours">
-    @for (s of steps(); track s) {
-      <span>{{ s }}</span>
+  <div class="rm-doors" role="list">
+    @for (d of doors(); track d.id) {
+      <button
+        type="button"
+        class="rm-door"
+        [class.rm-door--active]="selectedKind() === d.id"
+        [attr.data-accent]="d.accent"
+        role="listitem"
+        (click)="selectDoor(d.id)"
+      >
+        <span class="rm-doorEyebrow">{{ d.subtitle }}</span>
+        <span class="rm-doorTitle">{{ d.title }}</span>
+        <span class="rm-doorPromise">{{ d.promise }}</span>
+        <span class="rm-doorMeta">{{ d.durationHint }}</span>
+      </button>
     }
   </div>
 
+  @if (selectedKind(); as kind) {
+    <section class="rm-enter" [attr.data-accent]="kind.toLowerCase()" aria-label="Configurer la salle">
+      <div class="rm-enterHead">
+        <h2>{{ kindLabel(kind) }}</h2>
+        <button type="button" class="btn btn-ghost btn-sm" (click)="clearDoor()">Changer de porte</button>
+      </div>
+
+      @if (kind === 'ARCHIVE') {
+        <p class="rm-enterLede">
+          Données historiques — pas un marché en direct. COVID guidé (pic 19 fév → creux 23 mars 2020, VIX 82,69) ou
+          tirage aléatoire parmi les crises cataloguées.
+        </p>
+        <div class="rm-archivePick" role="group" aria-label="Parcours Archive">
+          <label class="rm-chip" [class.rm-chip--on]="archiveMode === 'COVID'">
+            <input type="radio" name="archiveMode" value="COVID" [(ngModel)]="archiveMode" />
+            COVID 2020 guidé
+          </label>
+          <label class="rm-chip" [class.rm-chip--on]="archiveMode === 'RANDOM'">
+            <input type="radio" name="archiveMode" value="RANDOM" [(ngModel)]="archiveMode" />
+            Crise surprise
+          </label>
+        </div>
+        @if (crises().length) {
+          <ul class="rm-crisisStrip" aria-label="Catalogue de crises">
+            @for (c of crises(); track c.id) {
+              <li>
+                <strong>{{ c.title }}</strong>
+                <span>{{ c.startDate }} → {{ c.endDate }}</span>
+              </li>
+            }
+          </ul>
+        }
+      }
+
+      @if (kind === 'ARENA') {
+        <p class="rm-enterLede">
+          Compétition fictionnelle. À la connexion et pendant la session, un agent injecte fake news, rumeurs ou chocs —
+          toujours labellisés « fiction pédagogique ».
+        </p>
+      }
+
+      @if (kind === 'FORECAST') {
+        <p class="rm-enterLede">
+          Scénario procédural anti-adaptation : votre profil Learning oriente l’archétype, un sel de session empêche de
+          mémoriser le script.
+        </p>
+      }
+
+      <div class="rm-enterActions">
+        <label class="field">
+          <span class="field-label">Visibilité</span>
+          <select class="select" name="visibility" [(ngModel)]="visibility" [disabled]="busy()">
+            <option value="PUBLIC">Publique</option>
+            <option value="PRIVATE">Privée (code)</option>
+          </select>
+        </label>
+        <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="enterSelected()">
+          Entrer dans {{ kindLabel(kind) }}
+        </button>
+      </div>
+    </section>
+  }
+
   <div class="rm-grid">
-    <section mtr-panel heading="Salles accessibles" description="Rejoignez une salle publique ou utilisez un code privé.">
+    <section mtr-panel heading="Salles ouvertes" description="Rejoindre une session déjà créée.">
       @if (rooms().length === 0) {
-        <div mtr-empty-state icon="challenge" heading="Aucune salle ouverte" description="Créez la première salle pour démarrer une simulation collaborative."></div>
+        <div
+          mtr-empty-state
+          icon="challenge"
+          heading="Aucune salle ouverte"
+          description="Choisissez une porte ci-dessus pour ouvrir la première session."
+        ></div>
       } @else {
         <ul class="rm-list">
           @for (r of rooms(); track r.id) {
@@ -36,7 +115,7 @@
               <div>
                 <strong>{{ r.title }}</strong>
                 <div class="rm-meta">
-                  {{ statusLabel(r.status) }} · {{ r.mode }} · {{ r.participantCount }}/{{ r.maxParticipants }}
+                  {{ statusLabel(r.status) }} · {{ kindLabel(r.roomKind) }} · {{ r.participantCount }}/{{ r.maxParticipants }}
                   · {{ r.visibility === 'PRIVATE' ? 'Privée' : 'Publique' }}
                 </div>
               </div>
@@ -58,33 +137,14 @@
     </section>
 
     <aside class="rm-side">
-      <section mtr-panel heading="Créer une salle" description="Valeurs pédagogiques par défaut — personnalisation possible ensuite.">
-        <form class="rm-form" (ngSubmit)="create()">
-          <label class="field">
-            <span class="field-label">Titre</span>
-            <input class="input" name="title" [(ngModel)]="title" [disabled]="busy()" />
-          </label>
-          <label class="field">
-            <span class="field-label">Mode</span>
-            <select class="select" name="mode" [(ngModel)]="mode" [disabled]="busy()">
-              <option value="LEARNING">Apprentissage</option>
-              <option value="COMPETITION">Compétition</option>
-              <option value="CLASSROOM">Salle de classe</option>
-              <option value="PRACTICE">Entraînement</option>
-            </select>
-          </label>
-          <label class="field">
-            <span class="field-label">Visibilité</span>
-            <select class="select" name="visibility" [(ngModel)]="visibility" [disabled]="busy()">
-              <option value="PUBLIC">Publique</option>
-              <option value="PRIVATE">Privée (code)</option>
-            </select>
-          </label>
-          <button type="submit" class="btn btn-primary" [disabled]="busy()">Créer et entrer</button>
-        </form>
+      <section mtr-panel heading="Parcours" description="Ordre recommandé pour progresser.">
+        <div class="rm-steps" aria-label="Parcours">
+          @for (s of steps(); track s) {
+            <span>{{ s }}</span>
+          }
+        </div>
       </section>
-
-      <section mtr-panel heading="Trois soldes distincts" description="Toujours visibles dans la salle.">
+      <section mtr-panel heading="Trois soldes distincts" description="Toujours visibles dans la session.">
         <div class="rm-balances">
           <div class="rm-balance">
             <strong>Valeur nette (capital fictif)</strong>

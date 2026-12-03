@@ -59,8 +59,14 @@ public final class LearningDtos {
         prop("completed", completed),
         prop("reflection", describe(oneOf(List.of("UNSURE", "WOULD_CHOOSE_A", "WOULD_CHOOSE_B")),
             "Optional reflection recorded after the story."))));
+    s.put("StoryCommentDto", object(List.of("body"),
+        prop("body", describe(com.pif.api.web.ApiDocs.pattern("^.{1,500}$"),
+            "Comment text (1–500 characters), moderated for profanity.")),
+        prop("vote", describe(oneOf(List.of("A", "B")),
+            "Optional A/B vote for the story dilemma."))));
     return s;
   }
+  public record StoryComment(String body, String vote) {}
   public record Submit(String key,int seq,Command command) {}
   public record Branch(int from,String strategy) {}
   public static String mode(Map<String,Object> body,boolean mentor) {
@@ -129,6 +135,17 @@ public final class LearningDtos {
     }
     String reflection=c.present("reflection")?choice(c,"reflection",List.of("WOULD_CHOOSE_A","WOULD_CHOOSE_B","UNSURE")):null;
     c.requireValid();return new ProgressUpdate((int)position,completed,body.containsKey("reflection"),reflection);
+  }
+  public static StoryComment comment(Map<String,Object> body) {
+    var c=new Checker(body,Set.of("body","vote"));
+    Object raw=c.stringValue("body");
+    if(!(raw instanceof String))c.add(Validation.mustBeString("body"));
+    String text=raw instanceof String s?Validation.jsTrim(s):null;
+    if(text==null||text.isEmpty())c.add(Validation.longerThan("body",1));
+    else if(!Validation.maxLength(text,500))c.add(Validation.shorterThan("body",500));
+    String vote=c.present("vote")?choice(c,"vote",List.of("A","B")):null;
+    c.requireValid();
+    return new StoryComment(text,vote);
   }
   private static String choice(Checker c,String key,List<String> values) {
     Object raw=c.raw(key);

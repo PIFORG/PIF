@@ -14,6 +14,8 @@ out/
 .env
 .env.local
 .env.*.local
+.env.bak
+.env.avant-modif
 !.env.example
 
 # Logs / coverage

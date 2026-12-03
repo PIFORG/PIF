@@ -579,7 +579,7 @@ const hist = await api(tokens.A, 'POST', '/rooms', {
   visibility: 'PRIVATE',
   rules: {
     marketScope: 'HISTORICAL',
-    crisisEpisodeId: 'covid-2020',
+    crisisEpisodeId: 'COVID_2020',
     simStartDate: '2020-02-20',
     simEndDate: '2020-04-30',
     initialCapital: 100000,

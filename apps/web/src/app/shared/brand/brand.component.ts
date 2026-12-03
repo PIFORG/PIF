@@ -27,11 +27,11 @@ let nextGradientId = 0;
         <svg:stop offset="1" stop-color="#061126" />
       </svg:linearGradient>
     </svg:defs>
-    <svg:rect x="2" y="2" width="44" height="44" rx="8" [attr.fill]="'url(#' + gradientId + ')'" />
-    <svg:rect x="2.75" y="2.75" width="42.5" height="42.5" rx="7.25" fill="none" stroke="#83B8FF" stroke-opacity="0.72" stroke-width="1.5" />
-    <svg:rect x="13" y="24" width="5" height="12" rx="1" fill="#2556F4" fill-opacity="0.85" />
-    <svg:rect x="29" y="20" width="5" height="16" rx="1" fill="#397DFF" fill-opacity="0.9" />
-    <svg:path d="M9.5 33 L16 17.5 L23.5 27 L31.5 13.5 L37.5 21" fill="none" stroke="#83B8FF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+    <svg:rect x="2" y="2" width="44" height="44" rx="2" [attr.fill]="'url(#' + gradientId + ')'" />
+    <svg:rect x="2.75" y="2.75" width="42.5" height="42.5" rx="1.5" fill="none" stroke="#83B8FF" stroke-opacity="0.72" stroke-width="1.5" />
+    <svg:rect x="13" y="24" width="5" height="12" rx="0" fill="#2556F4" fill-opacity="0.85" />
+    <svg:rect x="29" y="20" width="5" height="16" rx="0" fill="#397DFF" fill-opacity="0.9" />
+    <svg:path d="M9.5 33 L16 17.5 L23.5 27 L31.5 13.5 L37.5 21" fill="none" stroke="#83B8FF" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter" />
     <svg:circle cx="37.5" cy="21" r="3.2" fill="#397DFF" />
     <svg:circle cx="37.5" cy="21" r="1.5" fill="#F5F8FF" />
   `,

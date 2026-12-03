@@ -1,0 +1,106 @@
+npm warn Unknown env config "devdir". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+> Building...
+√ Building...
+Application bundle generation complete. [4.776 seconds] - 2026-11-22T23:08:27.314Z
+
+
+ RUN  v5.1.0 C:/Users/user/PIF/apps/web
+
+⎯⎯⎯⎯⎯⎯ Unhandled Errors ⎯⎯⎯⎯⎯⎯
+
+Vitest caught 5 unhandled errors during the test run.
+This might cause false positive tests. Resolve unhandled errors to make sure your tests are not affected.
+
+⎯⎯⎯⎯⎯ Uncaught Exception ⎯⎯⎯⎯⎯
+TypeError: ctx.beginPath is not a function
+ ❯ drawRoundRect ../../node_modules/lightweight-charts/dist/lightweight-charts.development.mjs:733:9
+ ❯ drawRoundRectWithBorder ../../node_modules/lightweight-charts/dist/lightweight-charts.development.mjs:770:9
+ ❯ ../../node_modules/lightweight-charts/dist/lightweight-charts.development.mjs:836:17
+ ❯ CanvasRenderingTarget2D.useBitmapCoordinateSpace ../../node_modules/fancy-canvas/canvas-rendering-target.mjs:37:20
+ ❯ PriceAxisViewRenderer._internal_draw ../../node_modules/lightweight-charts/dist/lightweight-charts.development.mjs:823:33
+ ❯ ../../node_modules/lightweight-charts/dist/lightweight-charts.development.mjs:9537:26
+ ❯ PriceAxisWidget._private__drawBackLabels ../../node_modules/lightweight-charts/dist/lightweight-charts.development.mjs:9534:15
+ ❯ PriceAxisWidget._internal_paint ../../node_modules/lightweight-charts/dist/lightweight-charts.development.mjs:9287:22
+ ❯ PaneWidget._internal_paint ../../node_modules/lightweight-charts/dist/lightweight-charts.development.mjs:9938:49
+
+This error originated in "src/app/trading/trading-pages.spec.ts" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The last test to run before this error was "loads the portfolio, quotes, chart and working orders". This means either:
+- the error was thrown while Vitest was running this test, or
+- the error was thrown after the test completed, and this was the most recent test at that point.
+
+⎯⎯⎯⎯⎯ Uncaught Exception ⎯⎯⎯⎯⎯
+TypeError: ctx.beginPath is not a function
+ ❯ drawRoundRect ../../node_modules/lightweight-charts/dist/lightweight-charts.development.mjs:733:9
+ ❯ drawRoundRectWithBorder ../../node_modules/lightweight-charts/dist/lightweight-charts.development.mjs:770:9
+ ❯ ../../node_modules/lightweight-charts/dist/lightweight-charts.development.mjs:836:17
+ ❯ CanvasRenderingTarget2D.useBitmapCoordinateSpace ../../node_modules/fancy-canvas/canvas-rendering-target.mjs:37:20
+ ❯ PriceAxisViewRenderer._internal_draw ../../node_modules/lightweight-charts/dist/lightweight-charts.development.mjs:823:33
+ ❯ ../../node_modules/lightweight-charts/dist/lightweight-charts.development.mjs:9537:26
+ ❯ PriceAxisWidget._private__drawBackLabels ../../node_modules/lightweight-charts/dist/lightweight-charts.development.mjs:9534:15
+ ❯ PriceAxisWidget._internal_paint ../../node_modules/lightweight-charts/dist/lightweight-charts.development.mjs:9287:22
+ ❯ PaneWidget._internal_paint ../../node_modules/lightweight-charts/dist/lightweight-charts.development.mjs:9938:49
+
+This error originated in "src/app/trading/trading-pages.spec.ts" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The last test to run before this error was "loads the portfolio, quotes, chart and working orders". This means either:
+- the error was thrown while Vitest was running this test, or
+- the error was thrown after the test completed, and this was the most recent test at that point.
+
+⎯⎯⎯⎯⎯ Uncaught Exception ⎯⎯⎯⎯⎯
+TypeError: ctx.beginPath is not a function
+ ❯ drawRoundRect ../../node_modules/lightweight-charts/dist/lightweight-charts.development.mjs:733:9
+ ❯ drawRoundRectWithBorder ../../node_modules/lightweight-charts/dist/lightweight-charts.development.mjs:770:9
+ ❯ ../../node_modules/lightweight-charts/dist/lightweight-charts.development.mjs:836:17
+ ❯ CanvasRenderingTarget2D.useBitmapCoordinateSpace ../../node_modules/fancy-canvas/canvas-rendering-target.mjs:37:20
+ ❯ PriceAxisViewRenderer._internal_draw ../../node_modules/lightweight-charts/dist/lightweight-charts.development.mjs:823:33
+ ❯ ../../node_modules/lightweight-charts/dist/lightweight-charts.development.mjs:9537:26
+ ❯ PriceAxisWidget._private__drawBackLabels ../../node_modules/lightweight-charts/dist/lightweight-charts.development.mjs:9534:15
+ ❯ PriceAxisWidget._internal_paint ../../node_modules/lightweight-charts/dist/lightweight-charts.development.mjs:9287:22
+ ❯ PaneWidget._internal_paint ../../node_modules/lightweight-charts/dist/lightweight-charts.development.mjs:9938:49
+
+This error originated in "src/app/trading/trading-pages.spec.ts" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The last test to run before this error was "cancels a working order and reports it". This means either:
+- the error was thrown while Vitest was running this test, or
+- the error was thrown after the test completed, and this was the most recent test at that point.
+
+⎯⎯⎯⎯⎯ Uncaught Exception ⎯⎯⎯⎯⎯
+TypeError: ctx.beginPath is not a function
+ ❯ drawRoundRect ../../node_modules/lightweight-charts/dist/lightweight-charts.development.mjs:733:9
+ ❯ drawRoundRectWithBorder ../../node_modules/lightweight-charts/dist/lightweight-charts.development.mjs:770:9
+ ❯ ../../node_modules/lightweight-charts/dist/lightweight-charts.development.mjs:836:17
+ ❯ CanvasRenderingTarget2D.useBitmapCoordinateSpace ../../node_modules/fancy-canvas/canvas-rendering-target.mjs:37:20
+ ❯ PriceAxisViewRenderer._internal_draw ../../node_modules/lightweight-charts/dist/lightweight-charts.development.mjs:823:33
+ ❯ ../../node_modules/lightweight-charts/dist/lightweight-charts.development.mjs:9537:26
+ ❯ PriceAxisWidget._private__drawBackLabels ../../node_modules/lightweight-charts/dist/lightweight-charts.development.mjs:9534:15
+ ❯ PriceAxisWidget._internal_paint ../../node_modules/lightweight-charts/dist/lightweight-charts.development.mjs:9287:22
+ ❯ PaneWidget._internal_paint ../../node_modules/lightweight-charts/dist/lightweight-charts.development.mjs:9938:49
+
+This error originated in "src/app/trading/trading-pages.spec.ts" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The last test to run before this error was "cancels a working order and reports it". This means either:
+- the error was thrown while Vitest was running this test, or
+- the error was thrown after the test completed, and this was the most recent test at that point.
+
+⎯⎯⎯⎯⎯ Uncaught Exception ⎯⎯⎯⎯⎯
+TypeError: ctx.beginPath is not a function
+ ❯ drawRoundRect ../../node_modules/lightweight-charts/dist/lightweight-charts.development.mjs:733:9
+ ❯ drawRoundRectWithBorder ../../node_modules/lightweight-charts/dist/lightweight-charts.development.mjs:770:9
+ ❯ ../../node_modules/lightweight-charts/dist/lightweight-charts.development.mjs:836:17
+ ❯ CanvasRenderingTarget2D.useBitmapCoordinateSpace ../../node_modules/fancy-canvas/canvas-rendering-target.mjs:37:20
+ ❯ PriceAxisViewRenderer._internal_draw ../../node_modules/lightweight-charts/dist/lightweight-charts.development.mjs:823:33
+ ❯ ../../node_modules/lightweight-charts/dist/lightweight-charts.development.mjs:9537:26
+ ❯ PriceAxisWidget._private__drawBackLabels ../../node_modules/lightweight-charts/dist/lightweight-charts.development.mjs:9534:15
+ ❯ PriceAxisWidget._internal_paint ../../node_modules/lightweight-charts/dist/lightweight-charts.development.mjs:9287:22
+ ❯ PaneWidget._internal_paint ../../node_modules/lightweight-charts/dist/lightweight-charts.development.mjs:9938:49
+
+This error originated in "src/app/trading/trading-pages.spec.ts" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The last test to run before this error was "remembers only the active portfolio id". This means either:
+- the error was thrown while Vitest was running this test, or
+- the error was thrown after the test completed, and this was the most recent test at that point.
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+
+ Test Files  8 passed (8)
+      Tests  46 passed (46)
+     Errors  5 errors
+   Start at  00:08:27
+   Duration  6.04s (environment 51%, tests 20%, setup 13%, transform 12%, import 3%)
+

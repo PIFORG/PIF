@@ -192,7 +192,6 @@ public class MarketService {
     InstrumentRow instrument = findInstrument(symbol);
     String range = query.range() == null ? "1M" : query.range();
     Instant now = now();
-    List<PricePoint> points = points(instrument, range, now);
     Map<String, Object> m = new LinkedHashMap<>();
     m.put("symbol", instrument.symbol());
     m.put("range", range);
@@ -205,13 +204,37 @@ public class MarketService {
     m.put("freshness", instrument.fictional() ? "SIMULATED_CONTINUOUS_5M" : "LAST_AVAILABLE_SESSION_CLOSE");
     m.put("tradable", isTradable(instrument));
     m.put("market", marketOf(instrument));
-    m.put("points", points.stream().map(p -> {
-      Map<String, Object> point = new LinkedHashMap<>();
-      point.put("at", Db.iso(p.at()));
-      point.put("mid", dt(p.mid()));
-      return point;
-    }).toList());
+    // Warehouse bars keep OHLC; fictional/sim mid series stays mid-only (clients synthesize candles).
+    List<Bar> bars = warehouseBars(instrument, range, now);
+    if (!bars.isEmpty()) {
+      m.put("points", bars.stream().map(MarketService::barToHistoryPoint).toList());
+    } else {
+      List<PricePoint> points = points(instrument, range, now);
+      m.put("points", points.stream().map(MarketService::midOnlyPoint).toList());
+    }
     return m;
+  }
+
+  /** Mid-only history point (fictional intraday / daily closes without OHLC). */
+  private static Map<String, Object> midOnlyPoint(PricePoint p) {
+    Map<String, Object> point = new LinkedHashMap<>();
+    point.put("at", Db.iso(p.at()));
+    point.put("mid", dt(p.mid()));
+    return point;
+  }
+
+  /** Warehouse bar → history point with OHLC (+ volume when present). mid = close for old clients. */
+  private static Map<String, Object> barToHistoryPoint(Bar b) {
+    Instant at = b.sessionDate().atTime(15, 0).toInstant(ZoneOffset.UTC);
+    Map<String, Object> point = new LinkedHashMap<>();
+    point.put("at", Db.iso(at));
+    point.put("mid", dt(b.close()));
+    point.put("open", dt(b.open()));
+    point.put("high", dt(b.high()));
+    point.put("low", dt(b.low()));
+    point.put("close", dt(b.close()));
+    if (b.volume() != null) point.put("volume", b.volume());
+    return point;
   }
 
   /**
@@ -400,23 +423,15 @@ public class MarketService {
   }
 
   private List<PricePoint> points(InstrumentRow instrument, String range, Instant now) {
-    String providerSymbol = instrument.providerSymbol();
-    if (!instrument.fictional() && warehouse.tablesPresent()) {
-      int days = switch (range) {
-        case "1D", "5D" -> 10;
-        case "1M" -> 30;
-        case "3M" -> 90;
-        case "6M" -> 180;
-        default -> 3650;
-      };
-      LocalDate to = now.atZone(ZoneOffset.UTC).toLocalDate();
-      LocalDate from = to.minusDays(days);
-      List<PricePoint> hist = historicalPoints(instrument, from, to);
-      // Sparse/stale warehouse series (last bar older than the window) → last available bars.
-      // Never fall through to the fictional simulator (provider symbols like ISIN are unknown there).
-      if (hist.isEmpty()) hist = historicalTail(instrument, days);
-      return hist;
+    List<Bar> bars = warehouseBars(instrument, range, now);
+    if (!bars.isEmpty()) {
+      List<PricePoint> out = new ArrayList<>(bars.size());
+      for (Bar b : bars) {
+        out.add(new PricePoint(b.sessionDate().atTime(15, 0).toInstant(ZoneOffset.UTC), b.close()));
+      }
+      return out;
     }
+    String providerSymbol = instrument.providerSymbol();
     if (providerSymbol == null || !provider.supports(providerSymbol)) return List.of();
     if ("1D".equals(range)) return provider.intraday(providerSymbol, now.minus(DAY), now, 1);
     if ("5D".equals(range)) {
@@ -432,15 +447,44 @@ public class MarketService {
     return withCurrent(providerSymbol, provider.dailyCloses(providerSymbol, from, now), now);
   }
 
+  /** Warehouse OHLC bars for a history range, or empty when fictional / warehouse unavailable. */
+  private List<Bar> warehouseBars(InstrumentRow instrument, String range, Instant now) {
+    if (instrument.fictional() || !warehouse.tablesPresent()) return List.of();
+    int days = switch (range) {
+      case "1D", "5D" -> 10;
+      case "1M" -> 30;
+      case "3M" -> 90;
+      case "6M" -> 180;
+      default -> 3650;
+    };
+    LocalDate to = now.atZone(ZoneOffset.UTC).toLocalDate();
+    LocalDate from = to.minusDays(days);
+    List<Bar> hist = historicalBars(instrument, from, to);
+    // Sparse/stale warehouse series (last bar older than the window) → last available bars.
+    // Never fall through to the fictional simulator (provider symbols like ISIN are unknown there).
+    if (hist.isEmpty()) hist = historicalBarsTail(instrument, days);
+    return hist;
+  }
+
   /** Last {@code minDays} calendar days ending at the latest warehouse session for this instrument. */
-  private List<PricePoint> historicalTail(InstrumentRow instrument, int minDays) {
+  private List<Bar> historicalBarsTail(InstrumentRow instrument, int minDays) {
     Optional<String> src = warehouse.resolveSourceSymbol(instrument.providerSymbol(), instrument.symbol());
     if (src.isEmpty()) return List.of();
     Optional<Bar> latest = warehouse.latestBar(src.get());
     if (latest.isEmpty()) return List.of();
     LocalDate to = latest.get().sessionDate();
     LocalDate from = to.minusDays(Math.max(minDays, 30));
-    return historicalPoints(instrument, from, to);
+    return historicalBars(instrument, from, to);
+  }
+
+  /** Last {@code minDays} calendar days as close-only points (analytics / previous-close helpers). */
+  private List<PricePoint> historicalTail(InstrumentRow instrument, int minDays) {
+    List<Bar> bars = historicalBarsTail(instrument, minDays);
+    List<PricePoint> out = new ArrayList<>(bars.size());
+    for (Bar b : bars) {
+      out.add(new PricePoint(b.sessionDate().atTime(15, 0).toInstant(ZoneOffset.UTC), b.close()));
+    }
+    return out;
   }
 
   private List<PricePoint> withCurrent(String symbol, List<PricePoint> points, Instant now) {
@@ -470,11 +514,15 @@ public class MarketService {
     return provider.supports(instrument.providerSymbol()) ? provider.quote(instrument.providerSymbol(), now) : null;
   }
 
-  private List<PricePoint> historicalPoints(InstrumentRow instrument, LocalDate from, LocalDate to) {
+  private List<Bar> historicalBars(InstrumentRow instrument, LocalDate from, LocalDate to) {
     if (instrument.fictional() || !warehouse.tablesPresent()) return List.of();
     Optional<String> src = warehouse.resolveSourceSymbol(instrument.providerSymbol(), instrument.symbol());
     if (src.isEmpty()) return List.of();
-    List<Bar> bars = warehouse.barsBetween(src.get(), from, to);
+    return warehouse.barsBetween(src.get(), from, to);
+  }
+
+  private List<PricePoint> historicalPoints(InstrumentRow instrument, LocalDate from, LocalDate to) {
+    List<Bar> bars = historicalBars(instrument, from, to);
     List<PricePoint> out = new ArrayList<>(bars.size());
     for (Bar b : bars) {
       out.add(new PricePoint(b.sessionDate().atTime(15, 0).toInstant(ZoneOffset.UTC), b.close()));

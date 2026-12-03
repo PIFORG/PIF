@@ -1,61 +1,64 @@
 /* =============================================================================
    Market Trading Room — FinTech tokens.
-   Light is the reference experience and the default. Dark is a distinct navy
-   theme (not a mechanical invert). Semantic --mtr-* ; --color-* aliases retained.
+   Premium dark desk is the default. Light remains a calm paper desk.
+   Semantic --mtr-* ; --color-* aliases retained.
    ============================================================================= */
 
 :root,
 html[data-theme='light'] {
   color-scheme: light;
 
-  /* Quiet Luxury light — calmer paper desk, softer borders, navy brand. */
-  --mtr-canvas: #f1f3f7;
+  /* Calm paper desk — soft lifts, hairline dividers, navy brand. */
+  --mtr-canvas: #eef2f8;
   --mtr-surface: #ffffff;
-  --mtr-elevated: #eef1f6;
-  --mtr-hover: #e6ebf3;
-  --mtr-sunken: #f7f8fb;
-  --mtr-border: #d4dae4;
-  --mtr-border-strong: #a8b3c4;
+  --mtr-elevated: #f4f7fb;
+  --mtr-hover: #e8eef7;
+  --mtr-sunken: #f8fafc;
+  --mtr-border: rgba(20, 40, 72, 0.1);
+  --mtr-border-strong: rgba(20, 40, 72, 0.18);
+  --mtr-hairline: rgba(20, 40, 72, 0.08);
 
-  --mtr-text: #10151c;
-  --mtr-text-2: #3f4a58;
-  --mtr-text-3: #667384;
+  --mtr-text: #0c1420;
+  --mtr-text-2: #3a4758;
+  --mtr-text-3: #6b7a8f;
 
-  --mtr-brand: #14356f;
-  --mtr-brand-strong: #0d2858;
-  --mtr-brand-text: #0a2148;
-  --mtr-brand-soft: rgba(20, 53, 111, 0.07);
+  --mtr-brand: #1a56c8;
+  --mtr-brand-strong: #1345a8;
+  --mtr-brand-text: #0f3a8a;
+  --mtr-brand-soft: rgba(26, 86, 200, 0.1);
   --mtr-on-brand: #ffffff;
-  --mtr-cyan: #1f56b8;
-  --mtr-cyan-soft: rgba(31, 86, 184, 0.08);
-  --mtr-pos: #0a5f42;
-  --mtr-pos-soft: rgba(10, 95, 66, 0.09);
-  --mtr-neg: #9b1c2e;
-  --mtr-neg-soft: rgba(155, 28, 46, 0.08);
-  --mtr-amber: #6e4a07;
-  --mtr-amber-soft: rgba(110, 74, 7, 0.09);
+  --mtr-cyan: #2a6bdf;
+  --mtr-cyan-soft: rgba(42, 107, 223, 0.1);
+  --mtr-pos: #0d6b4a;
+  --mtr-pos-soft: rgba(13, 107, 74, 0.1);
+  --mtr-neg: #b42338;
+  --mtr-neg-soft: rgba(180, 35, 56, 0.09);
+  --mtr-amber: #8a5a08;
+  --mtr-amber-soft: rgba(138, 90, 8, 0.1);
 
-  --mtr-grid: rgba(16, 21, 28, 0.04);
-  --mtr-grid-strong: rgba(16, 21, 28, 0.07);
+  --mtr-grid: rgba(16, 21, 28, 0.045);
+  --mtr-grid-strong: rgba(16, 21, 28, 0.08);
   --mtr-skeleton: rgba(16, 21, 28, 0.05);
-  --mtr-focus: #1f56b8;
-  --mtr-overlay: rgba(10, 33, 72, 0.4);
-  --mtr-tooltip: #0a2148;
-  --mtr-shadow-sm: 0 1px 0 rgba(16, 21, 28, 0.03);
-  --mtr-shadow-md: 0 2px 12px rgba(16, 21, 28, 0.05);
-  --mtr-topbar: rgba(255, 255, 255, 0.96);
-  --mtr-glow: none;
+  --mtr-focus: #1a56c8;
+  --mtr-overlay: rgba(8, 20, 48, 0.42);
+  --mtr-tooltip: #0f1a2e;
+  --mtr-shadow-sm: 0 1px 2px rgba(12, 20, 40, 0.04);
+  --mtr-shadow-md: 0 8px 28px rgba(12, 20, 40, 0.08);
+  --mtr-topbar: rgba(255, 255, 255, 0.88);
+  --mtr-glow: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(26, 86, 200, 0.12), transparent 70%);
+  --mtr-rail: #ffffff;
+  --mtr-rail-w: 64px;
 
-  /* Chart series — visualization only. Signature blue → mauve → violet. */
-  --mtr-chart-brand: #1a4fa8;
+  /* Chart series — visualization only. */
+  --mtr-chart-brand: #1a56c8;
   --mtr-chart-sky: #4d87d4;
-  --mtr-chart-mauve: #7463a8;
-  --mtr-chart-violet: #54487f;
-  --mtr-chart-lavender: #9587bf;
+  --mtr-chart-mauve: #7a6bb0;
+  --mtr-chart-violet: #5a4f88;
+  --mtr-chart-lavender: #9a8cc4;
   --mtr-chart-muted: #8490a4;
   --mtr-chart-grid: rgba(16, 21, 28, 0.055);
   --mtr-chart-grid-dot: rgba(16, 21, 28, 0.09);
-  --mtr-chart-cross: rgba(26, 79, 168, 0.42);
+  --mtr-chart-cross: rgba(26, 86, 200, 0.42);
   --mtr-chart-plot: color-mix(in srgb, var(--mtr-sunken) 72%, transparent);
   --mtr-chart-area: 0.32;
 }
@@ -63,46 +66,49 @@ html[data-theme='light'] {
 html[data-theme='dark'] {
   color-scheme: dark;
 
-  /* Dark terminal — layered navy, no electric neon. */
-  --mtr-canvas: #07101f;
-  --mtr-surface: #0e1c36;
-  --mtr-elevated: #152747;
-  --mtr-hover: #1a3054;
-  --mtr-sunken: #0a1528;
-  --mtr-border: #1a2f52;
-  --mtr-border-strong: #2a4670;
+  /* Premium terminal — obsidian canvas, soft navy lifts, electric blue. */
+  --mtr-canvas: #03060d;
+  --mtr-surface: #0c1422;
+  --mtr-elevated: #121c30;
+  --mtr-hover: #182640;
+  --mtr-sunken: #070b14;
+  --mtr-border: rgba(120, 160, 220, 0.12);
+  --mtr-border-strong: rgba(140, 180, 240, 0.22);
+  --mtr-hairline: rgba(140, 180, 240, 0.1);
 
-  --mtr-text: #e8eef8;
-  --mtr-text-2: #9aadc6;
-  --mtr-text-3: #7186a3;
+  --mtr-text: #f0f4fa;
+  --mtr-text-2: #a0b0c8;
+  --mtr-text-3: #6e809c;
 
-  --mtr-brand: #3d6fd4;
-  --mtr-brand-strong: #2f5bb8;
-  --mtr-brand-text: #a8c4ef;
-  --mtr-brand-soft: rgba(61, 111, 212, 0.18);
+  --mtr-brand: #1a6dff;
+  --mtr-brand-strong: #0f5aef;
+  --mtr-brand-text: #a8c4ff;
+  --mtr-brand-soft: rgba(26, 109, 255, 0.16);
   --mtr-on-brand: #f4f7fc;
-  --mtr-cyan: #7aa4e0;
-  --mtr-cyan-soft: rgba(122, 164, 224, 0.12);
-  --mtr-pos: #3cb87e;
-  --mtr-pos-soft: rgba(60, 184, 126, 0.14);
-  --mtr-neg: #e85a74;
-  --mtr-neg-soft: rgba(232, 90, 116, 0.14);
-  --mtr-amber: #d4a03a;
-  --mtr-amber-soft: rgba(212, 160, 58, 0.14);
+  --mtr-cyan: #5b9cff;
+  --mtr-cyan-soft: rgba(91, 156, 255, 0.12);
+  --mtr-pos: #2ec97a;
+  --mtr-pos-soft: rgba(46, 201, 122, 0.12);
+  --mtr-neg: #f0556a;
+  --mtr-neg-soft: rgba(240, 85, 106, 0.12);
+  --mtr-amber: #e8b03a;
+  --mtr-amber-soft: rgba(232, 176, 58, 0.12);
 
-  --mtr-grid: rgba(122, 164, 224, 0.06);
-  --mtr-grid-strong: rgba(122, 164, 224, 0.12);
-  --mtr-skeleton: rgba(154, 173, 198, 0.1);
-  --mtr-focus: #7aa4e0;
-  --mtr-overlay: rgba(7, 16, 31, 0.8);
-  --mtr-tooltip: #0e1c36;
-  --mtr-shadow-sm: 0 1px 0 rgba(0, 0, 0, 0.28);
-  --mtr-shadow-md: 0 4px 18px rgba(0, 0, 0, 0.28);
-  --mtr-topbar: rgba(14, 28, 54, 0.94);
-  --mtr-glow: none;
+  --mtr-grid: rgba(91, 156, 255, 0.05);
+  --mtr-grid-strong: rgba(91, 156, 255, 0.1);
+  --mtr-skeleton: rgba(154, 168, 192, 0.08);
+  --mtr-focus: #5b9cff;
+  --mtr-overlay: rgba(2, 4, 10, 0.78);
+  --mtr-tooltip: #121c30;
+  --mtr-shadow-sm: none;
+  --mtr-shadow-md: 0 12px 40px rgba(0, 0, 0, 0.45);
+  --mtr-topbar: rgba(8, 12, 22, 0.82);
+  --mtr-glow: radial-gradient(ellipse 70% 45% at 50% -8%, rgba(26, 109, 255, 0.18), transparent 65%);
+  --mtr-rail: #060a14;
+  --mtr-rail-w: 64px;
 
-  /* Chart series — luminous navy terminal, mauve/violet (no neon). */
-  --mtr-chart-brand: #6b9aef;
+  /* Chart series — luminous navy terminal. */
+  --mtr-chart-brand: #5b9cff;
   --mtr-chart-sky: #97c0f7;
   --mtr-chart-mauve: #b5a3e0;
   --mtr-chart-violet: #9580c9;
@@ -116,8 +122,8 @@ html[data-theme='dark'] {
 }
 
 :root {
-  --font-display: 'Poppins', 'Segoe UI', system-ui, sans-serif;
-  --font-sans: 'Poppins', 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Instrument Serif', 'Georgia', 'Times New Roman', serif;
+  --font-sans: 'Sora', 'Segoe UI', system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', 'Consolas', 'Segoe UI Mono', monospace;
 
   /* Legacy aliases used across existing screens. */
@@ -143,10 +149,12 @@ html[data-theme='dark'] {
   --color-focus: var(--mtr-focus);
   --color-overlay: var(--mtr-overlay);
 
-  --radius-sm: 2px;
-  --radius-md: 4px;
-  --radius-lg: 6px;
-  --radius-xl: 8px;
+  /* Softer interactive chrome — fluid, not boxy. */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-pill: 999px;
   --shadow-sm: var(--mtr-shadow-sm);
   --shadow-md: var(--mtr-shadow-md);
 
@@ -157,36 +165,39 @@ html[data-theme='dark'] {
   --space-5: 1.25rem;
   --space-6: 1.5rem;
   --space-7: 2rem;
-  --space-8: 3rem;
+  --space-8: 2.75rem;
 
-  --content-max: 1600px;
+  --content-max: 1680px;
   --auth-max: 420px;
   --sidebar-w: 220px;
   --sidebar-w-collapsed: 64px;
   --topbar-h: 52px;
 
-  /* Motion system — Quiet Luxury FinTech (state changes only). */
+  /* Short hover transitions — enough feedback without soft marketing motion. */
   --mtr-dur-hover: 120ms;
-  --mtr-dur-press: 100ms;
-  --mtr-dur-focus: 140ms;
-  --mtr-dur-select: 160ms;
-  --mtr-dur-menu: 180ms;
-  --mtr-dur-panel: 220ms;
-  --mtr-dur-dialog: 240ms;
-  --mtr-dur-content: 180ms;
-  --mtr-ease-standard: cubic-bezier(0.2, 0.7, 0.2, 1);
-  --mtr-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --mtr-ease-in: cubic-bezier(0.4, 0, 1, 1);
-  --mtr-motion: var(--mtr-dur-hover);
-  --mtr-motion-press: var(--mtr-dur-press);
-  --mtr-motion-focus: var(--mtr-dur-focus);
+  --mtr-dur-press: 90ms;
+  --mtr-dur-focus: 120ms;
+  --mtr-dur-select: 120ms;
+  --mtr-dur-menu: 140ms;
+  --mtr-dur-panel: 160ms;
+  --mtr-dur-dialog: 180ms;
+  --mtr-dur-content: 160ms;
+  --mtr-ease-standard: ease;
+  --mtr-ease-out: ease-out;
+  --mtr-ease-in: ease-in;
+  --mtr-motion: 120ms;
+  --mtr-motion-press: 90ms;
+  --mtr-motion-focus: 120ms;
 
   /* Legacy aliases retained by existing modules. */
-  --dur-fast: var(--mtr-dur-hover);
-  --dur-base: var(--mtr-dur-select);
-  --dur-slow: var(--mtr-dur-panel);
+  --dur-fast: 120ms;
+  --dur-base: 160ms;
+  --dur-slow: 220ms;
   --ease: var(--mtr-ease-standard);
-  --transition: var(--mtr-dur-hover) var(--mtr-ease-standard);
+  --transition: color var(--mtr-dur-hover) var(--mtr-ease-standard),
+    background-color var(--mtr-dur-hover) var(--mtr-ease-standard),
+    border-color var(--mtr-dur-hover) var(--mtr-ease-standard),
+    box-shadow var(--mtr-dur-hover) var(--mtr-ease-standard);
 }
 
 *,
@@ -273,23 +284,26 @@ h2,
 h3,
 h4 {
   font-family: var(--font-display);
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  line-height: 1.25;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
   margin: 0 0 var(--space-3);
   color: var(--mtr-text);
 }
 
 h1 {
-  font-size: 1.25rem;
+  font-size: clamp(1.75rem, 2.4vw, 2.25rem);
 }
 
 h2 {
-  font-size: 1.0625rem;
+  font-size: 1.35rem;
 }
 
 h3 {
+  font-family: var(--font-sans);
   font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 p {
@@ -311,10 +325,10 @@ kbd,
 
 .eyebrow {
   font-family: var(--font-sans);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 500;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  text-transform: none;
   color: var(--mtr-text-3);
 }
 
@@ -326,20 +340,14 @@ kbd,
   justify-content: center;
   gap: var(--space-2);
   min-height: 2.25rem;
-  padding: 0.4rem 0.85rem;
-  border-radius: var(--radius-sm);
+  padding: 0.45rem 1rem;
+  border-radius: var(--radius-pill);
   border: 1px solid transparent;
   cursor: pointer;
-  font-weight: 500;
+  font-weight: 550;
   font-size: 0.8125rem;
   line-height: 1.2;
-  transition:
-    background-color var(--mtr-dur-hover) var(--mtr-ease-standard),
-    border-color var(--mtr-dur-hover) var(--mtr-ease-standard),
-    color var(--mtr-dur-hover) var(--mtr-ease-standard),
-    box-shadow var(--mtr-dur-hover) var(--mtr-ease-standard),
-    opacity var(--mtr-dur-hover) var(--mtr-ease-standard),
-    transform var(--mtr-dur-press) var(--mtr-ease-standard);
+  transition: var(--transition);
   text-decoration: none;
   white-space: nowrap;
 }
@@ -349,7 +357,7 @@ kbd,
 }
 
 .btn:not(:disabled):active {
-  transform: translateY(1px);
+  transform: none;
 }
 
 .btn:disabled,
@@ -359,35 +367,36 @@ kbd,
 }
 
 .btn-sm {
-  min-height: 1.85rem;
-  padding: 0.25rem 0.6rem;
+  min-height: 1.9rem;
+  padding: 0.3rem 0.75rem;
   font-size: 0.75rem;
 }
 
 .btn-lg {
-  min-height: 2.65rem;
-  padding: 0.55rem 1.15rem;
-  font-size: 0.875rem;
+  min-height: 2.85rem;
+  padding: 0.65rem 1.35rem;
+  font-size: 0.9375rem;
 }
 
 .btn-primary {
-  background: var(--mtr-brand-strong);
+  background: var(--mtr-brand);
   color: var(--mtr-on-brand);
   box-shadow: none;
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: var(--mtr-brand);
+  background: var(--mtr-brand-strong);
 }
 
 .btn-secondary {
-  background: var(--mtr-surface);
+  background: transparent;
   border-color: var(--mtr-border-strong);
   color: var(--mtr-text);
 }
 
 .btn-secondary:hover:not(:disabled) {
   background: var(--mtr-hover);
+  border-color: var(--mtr-brand);
 }
 
 .btn-danger {
@@ -440,16 +449,13 @@ kbd,
 .select,
 .textarea {
   width: 100%;
-  min-height: 2.35rem;
-  padding: 0.45rem 0.7rem;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--mtr-border);
-  background: var(--mtr-surface);
+  min-height: 2.25rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--mtr-hairline);
+  background: var(--mtr-sunken);
   color: var(--mtr-text);
-  transition:
-    border-color var(--mtr-dur-focus) var(--mtr-ease-standard),
-    box-shadow var(--mtr-dur-focus) var(--mtr-ease-standard),
-    background-color var(--mtr-dur-hover) var(--mtr-ease-standard);
+  transition: var(--transition);
 }
 
 .input::placeholder,
@@ -467,8 +473,9 @@ kbd,
 .select:focus,
 .textarea:focus {
   border-color: var(--mtr-brand);
-  box-shadow: 0 0 0 3px var(--mtr-brand-soft);
-  outline: none;
+  box-shadow: none;
+  outline: 1px solid var(--mtr-focus);
+  outline-offset: 0;
 }
 
 .input[aria-invalid='true'],
@@ -608,22 +615,28 @@ kbd,
 
 .card-panel {
   background: var(--mtr-surface);
-  border: 1px solid color-mix(in srgb, var(--mtr-border) 85%, transparent);
-  border-radius: var(--radius-sm);
-  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--mtr-hairline);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4) var(--space-5);
   box-shadow: none;
 }
 
 .page-shell {
   max-width: var(--content-max);
   margin: 0 auto;
-  padding: var(--space-3) clamp(0.75rem, 2vw, 1.35rem) var(--space-6);
+  padding: var(--space-4) clamp(0.85rem, 2vw, 1.5rem) var(--space-6);
+}
+
+.page-shell.page-shell--bleed {
+  max-width: none;
+  margin: 0;
+  padding: 0;
 }
 
 /* Shared page stack: keeps major modules at consistent vertical rhythm */
 .page-stack {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-3);
 }
 
 .page-stack > .ws-empty,
@@ -661,11 +674,7 @@ kbd,
   font-size: 0.86rem;
   font-weight: 520;
   text-decoration: none;
-  transition:
-    color var(--mtr-dur-hover) var(--mtr-ease-standard),
-    background-color var(--mtr-dur-hover) var(--mtr-ease-standard),
-    box-shadow var(--mtr-dur-select) var(--mtr-ease-standard),
-    border-color var(--mtr-dur-select) var(--mtr-ease-standard);
+  transition: var(--transition);
 }
 
 .nav-link:hover {
@@ -714,8 +723,8 @@ kbd,
 .table-wrap {
   position: relative;
   overflow-x: auto;
-  border: 1px solid color-mix(in srgb, var(--mtr-border) 80%, transparent);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--mtr-hairline);
+  border-radius: var(--radius-md);
   background: var(--mtr-surface);
 }
 
@@ -774,11 +783,11 @@ table.data-table tbody tr[data-selected='true'] td {
 }
 
 .stat-tile {
-  padding: 0.55rem 0.75rem;
-  border-radius: var(--radius-sm);
-  border: 1px solid color-mix(in srgb, var(--mtr-border) 80%, transparent);
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--mtr-hairline);
   background: var(--mtr-surface);
-  border-left: 2px solid var(--mtr-border);
+  box-shadow: none;
 }
 
 .stat-tile .label {
@@ -804,10 +813,11 @@ table.data-table tbody tr[data-selected='true'] td {
 }
 
 .module-tile {
-  padding: var(--space-4);
-  border: 1px solid var(--mtr-border);
-  border-radius: var(--radius-md);
+  padding: var(--space-5);
+  border: 1px solid var(--mtr-hairline);
+  border-radius: var(--radius-lg);
   background: var(--mtr-surface);
+  box-shadow: none;
 }
 
 .module-tile h3 {
@@ -824,37 +834,17 @@ table.data-table tbody tr[data-selected='true'] td {
   place-items: center;
   padding: var(--space-4);
   z-index: 80;
-  animation: mtr-backdrop-in var(--mtr-dur-dialog) var(--mtr-ease-out) both;
+  animation: none;
 }
 
 .dialog-panel {
   width: min(100%, 440px);
   background: var(--mtr-surface);
-  border: 1px solid var(--mtr-border);
+  border: 1px solid var(--mtr-hairline);
   border-radius: var(--radius-xl);
   padding: var(--space-6);
   box-shadow: var(--shadow-md);
-  animation: mtr-panel-in var(--mtr-dur-dialog) var(--mtr-ease-out) both;
-}
-
-@keyframes mtr-backdrop-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes mtr-panel-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+  animation: none;
 }
 
 .dialog-actions {
@@ -901,60 +891,14 @@ table.data-table tbody tr[data-selected='true'] td {
   background: var(--mtr-skeleton);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-reduce-motion='true']) .skeleton {
-    background: linear-gradient(
-      90deg,
-      var(--mtr-skeleton),
-      color-mix(in srgb, var(--mtr-skeleton) 35%, transparent),
-      var(--mtr-skeleton)
-    );
-    background-size: 200% 100%;
-    animation: mtr-shimmer 1.8s ease-in-out infinite;
-  }
-}
+/* Skeleton stays static — no shimmer (utilitarian desk). */
 
-@keyframes mtr-shimmer {
-  from {
-    background-position: 100% 0;
-  }
-  to {
-    background-position: -100% 0;
-  }
-}
-
-/* ---------- Entrance ----------
-   .mtr-enter fades and rises. Pair with .mtr-enter-d1/d2/d3 for a short stagger.
-   Omitted entirely when the user prefers reduced motion or sets data-reduce-motion.
-   --------------------------------------------------------------------------- */
-
-@keyframes mtr-enter {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-reduce-motion='true']) .mtr-enter {
-    animation: mtr-enter 560ms var(--ease) both;
-  }
-
-  html:not([data-reduce-motion='true']) .mtr-enter-d1 {
-    animation-delay: 80ms;
-  }
-
-  html:not([data-reduce-motion='true']) .mtr-enter-d2 {
-    animation-delay: 150ms;
-  }
-
-  html:not([data-reduce-motion='true']) .mtr-enter-d3 {
-    animation-delay: 220ms;
-  }
+.mtr-enter,
+.mtr-enter-d1,
+.mtr-enter-d2,
+.mtr-enter-d3 {
+  opacity: 1;
+  transform: none;
 }
 
 /* ---------- Motion & accessibility preferences ---------- */
@@ -983,8 +927,8 @@ html[data-reduce-motion='true'] *::after {
 html[data-high-contrast='true'][data-theme='dark'],
 html[data-high-contrast='true']:not([data-theme]) {
   --mtr-canvas: #000000;
-  --mtr-surface: #050a12;
-  --mtr-elevated: #0b1320;
+  --mtr-surface: #0d1524;
+  --mtr-elevated: #152036;
   --mtr-border: #8ea3bb;
   --mtr-border-strong: #ffffff;
   --mtr-text: #ffffff;

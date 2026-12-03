@@ -29,6 +29,7 @@ function answer(partial: Partial<EchoAnswer> = {}): EchoAnswer {
     sources: [],
     toolsUsed: [],
     engine: 'echo-deterministic-v1',
+    routing: null,
     ...partial,
   };
 }
@@ -89,6 +90,37 @@ describe('EchoAnswerComponent', () => {
     );
     fixture.detectChanges();
     expect((fixture.nativeElement as HTMLElement).querySelector('svg')).toBeNull();
+  });
+
+  it('reveals the intent routing audit (classifier, latency, validation) under provenance', () => {
+    const fixture = TestBed.createComponent(EchoAnswerComponent);
+    fixture.componentRef.setInput(
+      'answer',
+      answer({
+        routing: {
+          classifier: 'ollama',
+          provider: 'ollama',
+          model: 'llama3.1:8b',
+          llmRequested: true,
+          latencyMs: 820,
+          rawLlmIntent: 'WHATIF_SELL',
+          validation: 'OK',
+          fallbackReason: null,
+          deterministicIntent: 'INSTRUMENT_ANALYSIS',
+        },
+      }),
+    );
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    // Collapsed by default: reveal the provenance panel.
+    root.querySelector<HTMLButtonElement>('.ec-link')!.click();
+    fixture.detectChanges();
+    const routing = root.querySelector('.ec-routing');
+    expect(routing?.textContent).toContain('Modèle local');
+    expect(routing?.textContent).toContain('llama3.1:8b');
+    expect(routing?.textContent).toContain('820 ms');
+    expect(routing?.textContent).toContain('WHATIF_SELL');
+    expect(routing?.textContent).toContain('OK');
   });
 });
 

@@ -20,7 +20,7 @@ import { AvailabilityBadgeComponent, CompetencyListComponent } from './learning-
 
 const LEVELS: LearningLevel[] = ['ROOKIE', 'STRATEGIST', 'COMMANDER'];
 
-const CHARACTER_NAME: Record<StorySummary['character'], string> = { SARAH: 'Sarah', ADAM: 'Adam', YOUSSEF: 'Youssef' };
+const CHARACTER_NAME: Record<StorySummary['character'], string> = { SARAH: 'Sarah', ADAM: 'Adam', YOUSSEF: 'Youssef', INES: 'Inès' };
 
 interface HubData {
   profile: LearningProfile;

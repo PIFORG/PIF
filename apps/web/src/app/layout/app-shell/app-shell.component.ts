@@ -14,6 +14,7 @@ import { filter, map } from 'rxjs';
 import { HealthApi, type ServiceHealth } from '../../core/api/health';
 import {
   INVESTOR_NAV,
+  isInvestorBleedRoute,
   isInvestorItemActive,
   isInvestorSectionActive,
   type InvestorNavSection,
@@ -43,7 +44,7 @@ const HEALTH_SHORT: Record<ServiceHealth, string> = {
   offline: 'Hors ligne',
 };
 
-/** Investor workspace shell: horizontal navbar, no permanent sidebar. */
+/** Investor workspace shell: horizontal top navbar, no permanent sidebar. */
 @Component({
   selector: 'mtr-app-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -150,6 +151,10 @@ export class AppShellComponent {
 
   protected isItemActive(item: NavItem): boolean {
     return isInvestorItemActive(item, this.pathname());
+  }
+
+  protected isBleed(): boolean {
+    return isInvestorBleedRoute(this.pathname());
   }
 
   protected toggleSection(id: string, event?: Event): void {

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
-import type { EchoAction, EchoAnswer } from '../core/echo/echo-api';
+import type { EchoAction, EchoAnswer, EchoRouting } from '../core/echo/echo-api';
 import { COLUMN_LABELS, STATUS_LABELS, cell, evidenceValue } from './echo-format';
 
 /** One structured ÉCHO answer: text, risk flags, evidence by kind, scenario table, chart, provenance, actions. */
@@ -91,7 +91,7 @@ import { COLUMN_LABELS, STATUS_LABELS, cell, evidenceValue } from './echo-format
       </dl>
     }
 
-    @if (a.limitations.length || a.sources.length || a.dataAsOf) {
+    @if (a.limitations.length || a.sources.length || a.dataAsOf || a.routing) {
       <button type="button" class="ec-link" [attr.aria-expanded]="showProvenance()" (click)="showProvenance.set(!showProvenance())">
         {{ showProvenance() ? 'Masquer' : 'Voir' }} la provenance et les limites
       </button>
@@ -102,6 +102,18 @@ import { COLUMN_LABELS, STATUS_LABELS, cell, evidenceValue } from './echo-format
             <p><strong>{{ s.module }}</strong> — {{ s.method }}@if (s.provenance?.['description']) {. {{ s.provenance!['description'] }}}</p>
           }
           @if (a.toolsUsed.length) { <p>Outils : {{ a.toolsUsed.join(', ') }} · moteur {{ a.engine }}</p> }
+          @if (a.routing; as r) {
+            <p class="ec-routing">
+              <span class="ec-kind" [attr.data-kind]="r.classifier === 'ollama' ? 'MODEL' : 'OBSERVED'">{{ routingLabel(r) }}</span>
+              @if (r.classifier === 'ollama') { Modèle local {{ r.model }} — {{ r.latencyMs }} ms. }
+              @else {
+                Routeur déterministe{{ r.llmRequested ? ' (repli après tentative du modèle)' : '' }}.
+              }
+              @if (r.rawLlmIntent) { Intention proposée par le modèle : {{ r.rawLlmIntent }}. }
+              Validation : {{ r.validation }}.
+              @if (r.fallbackReason) { {{ r.fallbackReason }} }
+            </p>
+          }
           <ul>
             @for (l of a.limitations; track $index) { <li>{{ l }}</li> }
           </ul>
@@ -139,6 +151,10 @@ export class EchoAnswerComponent {
 
   protected columnLabel(c: string): string {
     return COLUMN_LABELS[c] ?? c;
+  }
+
+  protected routingLabel(r: EchoRouting): string {
+    return r.classifier === 'ollama' ? 'Routage (modèle local)' : 'Routage (règles)';
   }
 
   /** Inline SVG from server points only; no chart is drawn without at least two real points. */

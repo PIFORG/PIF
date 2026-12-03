@@ -133,7 +133,7 @@
               <h2 id="books-pos-title" class="tr-sectionTitle">Positions</h2>
               <p class="tr-sectionMeta">{{ p.positions.length }} ligne{{ p.positions.length > 1 ? 's' : '' }} · mid {{ dateTime(p.asOf) }}</p>
             </div>
-            <a routerLink="/trading" class="btn btn-ghost btn-sm">Ouvrir la salle</a>
+            <a routerLink="/trading" class="btn btn-ghost btn-sm">Ouvrir le desk</a>
           </div>
           <mtr-positions-table [positions]="p.positions" />
         </section>
@@ -327,7 +327,7 @@
               <mtr-orders-table
                 [orders]="d.orders"
                 emptyTitle="Aucun ordre pour l'instant"
-                emptyDescription="Les ordres passés sur la salle des marchés apparaissent ici, y compris les refusés."
+                emptyDescription="Les ordres du desk apparaissent ici, y compris les refusés."
               />
             }
             @case ('trades') {

@@ -1,0 +1,35 @@
+1
+00:00:06,500 --> 00:00:09,508
+Avant les vrais portefeuilles, tu t’entraînes.
+
+2
+00:00:10,200 --> 00:00:12,715
+10 000 € sur un compte d’entraînement.
+
+3
+00:00:13,100 --> 00:00:16,500
+À chaque mission, le compteur repart à 10 000 €.
+
+4
+00:00:16,500 --> 00:00:19,130
+En vrai, il ne repart jamais.
+
+5
+00:00:47,950 --> 00:00:48,730
+NovaTech ?
+
+6
+00:00:48,730 --> 00:00:49,220
+NovaTech !
+
+7
+00:00:49,220 --> 00:00:49,520
+NovaTech !
+
+8
+00:00:49,520 --> 00:00:51,067
+NovaTech !!
+
+9
+00:00:54,300 --> 00:00:56,703
+Si j’attends, je rate tout ?

@@ -16,7 +16,7 @@ import { AccountStatusBadgeComponent } from '../../shared/account-status-badge.c
 import { FormErrorComponent, FormSuccessComponent } from '../../shared/form-messages.component';
 
 const THEME_LABELS: Record<(typeof CHART_THEMES)[number], string> = {
-  trading_desk: 'Salle des marchés (par défaut)',
+  trading_desk: 'Négociation (par défaut)',
   light: 'Clair',
   dark: 'Sombre',
 };

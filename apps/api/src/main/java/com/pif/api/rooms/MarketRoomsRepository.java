@@ -64,6 +64,12 @@ public class MarketRoomsRepository {
         .optional();
   }
 
+  public List<RoomRow> activeRooms() {
+    return jdbc.sql("SELECT * FROM market_rooms WHERE status = 'ACTIVE' ORDER BY updated_at ASC LIMIT 40")
+        .query(this::roomMapper)
+        .list();
+  }
+
   public List<RoomRow> listVisible(UUID userId) {
     return jdbc.sql("""
         SELECT DISTINCT r.* FROM market_rooms r
@@ -104,6 +110,22 @@ public class MarketRoomsRepository {
   public void advanceClock(UUID roomId, LocalDate date, Instant now) {
     jdbc.sql("UPDATE market_rooms SET sim_clock_date = ?, updated_at = ? WHERE id = ?")
         .params(Date.valueOf(date), Timestamp.from(now), roomId).update();
+  }
+
+  public void updateRulesJson(UUID roomId, String rulesJson, Instant now) {
+    jdbc.sql("UPDATE market_rooms SET rules_json = ?::jsonb, updated_at = ? WHERE id = ?")
+        .params(rulesJson, Timestamp.from(now), roomId).update();
+  }
+
+  public void updateCrisisAndScope(UUID roomId, String marketScope, String crisisEpisodeId, LocalDate simClock,
+      String rulesJson, Instant now) {
+    jdbc.sql("""
+        UPDATE market_rooms SET market_scope = ?, crisis_episode_id = ?, sim_clock_date = ?,
+          rules_json = ?::jsonb, updated_at = ? WHERE id = ?
+        """)
+        .params(marketScope, crisisEpisodeId, simClock == null ? null : Date.valueOf(simClock), rulesJson,
+            Timestamp.from(now), roomId)
+        .update();
   }
 
   public long nextEventSeq(UUID roomId) {

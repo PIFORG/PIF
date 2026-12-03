@@ -39,7 +39,8 @@ public class DatabaseStartupChecks implements InitializingBean {
       "20261111090000_actuarial_scenarios",
       "20261112090000_actuarial_simulation_runs",
       "20261113090000_trading_event_sequence",
-      "20261114090000_actuarial_reserving_runs");
+      "20261114090000_actuarial_reserving_runs",
+      "20261122120000_story_social");
 
   static final Map<String, Set<String>> REQUIRED_COLUMNS = Map.of(
       "users", Set.of("id", "email", "first_name", "last_name", "password_hash", "role", "experience_level",

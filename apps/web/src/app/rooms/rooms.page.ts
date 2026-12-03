@@ -2,7 +2,13 @@ import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { describeApiError } from '../core/api/errors';
-import { RoomsApi, type RoomSummary } from '../core/api/rooms-api';
+import {
+  RoomsApi,
+  type CrisisEpisodeView,
+  type RoomDoor,
+  type RoomKind,
+  type RoomSummary,
+} from '../core/api/rooms-api';
 import { WORKSPACE_PRIMITIVES } from '../shared/workspace/workspace.components';
 
 @Component({
@@ -11,83 +17,7 @@ import { WORKSPACE_PRIMITIVES } from '../shared/workspace/workspace.components';
   imports: [...WORKSPACE_PRIMITIVES, FormsModule, RouterLink],
   host: { style: 'display: contents' },
   templateUrl: './rooms.page.html',
-  styles: [
-    `
-      .rm-grid {
-        display: grid;
-        gap: 1.25rem;
-        grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-      }
-      @media (max-width: 900px) {
-        .rm-grid {
-          grid-template-columns: 1fr;
-        }
-      }
-      .rm-list {
-        list-style: none;
-        margin: 0;
-        padding: 0;
-        display: grid;
-        gap: 0.5rem;
-      }
-      .rm-card {
-        display: flex;
-        justify-content: space-between;
-        gap: 1rem;
-        align-items: center;
-        padding: 0.85rem 1rem;
-        border: 1px solid color-mix(in srgb, var(--border, #1e3a5f) 55%, transparent);
-        border-radius: 12px;
-        background: color-mix(in srgb, var(--surface, #0b1c33) 88%, transparent);
-      }
-      .rm-meta {
-        opacity: 0.8;
-        font-size: 0.9rem;
-      }
-      .rm-balances {
-        display: grid;
-        gap: 0.65rem;
-      }
-      .rm-balance {
-        padding: 0.75rem 0.9rem;
-        border-radius: 12px;
-        border: 1px solid color-mix(in srgb, var(--border, #1e3a5f) 40%, transparent);
-      }
-      .rm-form {
-        display: grid;
-        gap: 0.75rem;
-      }
-      .rm-row {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.5rem;
-        align-items: end;
-      }
-      .rm-steps {
-        counter-reset: rm-step;
-        display: grid;
-        gap: 0.35rem;
-        margin: 0 0 1.1rem;
-        padding: 0 0 0.85rem;
-        border-bottom: 1px solid color-mix(in srgb, var(--mtr-border) 55%, transparent);
-      }
-      .rm-steps span {
-        display: block;
-        padding: 0;
-        border: 0;
-        border-radius: 0;
-        font-size: 0.8125rem;
-        line-height: 1.4;
-        color: var(--mtr-text-2);
-      }
-      .rm-steps span::before {
-        content: counter(rm-step) '. ';
-        counter-increment: rm-step;
-        color: var(--mtr-text-3);
-        font-variant-numeric: tabular-nums;
-      }
-    `,
-  ],
+  styleUrl: './rooms.page.css',
 })
 export class RoomsPage {
   private readonly api = inject(RoomsApi);
@@ -95,16 +25,18 @@ export class RoomsPage {
   private destroyed = false;
 
   protected readonly rooms = signal<RoomSummary[]>([]);
+  protected readonly doors = signal<RoomDoor[]>([]);
+  protected readonly crises = signal<CrisisEpisodeView[]>([]);
   protected readonly disclaimer = signal('');
   protected readonly steps = signal<string[]>([]);
   protected readonly error = signal<string | null>(null);
   protected readonly notice = signal<string | null>(null);
   protected readonly busy = signal(false);
+  protected readonly selectedKind = signal<RoomKind | null>(null);
 
-  protected title = 'Salle d’apprentissage';
-  protected mode: 'LEARNING' | 'COMPETITION' | 'CLASSROOM' | 'PRACTICE' = 'LEARNING';
-  protected visibility: 'PUBLIC' | 'PRIVATE' = 'PUBLIC';
   protected joinCode = '';
+  protected archiveMode: 'COVID' | 'RANDOM' = 'COVID';
+  protected visibility: 'PUBLIC' | 'PRIVATE' = 'PUBLIC';
 
   constructor() {
     inject(DestroyRef).onDestroy(() => (this.destroyed = true));
@@ -116,6 +48,37 @@ export class RoomsPage {
       const res = await this.api.list();
       if (this.destroyed) return;
       this.rooms.set(res.rooms);
+      this.doors.set(
+        res.doors?.length
+          ? res.doors
+          : [
+              {
+                id: 'ARCHIVE',
+                title: 'Archive',
+                subtitle: 'Time machine des krachs',
+                promise: 'Rejouez le COVID 2020 ou tirez une crise historique au hasard.',
+                durationHint: 'Session guidée · horloge jour par jour',
+                accent: 'archive',
+              },
+              {
+                id: 'ARENA',
+                title: 'Arena',
+                subtitle: 'Multijoueur sous perturbations',
+                promise: 'Affrontez d’autres joueurs pendant qu’un agent injecte fake news et chocs.',
+                durationHint: 'Compétition live · fiction pédagogique',
+                accent: 'arena',
+              },
+              {
+                id: 'FORECAST',
+                title: 'Forecast',
+                subtitle: 'Stratégies anti-adaptation',
+                promise: 'Un scénario généré depuis votre profil — différent à chaque run.',
+                durationHint: 'Entraînement solo · générateur procédural',
+                accent: 'forecast',
+              },
+            ],
+      );
+      this.crises.set(res.crises ?? []);
       this.disclaimer.set(res.disclaimer);
       const steps = (res.onboarding?.['steps'] as string[]) ?? [];
       this.steps.set(steps);
@@ -125,17 +88,33 @@ export class RoomsPage {
     }
   }
 
-  protected async create(): Promise<void> {
+  protected selectDoor(kind: RoomKind): void {
+    this.selectedKind.set(kind);
+    this.notice.set(null);
+    this.error.set(null);
+  }
+
+  protected clearDoor(): void {
+    this.selectedKind.set(null);
+  }
+
+  protected async enterSelected(): Promise<void> {
+    const kind = this.selectedKind();
+    if (!kind) return;
     this.busy.set(true);
     this.error.set(null);
     try {
-      const room = await this.api.create({
-        title: this.title.trim() || 'Salle de marché',
-        mode: this.mode,
+      const body: Record<string, unknown> = {
+        roomKind: kind,
         visibility: this.visibility,
-        rules: { marketScope: 'FICTIONAL', initialCapital: 100000 },
-      });
-      this.notice.set(`Salle créée. Code d’invitation : ${room.code}`);
+      };
+      if (kind === 'ARCHIVE') {
+        body['archiveMode'] = this.archiveMode;
+        body['title'] =
+          this.archiveMode === 'COVID' ? 'Archive — Krach COVID-19' : 'Archive — crise surprise';
+      }
+      const room = await this.api.create(body);
+      this.notice.set(`Salle ouverte. Code : ${room.code}`);
       await this.router.navigate(['/rooms', room.id]);
     } catch (err) {
       this.error.set(describeApiError(err, 'Création impossible.'));
@@ -152,7 +131,7 @@ export class RoomsPage {
       this.notice.set(`Vous avez rejoint « ${room.title} ».`);
       await this.router.navigate(['/rooms', room.id]);
     } catch (err) {
-      this.error.set(describeApiError(err, 'Impossible de rejoindre la salle.'));
+      this.error.set(describeApiError(err, 'Impossible de rejoindre la session.'));
     } finally {
       this.busy.set(false);
     }
@@ -170,6 +149,19 @@ export class RoomsPage {
         return 'Terminée';
       default:
         return status;
+    }
+  }
+
+  protected kindLabel(kind: string | null | undefined): string {
+    switch (kind) {
+      case 'ARCHIVE':
+        return 'Archive';
+      case 'ARENA':
+        return 'Arena';
+      case 'FORECAST':
+        return 'Forecast';
+      default:
+        return 'Session';
     }
   }
 }

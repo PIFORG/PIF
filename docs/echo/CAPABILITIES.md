@@ -26,7 +26,8 @@ Légende : ✅ livré et testé · ◐ livré, dépend de données absentes sur 
 | Journal | intention → décision → bilan intention/résultat | `echo_decisions` + `RiskStudio.snapshot` | ✅ consentement requis |
 | Alertes | concentration, plafond, VaR, liquidités, moins-values, intention vs exposition | règles chiffrées, déduplication | ✅ |
 | Voix | lecture des réponses, alertes parlées, push-to-talk | Web Speech API | ✅ opt-in, désactivée par défaut |
-| Conversation libre (LLM) | questions hors intentions | — | ✗ aucun modèle conversationnel installé |
+| Compréhension par LLM local | choix de l'intention sur paraphrases/fautes | Ollama (option, `ECHO_LLM_PROVIDER=ollama`) → même pipeline d'outils | ◐ enfichable, désactivé par défaut ; le LLM ne choisit que l'intention, jamais un chiffre ; repli déterministe |
+| Conversation libre (réponses rédigées par un LLM) | — | — | ✗ par conception : les réponses et tous les chiffres viennent des moteurs, jamais du modèle |
 
 ## Seuils (constantes documentées dans le code)
 

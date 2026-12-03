@@ -1,29 +1,47 @@
-<div class="page-shell">
-  <header class="tr-pageTop">
-    <div class="tr-pageTopText">
-      <p class="eyebrow"><a routerLink="/rooms" class="tr-inlineLink">Salles</a></p>
+<div class="page-shell page-shell--bleed tr-room rs-terminal" [attr.data-kind]="roomKind() || 'generic'">
+  <header class="rs-termHead">
+    <div class="rs-termTitle">
+      <p class="eyebrow"><a routerLink="/rooms" class="tr-inlineLink">Salles</a> · {{ kindLabel(roomKind()) }}</p>
       @if (room(); as r) {
         <h1 class="tr-pageTitle">{{ r.title }}</h1>
-        <p class="tr-pageLede">
-          Code {{ r.code }} · {{ r.status }} · {{ r.mode }} ·
-          {{ r.market?.['label'] || r.marketScope }}
+        <p class="rs-termMeta">
+          {{ r.code }} · {{ r.status }}
           @if (r.simClockDate) {
             · horloge {{ r.simClockDate }}
           }
+          · {{ r.market?.['label'] || r.marketScope }}
+          · flux {{ streamStatus() }}
         </p>
-      } @else {
-        <h1 class="tr-pageTitle">Salle</h1>
-        <p class="tr-pageLede">Chargement…</p>
       }
+    </div>
+    <div class="rs-termStrip" aria-label="Soldes">
+      <div>
+        <span>Valeur nette</span>
+        <strong>{{ formatMoney(num(portfolio()?.['netWorth'] ?? room()?.you?.['netWorth'] ?? 100000), 'TND') }}</strong>
+      </div>
+      <div>
+        <span>Points</span>
+        <strong>{{ num(room()?.you?.['learningPoints']) }}</strong>
+      </div>
+      <div>
+        <span>Dette</span>
+        <strong>{{ formatMoney(num(room()?.you?.['creditDebt']), 'TND') }}</strong>
+      </div>
     </div>
     <div class="rs-actions">
       @if (room()?.canModerate) {
         <button type="button" class="btn btn-primary btn-sm" [disabled]="busy()" (click)="start()">Démarrer</button>
-        <button type="button" class="btn btn-secondary btn-sm" [disabled]="busy()" (click)="pause()">Pause</button>
-        <button type="button" class="btn btn-ghost btn-sm" [disabled]="busy()" (click)="end()">Terminer</button>
+        <button type="button" class="btn btn-ghost btn-sm" [disabled]="busy()" (click)="pause()">Pause</button>
         @if (room()?.marketScope !== 'FICTIONAL') {
-          <button type="button" class="btn btn-ghost btn-sm" [disabled]="busy()" (click)="advance()">Avancer le jour</button>
+          <button type="button" class="btn btn-secondary btn-sm" [disabled]="busy()" (click)="nextShock()">Prochain choc</button>
+          <button type="button" class="btn btn-ghost btn-sm" [disabled]="busy()" (click)="advance()">+1 jour</button>
         }
+        @if (roomKind() === 'ARENA') {
+          <button type="button" class="btn btn-secondary btn-sm" [disabled]="busy() || room()?.status !== 'ACTIVE'" (click)="agentTick()">
+            Shock agent
+          </button>
+        }
+        <button type="button" class="btn btn-ghost btn-sm" [disabled]="busy()" (click)="end()">Fin</button>
       }
       <button type="button" class="btn btn-ghost btn-sm" [disabled]="busy()" (click)="leave()">Quitter</button>
     </div>
@@ -36,197 +54,323 @@
     <p class="field-hint" role="status">{{ notice() }}</p>
   }
 
-  @if (room(); as r) {
-    <div class="rs-kpis" aria-label="Vos soldes">
-      <div class="rs-kpi">
-        <span class="rm-meta">Valeur nette (mark-to-market)</span>
-        <strong>{{ formatMoney(num(portfolio()?.['netWorth'] ?? r.you?.['netWorth'] ?? portfolio()?.['equity'] ?? portfolio()?.['cash']), 'TND') }}</strong>
-      </div>
-      <div class="rs-kpi">
-        <span class="rm-meta">Points d’apprentissage</span>
-        <strong>{{ num(r.you?.['learningPoints']) }}</strong>
-      </div>
-      <div class="rs-kpi">
-        <span class="rm-meta">Dette de crédit virtuel</span>
-        <strong>{{ formatMoney(num(r.you?.['creditDebt']), 'TND') }}</strong>
-      </div>
-      <div class="rs-kpi">
-        <span class="rm-meta">Niveau</span>
-        <strong>{{ r.you?.['level'] || '—' }}</strong>
-      </div>
-    </div>
-    <p class="field-hint">
-      Trois soldes distincts : la valeur nette reflète trésorerie + positions au prix de l’horloge − dette ;
-      les points récompensent l’apprentissage ; le crédit est un emprunt fictif, jamais un gain.
-      @if (portfolio()?.['valuationWarning']) {
-        <span role="status"> {{ portfolio()?.['valuationWarning'] }}</span>
-      }
-    </p>
-
-    @if (r.you?.['tradingLocked']) {
-      <p class="form-error-banner" role="status">
-        {{ r.you?.['lockReason'] || 'Trading limité.' }}
-        Vous gardez l’accès aux formations, au chat, aux ventes et au remboursement.
-      </p>
-    }
-
-    <div class="rs-layout">
-      <div>
-        <section mtr-panel heading="Simulation" description="Ordres validés côté serveur — portefeuille isolé à cette salle.">
-          <form class="rm-form" (ngSubmit)="trade()">
-            <div class="rm-row">
-              <label class="field">
-                <span class="field-label">Symbole</span>
-                <input class="input" name="sym" [(ngModel)]="orderSymbol" [disabled]="busy()" />
-              </label>
-              <label class="field">
-                <span class="field-label">Quantité</span>
-                <input class="input" type="number" min="1" name="qty" [(ngModel)]="orderQty" [disabled]="busy()" />
-              </label>
-              <label class="field">
-                <span class="field-label">Sens</span>
-                <select class="select" name="side" [(ngModel)]="orderSide" [disabled]="busy()">
-                  <option value="BUY">Acheter</option>
-                  <option value="SELL">Vendre</option>
-                </select>
-              </label>
-              <button type="submit" class="btn btn-primary" [disabled]="busy() || r.status !== 'ACTIVE'">Exécuter (simulé)</button>
-            </div>
-          </form>
-          <p class="field-hint">Le trading individuel hors salle reste inchangé. Ici, chaque membre a son propre portefeuille de salle.</p>
-        </section>
-
-        <section mtr-panel heading="Progression & financement" description="Points ≠ capital ≠ crédit.">
-          <div class="rm-row">
-            <label class="field">
-              <span class="field-label">Convertir des points</span>
-              <input class="input" type="number" min="1" [(ngModel)]="convertPts" name="pts" [disabled]="busy()" />
-            </label>
-            <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="convert()">Convertir</button>
-          </div>
-          <p class="field-hint">
-            Taux affiché : {{ formatNumber(num(r.rules['pointsToCapitalRate']), 0) }} points = 1 unité de capital
-            (plafond {{ formatMoney(num(r.rules['maxConversionCapital']), 'TND') }}).
-          </p>
-          <div class="rm-row">
-            <label class="field">
-              <span class="field-label">Demander un crédit fictif</span>
-              <input class="input" type="number" min="1" [(ngModel)]="creditAmount" name="cr" [disabled]="busy()" />
-            </label>
-            <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="askCredit()">Demander</button>
-          </div>
-          @if (credit(); as c) {
-            <p class="field-hint">
-              Capacité {{ formatMoney(num(c['availableCredit']), 'TND') }} · plafond {{ formatMoney(num(c['ceiling']), 'TND') }} ·
-              {{ c['disclaimer'] }}
-            </p>
-          }
-          <div class="rm-row">
-            <label class="field">
-              <span class="field-label">Rembourser</span>
-              <input class="input" type="number" min="1" [(ngModel)]="repayAmount" name="rp" [disabled]="busy()" />
-            </label>
-            <button type="button" class="btn btn-ghost" [disabled]="busy()" (click)="repay()">Rembourser</button>
-          </div>
-          <div class="rm-row">
-            <label class="field">
-              <span class="field-label">Récompense tutoriel (une fois)</span>
-              <input class="input" [(ngModel)]="rewardRef" name="rw" [disabled]="busy()" />
-            </label>
-            <button type="button" class="btn btn-ghost" [disabled]="busy()" (click)="claimTutorial()">Réclamer points</button>
-          </div>
-          <p class="field-hint">Pour une mission MarketQuest : terminez-la puis réclamez avec source MISSION (API).</p>
-        </section>
-
-        <section mtr-panel heading="Classement pédagogique" description="Performance, risque et apprentissage — pas le gain brut seul.">
-          @if (r.scoreExplanation?.fr) {
-            <p class="field-hint">{{ r.scoreExplanation.fr }}</p>
-          }
-          <table class="rs-table">
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Participant</th>
-                <th>Score</th>
-                <th>Points</th>
-                <th>Rendement trading</th>
-                <th>Valeur nette</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (row of r.leaderboard; track $any(row)['displayName']) {
-                <tr>
-                  <td>{{ $any(row)['rank'] }}</td>
-                  <td>{{ $any(row)['displayName'] }}</td>
-                  <td>
-                    @if ($any(row)['score'] === null || $any(row)['score'] === undefined) {
-                      —
-                      <span class="rm-meta">provisoire</span>
-                    } @else {
-                      {{ $any(row)['score'] }}
-                    }
-                  </td>
-                  <td>{{ $any(row)['learningPoints'] }}</td>
-                  <td>{{ $any(row)['tradingReturnPct'] }} %</td>
-                  <td>{{ formatMoney(num($any(row)['netWorth'] ?? $any(row)['equity']), 'TND') }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-          @if (r.leaderboard.some((row) => !!row['scoreProvisional'])) {
-            <p class="field-hint" role="status">
-              Certains cours manquent à l’horloge de simulation — le classement n’est pas présenté comme exact.
-            </p>
-          }
-        </section>
-      </div>
-
-      <aside>
-        <section mtr-panel heading="Participants" description="Présence synchronisée.">
-          <ul class="rm-list">
-            @for (m of r.members; track m.displayName + m.joinedAt) {
-              <li class="rm-card">
-                <div>
-                  <strong>{{ m.displayName }}</strong>
-                  <div class="rm-meta">{{ m.role }} · {{ m.level }} · {{ m.learningPoints }} pts</div>
-                </div>
-                @if (m.tradingLocked) {
-                  <span class="badge">Limité</span>
-                }
-              </li>
-            }
-          </ul>
-        </section>
-
-        <section mtr-panel heading="Discussion" description="Chat texte réel. Voix de salle non déployée.">
-          <div class="rs-chat" aria-live="polite">
-            @for (msg of messages(); track msg.id) {
-              <div class="rs-msg">
-                <strong>{{ msg.senderName }}</strong>
-                <div>{{ msg.body }}</div>
-              </div>
-            } @empty {
-              <p class="rm-meta">Aucun message pour l’instant.</p>
-            }
-          </div>
-          <form class="rm-row" style="margin-top: 0.75rem" (ngSubmit)="sendChat()">
-            <input class="input" [(ngModel)]="chatBody" name="chat" placeholder="Écrire un message…" [disabled]="busy()" />
-            <button type="submit" class="btn btn-secondary btn-sm" [disabled]="busy()">Envoyer</button>
-          </form>
-          <p class="field-hint">{{ r.voice.reason }}</p>
-        </section>
-
-        <section mtr-panel heading="Événements" description="Flux salle : SSE authentifié (en-tête) + récupération polling.">
-          <p class="rm-meta">Flux : {{ streamStatus() }}</p>
-          <ul class="rs-feed">
-            @for (e of events(); track $any(e)['seq']) {
-              <li class="rm-meta">#{{ $any(e)['seq'] }} · {{ $any(e)['type'] }}</li>
-            } @empty {
-              <li class="rm-meta">En attente d’événements…</li>
-            }
-          </ul>
-        </section>
-      </aside>
+  @if (roomKind() === 'ARENA' && perturbations().length) {
+    <div class="rs-ticker" aria-live="polite">
+      <span class="rs-tickerLabel">Agent</span>
+      <span class="rs-tickerText">
+        {{ str(perturbations()[0]['headline']) }} — {{ verificationBadge(perturbations()[0]['verification']) }}
+      </span>
     </div>
   }
+
+  @if (roomKind() === 'ARCHIVE' && historicalBriefs().length) {
+    <div class="rs-ticker rs-ticker--archive" aria-live="polite">
+      <span class="rs-tickerLabel">Brief</span>
+      <span class="rs-tickerText">
+        {{ str(historicalBriefs()[historicalBriefs().length - 1]['date']) }} ·
+        {{ str(historicalBriefs()[historicalBriefs().length - 1]['title']) }}
+      </span>
+    </div>
+  }
+
+  <div class="rs-desk">
+    <aside class="rs-rail" aria-label="Instruments">
+      @if (marketError()) {
+        <p class="form-error-banner">{{ marketError() }}</p>
+      } @else {
+        <ul class="rs-symbols">
+          @for (i of tape(); track i.symbol) {
+            <li>
+              <button
+                type="button"
+                class="rs-symBtn"
+                [class.rs-symBtn--on]="i.symbol === symbol()"
+                (click)="selectSymbol(i.symbol)"
+              >
+                <strong>{{ i.symbol }}</strong>
+                <span class="num">{{ fmtPrice(shownMid(i.quote?.mid, i.symbol)) }}</span>
+                @if (i.changePct !== null) {
+                  <span mtr-signed-amount [value]="i.changePct / 100" kind="pct"></span>
+                }
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </aside>
+
+    <section class="rs-chartStage" aria-label="Graphique de marché">
+      @if (!roomKind()) {
+        <div class="rs-covidCta">
+          <div>
+            <strong>Les chocs COVID ne sont pas sur cette courbe.</strong>
+            <p>Cette salle montre le marché courant. Le krach de février–mars 2020 est dans l’Archive.</p>
+          </div>
+          <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="openCovid()">Ouvrir le krach COVID</button>
+        </div>
+      }
+
+      @if (replay(); as rp) {
+        <div class="rs-chartHead">
+          <div>
+            <h2>{{ str(rp['symbol']) }} <span class="rs-chartName">{{ str(rp['episodeTitle']) }}</span></h2>
+            <div class="rs-bigPrice">
+              {{ fmtPrice(replayLast()) }}
+              <small>clôture au {{ str(rp['to']) }}</small>
+              <strong class="rs-dd" [attr.data-down]="num(rp['drawdownFromPeakPct']) < 0">{{ num(rp['drawdownFromPeakPct']) }} %</strong>
+            </div>
+          </div>
+          @if (room()?.canModerate) {
+            <div class="rs-ranges">
+              <button type="button" [disabled]="busy()" (click)="nextShock()">Prochain choc</button>
+              <button type="button" [disabled]="busy()" (click)="showTrough()">Voir le creux</button>
+            </div>
+          }
+        </div>
+      } @else if (scripted(); as sc) {
+        <div class="rs-chartHead">
+          <div>
+            <h2>{{ sc.symbol }} <span class="rs-chartName">{{ sc.resolution }}</span></h2>
+            <div class="rs-bigPrice">
+              {{ fmtPrice(sc.points[sc.points.length - 1].mid) }}
+              <small>indice pédagogique 100</small>
+            </div>
+          </div>
+        </div>
+      } @else if (selected(); as inst) {
+        <div class="rs-chartHead">
+          <div>
+            <h2>{{ inst.symbol }} <span class="rs-chartName">{{ inst.name }}</span></h2>
+            <div class="rs-bigPrice">
+              {{ fmtPrice(shownMid(inst.quote?.mid, inst.symbol)) }}
+              <small>{{ roomKind() === 'ARENA' ? 'prix de la salle' : 'mid' }}</small>
+              @if (inst.changePct !== null) {
+                <span mtr-signed-amount [value]="inst.changePct / 100" kind="pct"></span>
+              }
+            </div>
+          </div>
+          <div class="rs-ranges" role="group" aria-label="Plage">
+            @for (r of ranges; track r) {
+              <button type="button" [attr.aria-pressed]="range() === r" (click)="range.set(r)">{{ rangeLabel[r] }}</button>
+            }
+          </div>
+        </div>
+      }
+
+      @if (historyError()) {
+        <div mtr-empty-state tone="error" heading="Courbe indisponible" [description]="historyError()"></div>
+      } @else if (chart(); as c) {
+        @if (c.enough) {
+          <mtr-pro-terminal-chart [symbol]="c.symbol" [points]="c.points" [height]="460" [shocks]="chartShocks()" />
+          @if (replay(); as rp) {
+            <div class="rs-shockBar">
+              <strong [attr.data-down]="num(rp['drawdownFromPeakPct']) < 0">
+                {{ num(rp['drawdownFromPeakPct']) }} % depuis le pic visible
+              </strong>
+              <span>max {{ num(rp['maxDrawdownPct']) }} %</span>
+              <span class="rs-shockSrc">{{ str(rp['source']) }} · jusqu’au {{ str(rp['to']) }}</span>
+            </div>
+            <ul class="rs-shockChips">
+              @for (s of $any(rp)['shocks'] ?? []; track str(s['date']) + str(s['title'])) {
+                <li [attr.data-sev]="str(s['severity'])">
+                  <time>{{ str(s['date']) }}</time>
+                  {{ str(s['title']) }}
+                </li>
+              }
+              @if (rp['nextShock']; as nxt) {
+                <li class="rs-shockNext">Prochain choc masqué : {{ str($any(nxt)['date']) }} — bouton « Prochain choc »</li>
+              }
+            </ul>
+            <p class="rs-chartMeta">{{ str(rp['disclaimer']) }}</p>
+          } @else {
+            <p class="rs-chartMeta">
+              {{ c.resolution }}
+              @if (c.rangeChange !== null) {
+                · <span mtr-signed-amount [value]="c.rangeChange" kind="pct"></span> sur la plage
+              }
+            </p>
+          }
+        } @else {
+          <div mtr-empty-state icon="clock" heading="Historique insuffisant" description="En Archive, démarrez puis « Prochain choc »."></div>
+        }
+      } @else {
+        <div mtr-panel-skeleton [rows]="5"></div>
+      }
+
+      @if (selected()?.quote; as q) {
+        <dl class="rs-quoteGrid">
+          <div><dt>Bid</dt><dd class="num">{{ fmtPrice(q.bid) }}</dd></div>
+          <div><dt>Ask</dt><dd class="num">{{ fmtPrice(q.ask) }}</dd></div>
+          <div><dt>Spread</dt><dd class="num">{{ formatNumber(num(q.spreadBps), 1) }} bps</dd></div>
+          <div><dt>As of</dt><dd>{{ q.asOf }}</dd></div>
+        </dl>
+      }
+    </section>
+
+    <aside class="rs-side" aria-label="Contrôles session">
+      <div class="rs-tabs" role="tablist">
+        <button type="button" role="tab" [attr.aria-selected]="sideTab() === 'ticket'" (click)="sideTab.set('ticket')">Ordre</button>
+        <button type="button" role="tab" [attr.aria-selected]="sideTab() === 'story'" (click)="sideTab.set('story')">
+          @if (roomKind() === 'ARCHIVE') {
+            Timeline
+          } @else if (roomKind() === 'ARENA') {
+            Agent
+          } @else if (roomKind() === 'FORECAST') {
+            Brief
+          } @else {
+            Récit
+          }
+        </button>
+        <button type="button" role="tab" [attr.aria-selected]="sideTab() === 'board'" (click)="sideTab.set('board')">Classement</button>
+        <button type="button" role="tab" [attr.aria-selected]="sideTab() === 'chat'" (click)="sideTab.set('chat')">Chat</button>
+      </div>
+
+      @if (sideTab() === 'ticket') {
+        <form class="rs-ticket" (ngSubmit)="trade()">
+          <p class="rs-ticketSym">{{ symbol() }}</p>
+          <label class="field">
+            <span class="field-label">Quantité</span>
+            <input class="input" type="number" min="1" name="qty" [(ngModel)]="orderQty" [disabled]="busy()" />
+          </label>
+          <div class="rs-sideToggle" role="group">
+            <button type="button" [attr.aria-pressed]="orderSide === 'BUY'" (click)="orderSide = 'BUY'">Acheter</button>
+            <button type="button" [attr.aria-pressed]="orderSide === 'SELL'" (click)="orderSide = 'SELL'">Vendre</button>
+          </div>
+          <button type="submit" class="btn btn-primary" [disabled]="busy() || room()?.status !== 'ACTIVE'">Exécuter (simulé)</button>
+          <p class="field-hint">Portefeuille isolé à cette salle. Capital fictif uniquement.</p>
+          <details class="rs-eco">
+            <summary>Points & crédit</summary>
+            <div class="rm-row">
+              <input class="input" type="number" min="1" [(ngModel)]="convertPts" name="pts" />
+              <button type="button" class="btn btn-ghost btn-sm" (click)="convert()">Convertir</button>
+            </div>
+            <div class="rm-row">
+              <input class="input" type="number" min="1" [(ngModel)]="creditAmount" name="cr" />
+              <button type="button" class="btn btn-ghost btn-sm" (click)="askCredit()">Crédit</button>
+            </div>
+          </details>
+        </form>
+      }
+
+      @if (sideTab() === 'story') {
+        @if (roomKind() === 'ARCHIVE') {
+          @if (archive(); as arch) {
+            <div class="rs-story">
+              @if (arch['currentPhase']; as phase) {
+                <div class="rs-phase">
+                  <strong>{{ str($any(phase)['title']) }}</strong>
+                  <p>{{ str($any(phase)['lesson']) }}</p>
+                </div>
+              }
+              <ol class="rs-timeline">
+                @for (p of $any(arch['episode'])?.['phases'] ?? []; track $any(p)['id']) {
+                  <li [class.rs-timeline--now]="$any(arch['currentPhase'])?.['id'] === $any(p)['id']">
+                    <strong>{{ $any(p)['title'] }}</strong>
+                    <span>{{ $any(p)['from'] }} → {{ $any(p)['to'] }}</span>
+                  </li>
+                }
+              </ol>
+              <ul class="rs-briefs">
+                @for (b of historicalBriefs(); track str(b['date']) + str(b['title'])) {
+                  <li>
+                    <time>{{ str(b['date']) }}</time>
+                    <strong>{{ str(b['title']) }}</strong>
+                    <p>{{ str(b['body']) }}</p>
+                  </li>
+                } @empty {
+                  <li class="rm-meta">La session avance d’un jour toutes les 20 secondes. Les briefs de crise apparaissent à leur date.</li>
+                }
+              </ul>
+            </div>
+          }
+        } @else if (roomKind() === 'ARENA') {
+          <ul class="rs-perturbs">
+            @for (p of perturbations(); track str(p['perturbationId'] ?? p['headline'])) {
+              <li>
+                <span class="rs-badge">{{ verificationBadge(p['verification']) }}</span>
+                <strong>{{ str(p['headline']) }}</strong>
+                <p>{{ str(p['body']) }}</p>
+              </li>
+            } @empty {
+              <li class="rm-meta">Démarrez la salle — l’agent injectera des perturbations fictionnelles.</li>
+            }
+          </ul>
+        } @else if (roomKind() === 'FORECAST') {
+          @if (forecast(); as fc) {
+            <div class="rs-story">
+              <p class="rs-forecastBrief">{{ str(fc['briefingFr']) }}</p>
+              <p class="rm-meta">
+                @if (fc['archetypeLabel']) {
+                  {{ str(fc['archetypeLabel']) }} · révélé
+                } @else {
+                  Jour {{ num(fc['revealedDay'] ?? 1) }} / {{ num(fc['horizonDays'] ?? 1) }} · le scénario n’est pas annoncé
+                }
+              </p>
+              <ul class="rs-briefs">
+                @for (e of $any(fc)['events'] ?? []; track str(e['day']) + str(e['title'])) {
+                  <li>
+                    <time>J{{ str(e['day']) }}</time>
+                    <strong>{{ str(e['title']) }}</strong>
+                    <p>{{ str(e['body']) }}</p>
+                  </li>
+                }
+              </ul>
+              <ul class="rs-obj">
+                @for (o of $any(fc)['objectives'] ?? []; track $any(o)['id']) {
+                  <li>{{ $any(o)['label'] }}</li>
+                }
+              </ul>
+              <form class="rs-debrief" (ngSubmit)="submitForecastDebrief()">
+                <label class="field"><input type="checkbox" name="chased" [(ngModel)]="debriefChased" /> Couru après la 1re news</label>
+                <label class="field"><input type="checkbox" name="sized" [(ngModel)]="debriefSized" /> Taille OK vs drawdown</label>
+                <button type="submit" class="btn btn-primary btn-sm" [disabled]="busy()">Debrief</button>
+              </form>
+              @if (forecastDebrief(); as db) {
+                <p class="rs-coach">{{ str(db['coachingFr']) }}</p>
+              }
+            </div>
+          }
+        } @else {
+          <p class="rm-meta">Choisissez Archive, Arena ou Forecast depuis le lobby.</p>
+        }
+      }
+
+      @if (sideTab() === 'board' && room(); as r) {
+        <table class="rs-table">
+          <thead>
+            <tr><th>#</th><th>Joueur</th><th>Score</th><th>P&amp;L</th></tr>
+          </thead>
+          <tbody>
+            @for (row of r.leaderboard; track $any(row)['displayName']) {
+              <tr>
+                <td>{{ $any(row)['rank'] }}</td>
+                <td>{{ $any(row)['displayName'] }}</td>
+                <td>{{ $any(row)['score'] ?? '—' }}</td>
+                <td>{{ $any(row)['tradingReturnPct'] }} %</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <ul class="rs-feed">
+          @for (e of events(); track $any(e)['seq']) {
+            <li>#{{ $any(e)['seq'] }} · {{ $any(e)['type'] }}</li>
+          }
+        </ul>
+      }
+
+      @if (sideTab() === 'chat') {
+        <div class="rs-chat" aria-live="polite">
+          @for (msg of messages(); track msg.id) {
+            <div class="rs-msg"><strong>{{ msg.senderName }}</strong> {{ msg.body }}</div>
+          } @empty {
+            <p class="rm-meta">Aucun message.</p>
+          }
+        </div>
+        <form class="rm-row" (ngSubmit)="sendChat()">
+          <input class="input" [(ngModel)]="chatBody" name="chat" placeholder="Message…" [disabled]="busy()" />
+          <button type="submit" class="btn btn-secondary btn-sm" [disabled]="busy()">OK</button>
+        </form>
+      }
+    </aside>
+  </div>
 </div>

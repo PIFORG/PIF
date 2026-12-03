@@ -46,7 +46,7 @@ const MODULE_LABELS: Record<string, string> = {
   STRESS: 'Stress bancaire',
   AI: 'IA',
   DASHBOARD: 'Tableau de bord',
-  ROOMS: 'Salles',
+  ROOMS: 'Sessions',
   WORKSPACE: 'Espace investisseur',
 };
 

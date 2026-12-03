@@ -1,11 +1,11 @@
 /*
  * Market Trading Room type system.
- * Poppins for UI/display; IBM Plex Mono for tabular financial figures.
+ * Instrument Serif for display titles; Sora for UI; IBM Plex Mono for figures.
  * Loaded from the Google Fonts stylesheet in index.html.
  * Tokens and components live in styles/globals.css.
  */
 :root {
-  --font-display: 'Poppins', 'Segoe UI', system-ui, sans-serif;
-  --font-sans: 'Poppins', 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Instrument Serif', 'Georgia', 'Times New Roman', serif;
+  --font-sans: 'Sora', 'Segoe UI', system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', 'Consolas', 'Segoe UI Mono', monospace;
 }

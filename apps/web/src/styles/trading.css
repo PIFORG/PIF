@@ -3,19 +3,19 @@
 .tr-pageTop {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-2);
   padding-bottom: var(--space-2);
   border-bottom: 1px solid color-mix(in srgb, var(--mtr-border) 55%, transparent);
 }
 
 .tr-pageEyebrow {
-  margin: 0 0 0.2rem;
-  font-size: 0.6875rem;
-  font-weight: 500;
-  letter-spacing: 0.03em;
+  margin: 0 0 0.1rem;
+  font-size: 0.625rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--mtr-text-3);
 }
@@ -23,36 +23,38 @@
 .tr-pageTitle {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.125rem;
-  font-weight: 600;
-  letter-spacing: -0.015em;
+  font-size: 1.25rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
 }
 
 .tr-pageLede {
-  margin: 0.15rem 0 0;
-  font-size: 0.75rem;
-  color: var(--mtr-text-3);
+  margin: 0.2rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--mtr-text-2);
   max-width: 42rem;
+  line-height: 1.4;
 }
 
 .tr-tapeStrip {
   display: flex;
   flex-wrap: wrap;
   margin-bottom: var(--space-3);
-  border: 1px solid color-mix(in srgb, var(--mtr-border) 70%, transparent);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--mtr-border);
+  border-radius: var(--radius-md);
   background: var(--mtr-surface);
+  box-shadow: var(--shadow-sm);
   overflow: hidden;
 }
 
 .tr-tapeCell {
-  flex: 1 1 8rem;
-  min-width: 7rem;
-  padding: 0.55rem 0.85rem;
+  flex: 1 1 7rem;
+  min-width: 6rem;
+  padding: 0.4rem 0.65rem;
   border-right: 1px solid color-mix(in srgb, var(--mtr-border) 60%, transparent);
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
+  gap: 0.1rem;
 }
 
 .tr-tapeCell:last-child {
@@ -148,11 +150,11 @@
   align-items: flex-start;
   gap: var(--space-2);
   margin-bottom: var(--space-3);
-  padding: var(--space-2) 0;
-  border-radius: 0;
-  border: 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--mtr-border) 55%, transparent);
-  background: transparent;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--mtr-border);
+  background: var(--mtr-surface);
+  box-shadow: var(--shadow-sm);
   color: var(--mtr-text-2);
   font-size: 0.75rem;
 }
@@ -204,7 +206,7 @@
   background: transparent;
   text-align: left;
   cursor: pointer;
-  transition: background-color var(--mtr-dur-hover) var(--mtr-ease-standard);
+  transition: var(--transition);
 }
 
 .tr-instrumentButton:focus-visible {
@@ -305,9 +307,9 @@
   gap: var(--space-2);
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 1.5rem;
+  font-size: 1.65rem;
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
 }
 
 .tr-bigPrice small {
@@ -336,10 +338,7 @@
   font-size: 0.6875rem;
   font-weight: 500;
   cursor: pointer;
-  transition:
-    background-color var(--mtr-dur-hover) var(--mtr-ease-standard),
-    color var(--mtr-dur-hover) var(--mtr-ease-standard),
-    box-shadow var(--mtr-dur-select) var(--mtr-ease-standard);
+  transition: none;
 }
 
 .tr-ranges button:focus-visible {
@@ -444,10 +443,7 @@
   font: inherit;
   font-weight: 600;
   cursor: pointer;
-  transition:
-    background-color var(--mtr-dur-hover) var(--mtr-ease-standard),
-    color var(--mtr-dur-hover) var(--mtr-ease-standard),
-    box-shadow var(--mtr-dur-select) var(--mtr-ease-standard);
+  transition: none;
 }
 
 .tr-segmented button:focus-visible {
@@ -487,7 +483,7 @@
   background: var(--mtr-sunken);
   border: 1px solid var(--mtr-border);
   font-size: 0.8125rem;
-  animation: tr-reveal var(--dur-base) var(--ease);
+  animation: none;
 }
 
 .tr-review[data-tone='neg'] {
@@ -552,7 +548,7 @@
   border: 1px solid var(--mtr-border);
   background: var(--mtr-elevated);
   font-size: 0.875rem;
-  animation: tr-reveal var(--dur-base) var(--ease);
+  animation: none;
 }
 
 .tr-toast[data-tone='pos'] {
@@ -630,13 +626,6 @@
   margin: var(--space-4) 0 0;
 }
 
-@keyframes tr-reveal {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-}
-
 /* ---------- Responsive ---------- */
 
 @media (max-width: 1280px) {
@@ -698,9 +687,27 @@
 }
 
 /* =============================================================================
-   Trading room — desk, markets blotter, portfolio story.
+   Trading desk — markets blotter, portfolio story.
    Scoped so risk and backtesting keep the shared tr- grids.
+   Carré strict: hairline blocks, no soft radius.
    ============================================================================= */
+
+.tr-terminal .ws-panel,
+.tr-deskPage .ws-panel,
+.tr-room .ws-panel,
+.tr-terminal .input,
+.tr-terminal .select,
+.tr-terminal .btn,
+.tr-deskPage .btn,
+.tr-deskPage .input,
+.tr-deskPage .select {
+  border-radius: 0;
+}
+
+.tr-terminal,
+.tr-deskPage {
+  gap: var(--space-2);
+}
 
 .tr-room .heading {
   margin-bottom: var(--space-3);
@@ -755,8 +762,9 @@
 
 .tr-deskPage .tr-areaMarket .ws-panel {
   background: var(--mtr-surface);
-  padding: var(--space-3);
-  border-color: color-mix(in srgb, var(--mtr-border) 70%, transparent);
+  padding: var(--space-3) var(--space-4);
+  border-color: var(--mtr-border);
+  box-shadow: var(--shadow-sm);
 }
 
 .tr-deskPage .tr-areaMarket .ws-panelHead {
@@ -786,7 +794,7 @@
 .tr-deskPage .tr-areaChart .ws-panel {
   border-color: var(--mtr-border);
   background: var(--mtr-surface);
-  box-shadow: none;
+  box-shadow: var(--shadow-sm);
 }
 
 .tr-deskPage .tr-bigPrice {
@@ -1474,7 +1482,7 @@
   display: block;
   width: 4.75rem;
   height: 3px;
-  border-radius: 99px;
+  border-radius: 0;
   background: var(--mtr-border-strong);
   overflow: hidden;
 }
@@ -1684,8 +1692,14 @@
 /* ---------- Terminal trading desk ---------- */
 
 .tr-terminal {
-  gap: 0.65rem;
-  padding-top: 0.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-height: calc(100vh - 7.5rem);
+  background:
+    var(--mtr-glow),
+    var(--mtr-canvas);
+  padding: 0;
 }
 
 .tr-termHead {
@@ -1693,37 +1707,43 @@
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 0.75rem 1.25rem;
-  padding-bottom: 0.55rem;
-  border-bottom: 1px solid var(--mtr-border);
-  margin-bottom: 0.35rem;
+  gap: 0.85rem 1.5rem;
+  padding: 0.85rem 1.15rem 0.75rem;
+  border-bottom: 1px solid var(--mtr-hairline);
+  background: color-mix(in srgb, var(--mtr-surface) 72%, transparent);
 }
 
-.tr-termTitle h1 {
+.tr-termTitle h1,
+.tr-terminal .tr-pageTitle {
   margin: 0;
-  font-size: 1.15rem;
-  font-weight: 700;
-  color: var(--mtr-brand-text);
-  letter-spacing: -0.02em;
+  font-family: var(--font-display);
+  font-size: clamp(1.45rem, 2vw, 1.85rem);
+  font-weight: 400;
+  color: var(--mtr-text);
+  letter-spacing: -0.025em;
 }
 
 .tr-termMeta {
-  margin: 0.15rem 0 0;
-  font-size: 0.75rem;
-  color: var(--mtr-text-2);
+  margin: 0.2rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--mtr-text-3);
 }
 
 .tr-termActions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.85rem;
 }
 
 .tr-termStrip {
   display: flex;
-  gap: 0.85rem;
+  gap: 1rem;
   margin: 0;
+  padding: 0.35rem 0.65rem;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--mtr-elevated) 65%, transparent);
+  border: 1px solid var(--mtr-hairline);
 }
 
 .tr-termStrip div {
@@ -1732,25 +1752,26 @@
 
 .tr-termStrip dt {
   margin: 0;
-  font-size: 0.625rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  text-transform: none;
   color: var(--mtr-text-3);
 }
 
 .tr-termStrip dd {
-  margin: 0.1rem 0 0;
+  margin: 0.15rem 0 0;
+  font-family: var(--font-mono);
   font-size: 0.875rem;
-  font-weight: 650;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .tr-termPanel {
-  border: 1px solid var(--mtr-border);
-  background: var(--mtr-surface);
-  padding: 0.65rem 0.7rem;
-  border-radius: var(--radius-md);
+  border: 0;
+  background: transparent;
+  padding: 0.75rem 0.85rem;
+  border-radius: 0;
   min-width: 0;
 }
 
@@ -1758,47 +1779,57 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 0.5rem;
-  margin-bottom: 0.5rem;
+  gap: 0.4rem;
+  margin-bottom: 0.55rem;
 }
 
 .tr-termPanelHead h2 {
   margin: 0;
+  font-family: var(--font-sans);
   font-size: 0.8125rem;
-  font-weight: 700;
-  color: var(--mtr-brand-text);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  color: var(--mtr-text-2);
 }
 
 .tr-termCount {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   color: var(--mtr-text-3);
   font-variant-numeric: tabular-nums;
 }
 
 .tr-termOnboard h2 {
   margin: 0 0 0.25rem;
-  font-size: 1rem;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 400;
 }
 
 .tr-termOnboard {
   display: grid;
   grid-template-columns: minmax(12rem, 18rem) minmax(0, 1fr);
-  gap: var(--space-4);
+  gap: var(--space-5);
   align-items: start;
-  margin-bottom: var(--space-3);
-  padding: var(--space-3) var(--space-4);
+  margin: 0.85rem 1.15rem;
+  padding: var(--space-5);
+  border: 1px solid var(--mtr-hairline);
+  border-radius: var(--radius-lg);
+  background: var(--mtr-surface);
 }
 
 .tr-termOnboardCopy h2 {
   margin: 0 0 0.35rem;
-  font-size: 1rem;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 400;
 }
 
 .tr-termOnboard p {
   margin: 0;
   color: var(--mtr-text-2);
-  font-size: 0.8125rem;
-  line-height: 1.45;
+  font-size: 0.875rem;
+  line-height: 1.5;
 }
 
 @media (max-width: 720px) {
@@ -1807,17 +1838,45 @@
   }
 }
 
-/* Terminal desk columns must respect the same breakpoints as .tr-deskPage .tr-desk.
-   An unconditional 3-col rule here outranked the responsive areas and pinned
-   chart/ticket/market into the first 270px track with an empty void on the right. */
 .tr-deskPage.tr-terminal .tr-desk {
-  gap: 0.55rem;
-  margin-bottom: 0.55rem;
+  gap: 0;
+  margin: 0;
+  flex: 1;
+  align-items: stretch;
+  background: var(--mtr-sunken);
+  border-bottom: 1px solid var(--mtr-hairline);
+}
+
+.tr-deskPage.tr-terminal .tr-areaMarket,
+.tr-deskPage.tr-terminal .tr-areaChart,
+.tr-deskPage.tr-terminal .tr-areaTicket {
+  min-height: 0;
+}
+
+.tr-deskPage.tr-terminal .tr-areaMarket {
+  border-right: 1px solid var(--mtr-hairline);
+  background: color-mix(in srgb, var(--mtr-surface) 88%, transparent);
+}
+
+.tr-deskPage.tr-terminal .tr-areaChart {
+  background: var(--mtr-canvas);
+}
+
+.tr-deskPage.tr-terminal .tr-areaTicket {
+  border-left: 1px solid var(--mtr-hairline);
+  background: color-mix(in srgb, var(--mtr-surface) 88%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.tr-deskPage.tr-terminal .tr-areaTicket > .tr-termPanel + .tr-termPanel {
+  border-top: 1px solid var(--mtr-hairline);
 }
 
 @media (min-width: 1281px) {
   .tr-deskPage.tr-terminal .tr-desk {
-    grid-template-columns: minmax(220px, 270px) minmax(0, 1fr) minmax(300px, 340px);
+    grid-template-columns: minmax(220px, 280px) minmax(0, 1fr) minmax(300px, 360px);
     grid-template-areas: 'market chart ticket';
   }
 }
@@ -1829,6 +1888,11 @@
       'chart ticket'
       'market ticket';
   }
+
+  .tr-deskPage.tr-terminal .tr-areaMarket {
+    border-right: 0;
+    border-top: 1px solid var(--mtr-hairline);
+  }
 }
 
 @media (max-width: 1024px) {
@@ -1838,6 +1902,13 @@
       'chart'
       'ticket'
       'market';
+  }
+
+  .tr-deskPage.tr-terminal .tr-areaMarket,
+  .tr-deskPage.tr-terminal .tr-areaTicket {
+    border-left: 0;
+    border-right: 0;
+    border-top: 1px solid var(--mtr-hairline);
   }
 }
 
@@ -1878,20 +1949,57 @@
   }
 }
 
-.tr-deskPage.tr-terminal .tr-areaChart .tr-termPanel {
-  border-left: 3px solid var(--mtr-brand-strong);
-}
-
 .tr-deskPage.tr-terminal .tr-areaChart .tr-termPanel,
 .tr-deskPage.tr-terminal .tr-areaTicket .tr-termPanel,
 .tr-deskPage.tr-terminal .tr-areaMarket .tr-termPanel {
-  background: var(--mtr-surface);
+  background: transparent;
   box-shadow: none;
+  height: 100%;
+}
+
+.tr-deskPage.tr-terminal .tr-chartHead {
+  align-items: flex-start;
+  margin-bottom: 0.75rem;
+}
+
+.tr-deskPage.tr-terminal .tr-chartHead h2 {
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  margin: 0 0 0.25rem;
+}
+
+.tr-deskPage.tr-terminal .tr-bigPrice {
+  font-size: clamp(1.75rem, 2.5vw, 2.35rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: var(--mtr-text);
+}
+
+.tr-deskPage.tr-terminal .tr-ranges {
+  border-radius: var(--radius-pill);
+  border-color: var(--mtr-hairline);
+  background: var(--mtr-elevated);
+  padding: 3px;
+}
+
+.tr-deskPage.tr-terminal .tr-ranges button {
+  border-radius: var(--radius-pill);
+  min-height: 1.85rem;
+}
+
+.tr-deskPage.tr-terminal .tr-quoteGrid {
+  margin-top: 0.85rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--mtr-hairline);
+  gap: 0.65rem 1rem;
 }
 
 .tr-chartName {
-  font-weight: 500;
-  color: var(--mtr-text-2);
+  font-weight: 400;
+  color: var(--mtr-text-3);
   font-size: 0.85em;
 }
 
@@ -1906,12 +2014,24 @@
 .tr-blotter {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.55rem;
+  gap: 0;
+  border-top: 1px solid var(--mtr-hairline);
+  background: var(--mtr-surface);
+}
+
+.tr-deskPage.tr-terminal .tr-blotter > .tr-termPanel:first-child {
+  border-right: 1px solid var(--mtr-hairline);
 }
 
 .tr-termSideBlock {
   max-height: 280px;
   overflow: auto;
+}
+
+.tr-terminal .form-error-banner,
+.tr-terminal .tr-toast {
+  margin: 0.75rem 1.15rem 0;
+  border-radius: var(--radius-md);
 }
 
 @media (max-width: 1100px) {
@@ -1927,6 +2047,61 @@
   }
 }
 
+/* ---------- Pro terminal chart (lightweight-charts) ---------- */
+
+.tr-proChartHost {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.tr-proChart {
+  margin: 0;
+  width: 100%;
+  min-height: 280px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(180deg, #0a1428 0%, #050a14 100%);
+  border: 1px solid var(--mtr-hairline);
+  box-shadow: none;
+  overflow: hidden;
+}
+
+.tr-proChartLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding: 0.45rem 0.55rem 0.25rem;
+}
+
+.tr-proChip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.45rem;
+  border-radius: 0;
+  font-size: 0.625rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #9aa8c7;
+  background: rgba(11, 23, 51, 0.85);
+  border: 1px solid rgba(91, 156, 255, 0.18);
+}
+
+.tr-proChipMa {
+  color: #cfe0ff;
+  border-color: rgba(91, 156, 255, 0.45);
+  box-shadow: none;
+}
+
+.tr-proChartCanvas {
+  width: 100%;
+  min-height: 240px;
+}
+
+.tr-proChartCanvas canvas {
+  display: block;
+}
+
 /* ÉCHO pre-trade entry point under the order ticket (never submits). */
 .tr-echoCheck {
   display: block;
@@ -1934,7 +2109,7 @@
   margin-top: 10px;
   padding: 8px 10px;
   border: 1px dashed var(--color-accent);
-  border-radius: var(--radius-md);
+  border-radius: 0;
   background: transparent;
   color: var(--color-accent);
   font: 500 12.5px/1.2 var(--font-sans);

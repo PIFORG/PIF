@@ -21,7 +21,7 @@
 .ac-labRule {
   border: 0;
   height: 1px;
-  margin: 0 0 var(--space-4);
+  margin: 0 0 var(--space-2);
   background: var(--color-surface);
 }
 
@@ -73,8 +73,8 @@
 .ac-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1);
-  margin: 0 0 var(--space-4);
+  gap: 0;
+  margin: 0 0 var(--space-3);
   padding: 0;
   list-style: none;
   border-bottom: 1px solid color-mix(in srgb, var(--mtr-border) 65%, transparent);
@@ -83,16 +83,16 @@
 .ac-tab {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 2.1rem;
-  padding: 0 var(--space-3);
+  gap: 5px;
+  min-height: 1.85rem;
+  padding: 0 0.65rem;
   border-radius: 0;
   border: 0;
   border-bottom: 2px solid transparent;
   background: transparent;
   color: var(--mtr-text-2);
-  font-size: 0.8125rem;
-  font-weight: 500;
+  font-size: 0.75rem;
+  font-weight: 550;
   text-decoration: none;
   margin-bottom: -1px;
 }

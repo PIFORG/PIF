@@ -1,14 +1,14 @@
-/* ---------- Heading ---------- */
+/* ---------- Heading — premium page chrome ---------- */
 
 .heading {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: var(--space-3);
-  margin-bottom: var(--space-3);
-  padding-bottom: var(--space-2);
-  border-bottom: 1px solid color-mix(in srgb, var(--mtr-border) 75%, transparent);
+  gap: var(--space-4) var(--space-5);
+  margin-bottom: var(--space-5);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--mtr-hairline);
 }
 
 .headingText {
@@ -20,33 +20,39 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2) var(--space-3);
-  margin-bottom: var(--space-1);
+  gap: 6px 10px;
+  margin-bottom: 6px;
 }
 
 .headingMeta .eyebrow {
   margin: 0;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--mtr-text-3);
 }
 
 .title {
   margin: 0;
-  font-size: 1.2rem;
-  line-height: 1.25;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-size: clamp(1.65rem, 2.2vw, 2.1rem);
+  line-height: 1.15;
+  font-weight: 400;
+  letter-spacing: -0.025em;
   font-family: var(--font-display);
 }
 
 .description {
-  margin: var(--space-1) 0 0;
+  margin: 8px 0 0;
   color: var(--mtr-text-2);
-  font-size: 0.8125rem;
-  line-height: 1.45;
-  max-width: 52ch;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  max-width: 48ch;
 }
 
 .headingActions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+  padding-bottom: 2px;
 }

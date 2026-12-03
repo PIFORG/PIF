@@ -58,7 +58,7 @@ describe('routes ported from the landing page, FinStories and the module preview
     status.set('unauthenticated');
     user.set(null);
     const root = await open('/');
-    expect(root.querySelector('#hero-title')?.textContent).toBe('Les marchés financiers, sans le risque du monde réel.');
+    expect(root.querySelector('#hero-title')?.textContent).toBe('Les marchés, sans le risque du réel.');
     expect(root.textContent).not.toContain('Not available yet');
   });
 
@@ -77,7 +77,7 @@ describe('routes ported from the landing page, FinStories and the module preview
       await harness.fixture.whenStable();
     }
     const root = harness.fixture.nativeElement as HTMLElement;
-    expect(root.querySelector('h1')?.textContent).toBe('Histoires financières');
+    expect(root.querySelector('h1')?.textContent).toBe('Reels');
     expect(root.querySelector('.ws-emptyTitle')?.textContent).toBe('Aucune histoire pour le moment');
     expect(root.querySelector('.inv-nav') || root.querySelector('nav[aria-label="Navigation principale"]')).toBeTruthy();
     expect(root.querySelector('aside.adm-side')).toBeFalsy();

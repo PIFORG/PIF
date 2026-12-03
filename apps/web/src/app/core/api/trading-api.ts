@@ -117,13 +117,54 @@ export interface CrisisEpisodesResponse {
   episodes: CrisisEpisode[];
 }
 
+export interface PriceHistoryPoint {
+  at: string;
+  mid: number;
+  open?: number;
+  high?: number;
+  low?: number;
+  close?: number;
+  volume?: number | null;
+}
+
 export interface PriceHistory {
   symbol: string;
   range: HistoryRange;
   resolution: string;
   currency: string;
   provenance: Provenance;
-  points: { at: string; mid: number }[];
+  points: PriceHistoryPoint[];
+}
+
+export type IndicatorKind = 'SMA' | 'EMA' | 'RSI' | 'MACD' | 'BB';
+
+export interface MacdIndicatorPoint {
+  macd: number | null;
+  signal: number | null;
+  histogram: number | null;
+}
+
+export interface BollingerIndicatorPoint {
+  mid: number | null;
+  upper: number | null;
+  lower: number | null;
+}
+
+export interface MarketIndicators {
+  symbol: string;
+  range: HistoryRange | string;
+  resolution: string;
+  currency: string;
+  provenance: Provenance;
+  points: PriceHistoryPoint[];
+  indicators: {
+    SMA?: (number | null)[];
+    EMA?: (number | null)[];
+    RSI?: (number | null)[];
+    MACD?: MacdIndicatorPoint[];
+    BB?: BollingerIndicatorPoint[];
+  };
+  defaults?: Record<string, string>;
 }
 
 export interface WatchlistResponse {
@@ -446,6 +487,14 @@ export class MarketApi {
     return this.api.request<PriceHistory>(`/market/instruments/${encodeURIComponent(symbol)}/history?range=${range}`, {
       method: 'GET',
     });
+  }
+
+  indicators(symbol: string, range: HistoryRange, kinds: IndicatorKind[]): Promise<MarketIndicators> {
+    const kindsParam = kinds.join(',');
+    return this.api.request<MarketIndicators>(
+      `/market/instruments/${encodeURIComponent(symbol)}/indicators?range=${range}&kinds=${encodeURIComponent(kindsParam)}`,
+      { method: 'GET' },
+    );
   }
 
   fundamentals(symbol: string): Promise<{

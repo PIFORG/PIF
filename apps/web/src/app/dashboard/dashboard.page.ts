@@ -49,7 +49,7 @@ export function greetingForHour(date = new Date()): string {
 
 const MODULE_ROUTES: Record<string, { href: string; icon: IconName; blurb: string; label: string }> = {
   portfolio: { href: '/portfolios', icon: 'portfolio', label: 'Portefeuille virtuel', blurb: 'Portefeuilles virtuels, positions et performance.' },
-  orders: { href: '/trading', icon: 'trading', label: 'Salle des ordres', blurb: 'Saisie d\'ordres simulés et historique d\'exécution.' },
+  orders: { href: '/trading', icon: 'trading', label: 'Desk', blurb: 'Ordres simulés et exécutions.' },
   learning: { href: '/learn', icon: 'academy', label: 'Parcours d\'apprentissage', blurb: 'Missions du parcours, profil de compétences et histoires financières.' },
   ai: { href: '/ai', icon: 'ai', label: 'Prévisions de marché', blurb: 'Prévisions synthétiques avec performances et limites affichées.' },
   stress: { href: '/stress-testing', icon: 'bank', label: 'Simuler une crise bancaire', blurb: 'Chocs macro sur un bilan bancaire type — capital et liquidité.' },

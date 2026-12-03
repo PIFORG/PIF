@@ -1,6 +1,29 @@
 import { Injectable, inject } from '@angular/core';
 import { ApiClient } from './api-client';
 
+export type RoomKind = 'ARCHIVE' | 'ARENA' | 'FORECAST';
+
+export interface RoomDoor {
+  id: RoomKind;
+  title: string;
+  subtitle: string;
+  promise: string;
+  durationHint: string;
+  accent: string;
+}
+
+export interface CrisisEpisodeView {
+  id: string;
+  title: string;
+  summary: string;
+  startDate: string;
+  endDate: string;
+  phases?: { id: string; title: string; from: string; to: string; lesson: string }[];
+  briefs?: { date: string; phaseId: string; title: string; body: string; lesson: string; severity: string }[];
+  references?: { label: string; url: string }[];
+  kind?: string;
+}
+
 export interface RoomSummary {
   id: string;
   code: string;
@@ -12,6 +35,9 @@ export interface RoomSummary {
   marketScope: string;
   crisisEpisodeId?: string | null;
   simClockDate?: string | null;
+  roomKind?: RoomKind | string | null;
+  archiveMode?: string | null;
+  agentEnabled?: boolean;
   participantCount: number;
   maxParticipants: number;
   eventSeq: number;
@@ -36,6 +62,8 @@ export interface RoomDetail extends RoomSummary {
   isHost: boolean;
   canModerate: boolean;
   market: Record<string, unknown>;
+  archive?: Record<string, unknown>;
+  forecast?: Record<string, unknown>;
   voice: { available: boolean; reason: string };
   recoveryHints: string[];
 }
@@ -44,8 +72,18 @@ export interface RoomDetail extends RoomSummary {
 export class RoomsApi {
   private readonly api = inject(ApiClient);
 
-  list(): Promise<{ rooms: RoomSummary[]; onboarding: Record<string, unknown>; disclaimer: string }> {
+  list(): Promise<{
+    rooms: RoomSummary[];
+    onboarding: Record<string, unknown>;
+    disclaimer: string;
+    doors?: RoomDoor[];
+    crises?: CrisisEpisodeView[];
+  }> {
     return this.api.request('/rooms', { method: 'GET' });
+  }
+
+  doors(): Promise<{ doors: RoomDoor[]; crises: CrisisEpisodeView[] }> {
+    return this.api.request('/rooms/doors', { method: 'GET' });
   }
 
   create(body: Record<string, unknown>): Promise<RoomDetail> {
@@ -58,6 +96,35 @@ export class RoomsApi {
 
   detail(id: string): Promise<RoomDetail> {
     return this.api.request(`/rooms/${encodeURIComponent(id)}`, { method: 'GET' });
+  }
+
+  archive(id: string): Promise<Record<string, unknown>> {
+    return this.api.request(`/rooms/${encodeURIComponent(id)}/archive`, { method: 'GET' });
+  }
+
+  archiveReplay(id: string, symbol?: string): Promise<Record<string, unknown>> {
+    const q = symbol ? `?symbol=${encodeURIComponent(symbol)}` : '';
+    return this.api.request(`/rooms/${encodeURIComponent(id)}/archive/replay${q}`, { method: 'GET' });
+  }
+
+  nextShock(id: string): Promise<RoomDetail> {
+    return this.api.request(`/rooms/${encodeURIComponent(id)}/clock/next-shock`, { method: 'POST', body: {} });
+  }
+
+  revealTrough(id: string): Promise<RoomDetail> {
+    return this.api.request(`/rooms/${encodeURIComponent(id)}/clock/trough`, { method: 'POST', body: {} });
+  }
+
+  forecast(id: string): Promise<Record<string, unknown>> {
+    return this.api.request(`/rooms/${encodeURIComponent(id)}/forecast`, { method: 'GET' });
+  }
+
+  forecastDebrief(id: string, body: Record<string, unknown>): Promise<RoomDetail & { debrief?: Record<string, unknown> }> {
+    return this.api.request(`/rooms/${encodeURIComponent(id)}/forecast/debrief`, { method: 'POST', body });
+  }
+
+  agentTick(id: string): Promise<{ ok: boolean; perturbation: Record<string, unknown>; agentTickIndex: number }> {
+    return this.api.request(`/rooms/${encodeURIComponent(id)}/agent/tick`, { method: 'POST', body: {} });
   }
 
   leave(id: string): Promise<{ ok: boolean }> {

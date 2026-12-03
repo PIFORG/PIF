@@ -47,6 +47,8 @@ public final class EchoAnswer {
   String dataAsOf;
   /** COMPLETE, PARTIAL (some data missing), NO_DATA, CLARIFICATION, REFUSED. */
   String status = "COMPLETE";
+  /** Audit trail of how the intent was obtained (deterministic vs Ollama, latency, validation, fallback). */
+  Map<String, Object> routing;
 
   EchoAnswer(String intent) {
     this.intent = intent;
@@ -158,6 +160,12 @@ public final class EchoAnswer {
     return this;
   }
 
+  /** Attaches the classifier audit trail (shown in the panel under "Voir la provenance"). */
+  EchoAnswer routing(Map<String, Object> r) {
+    this.routing = r;
+    return this;
+  }
+
   Map<String, Object> toJson() {
     Map<String, Object> m = new LinkedHashMap<>();
     m.put("intent", intent);
@@ -176,6 +184,7 @@ public final class EchoAnswer {
     m.put("sources", sources);
     m.put("toolsUsed", tools);
     m.put("engine", ENGINE);
+    m.put("routing", routing);
     return m;
   }
 }

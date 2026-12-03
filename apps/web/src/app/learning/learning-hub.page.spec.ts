@@ -44,14 +44,14 @@ const profile: LearningProfile = {
 };
 
 const story: StorySummary = {
-  slug: 'sarah-and-the-market-crash',
-  version: 2,
-  title: 'Sarah and the Market Crash',
-  character: 'SARAH',
-  summary: 'Sell or hold?',
-  competency: 'RISK_MANAGEMENT',
-  level: 'COMMANDER',
-  relatedMissionSlug: 'survive-the-market-crash',
+  slug: 'ines-premiere-semaine',
+  version: 1,
+  title: "Inès' First Week",
+  character: 'INES',
+  summary: 'Rumor, stop, leverage?',
+  competency: 'MARKET_UNDERSTANDING',
+  level: 'ROOKIE',
+  relatedMissionSlug: 'my-first-trade',
   durationMs: 59_000,
   media: { videoUrl: null, posterUrl: null, format: 'MOTION_GRAPHICS' },
   progress: { positionMs: 0, completed: false, reflection: null, updatedSinceLastWatch: false, watchedEarlierVersion: false },
@@ -133,10 +133,10 @@ describe('LearningHubPage', () => {
     const { root } = await render();
     expect(links(root).find((a) => a.textContent?.trim() === 'Reprendre')?.getAttribute('href')).toBe('/learn/sessions/s-1');
     expect(root.textContent).toContain('your weakest competency');
-    const storyLink = links(root).find((a) => a.textContent?.includes('Sarah and the Market Crash'));
-    expect(storyLink?.getAttribute('href')).toBe('/stories?story=sarah-and-the-market-crash');
+    const storyLink = links(root).find((a) => a.textContent?.includes("Inès' First Week"));
+    expect(storyLink?.getAttribute('href')).toBe('/stories?story=ines-premiere-semaine');
     expect(storyLink?.textContent).toContain('Compétence faible');
-    expect(storyLink?.textContent).toContain('59 s · Gestion du risque');
+    expect(storyLink?.textContent).toContain('59 s · Compréhension des marchés');
   });
 
   it('prioritises the active session in Continuer and shows compact progress', async () => {

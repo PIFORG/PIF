@@ -51,7 +51,7 @@ function briefing(overrides: Partial<MissionBriefing> = {}): MissionBriefing {
     failure: [{ kind: 'MAX_LOSS', limitPct: 15 }],
     scoring: { weights: { risk: 40, decision: 25, reasoning: 20, execution: 15 }, passThreshold: 60 },
     mentorMode: 'GUIDED',
-    relatedStorySlug: 'sarah-and-the-market-crash',
+    relatedStorySlug: 'ines-premiere-semaine',
     provenance: 'Fictional deterministic scenario.',
     ...overrides,
   };
@@ -397,7 +397,7 @@ describe('MissionBriefingPage', () => {
     expect(text(panel(root, 'scoring'))).toContain('Compétences : Gestion du risque, Exécution des ordres.');
     expect(root.querySelector<HTMLInputElement>('#mentor-mode-GUIDED')?.checked).toBe(true);
     expect(text(root.querySelector('label[for="mentor-mode-GUIDED"]'))).toContain('Guidé (par défaut pour cette mission)');
-    expect(link(root, "Ouvrir l'histoire")?.getAttribute('href')).toBe('/stories?story=sarah-and-the-market-crash');
+    expect(link(root, "Ouvrir l'histoire")?.getAttribute('href')).toBe('/stories?story=ines-premiere-semaine');
   });
 
   it('starts the mission with the chosen mentor style and opens the player', async () => {

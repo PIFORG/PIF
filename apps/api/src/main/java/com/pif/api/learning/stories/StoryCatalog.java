@@ -57,31 +57,69 @@ public final class StoryCatalog {
     return JsNumbers.toLocaleEnUs(v);
   }
 
-  private static final String ASK = "What would YOU do? A or B? Choose in your head.";
+  private static final String ASK = "What would YOU do? A or B? Comment A or B.";
 
-  private static final double SARAH_START = 10_000;
-  private static final double SARAH_DECISION = round(SARAH_START * 0.85);
-  private static final double SARAH_SOLD = round(SARAH_DECISION * (1 - 0.005));
-  private static final double SARAH_TROUGH = round(SARAH_DECISION * 0.88);
-  private static final double SARAH_RECOVERED = round(SARAH_TROUGH * 1.25);
-  private static final double SARAH_GAP_AT_TROUGH = round(SARAH_SOLD - SARAH_TROUGH);
-  private static final double SARAH_DRAWDOWN_PCT = JsSemantics.round((1 - SARAH_TROUGH / SARAH_START) * 1000) / 10;
+  /* --- Inès' First Week: mission 1 (rumor) --- */
+  private static final double INES_START = 10_000;
+  private static final double NOVATECH_OPEN = 48;
+  private static final double NOVATECH_RUMOR = 52;
+  private static final double RUMOR_FILL = 52.30;
+  private static final int RUMOR_SHARES = (int) Math.floor(INES_START / RUMOR_FILL);
+  private static final double RUMOR_COST = round(RUMOR_SHARES * RUMOR_FILL);
+  private static final double RUMOR_CASH_LEFT = round(INES_START - RUMOR_COST);
+  private static final double RUMOR_DENIAL_PRICE = 46;
+  private static final double RUMOR_AFTER = round(RUMOR_SHARES * RUMOR_DENIAL_PRICE + RUMOR_CASH_LEFT);
+  /** Brief shows −1203 (integer); exact mark-to-market is 1,203.30. */
+  private static final double RUMOR_LOSS = JsSemantics.round(INES_START - RUMOR_AFTER);
 
-  private static final double ADAM_MARKET = round(100 * 9.88 * 1.0025);
-  private static final double ADAM_LIMIT = round(100 * 9.85 * 1.0025);
+  /* --- mission 2 (stop) --- */
+  private static final int STOP_SHARES = 50;
+  private static final double STOP_ENTRY = 46;
+  private static final double STOP_COST = round(STOP_SHARES * STOP_ENTRY);
+  private static final double STOP_MAX_LOSS = 150;
+  private static final double STOP_LEVEL = 43;
+  private static final double STOP_FILL = 42.60;
+  private static final double STOP_LOSS_A = round((STOP_FILL - STOP_ENTRY) * STOP_SHARES);
+  private static final double STOP_HOLD_PRICE = 37;
+  private static final double STOP_LOSS_B = round((STOP_HOLD_PRICE - STOP_ENTRY) * STOP_SHARES);
 
-  /** Portfolio value after applying per-sleeve moves (value, move pairs). */
-  private static double after(double... sleeves) {
-    double sum = 0;
-    for (int i = 0; i < sleeves.length; i += 2) sum = sum + sleeves[i] * (1 + sleeves[i + 1]);
-    return round(sum);
-  }
+  /* --- mission 3 (leverage) --- */
+  private static final double AERIS_PRICE = 20;
+  private static final double LEVERAGE_RISK = 1_000;
+  private static final int LEVERAGE_SHARES_A = 250;
+  private static final int LEVERAGE_SHARES_B = 50;
+  private static final double LEVERAGE_MOVE = -0.10;
+  private static final double LEVERAGE_LOSS_A = round(LEVERAGE_SHARES_A * AERIS_PRICE * (-LEVERAGE_MOVE));
+  private static final double LEVERAGE_LOSS_B = round(LEVERAGE_SHARES_B * AERIS_PRICE * (-LEVERAGE_MOVE));
+  private static final double PHANTOM_RISKY = 7_847;
+  private static final double PHANTOM_PRUDENT = 9_730;
 
-  private static final double YOUSSEF_A = after(20_000, -0.07);
-  private static final double YOUSSEF_B = after(4_000, -0.07, 16_000, 0);
+  /* --- Harissa Challenge: mission 1 (PER/buzz) --- */
+  private static final double HARISSA_START = 10_000;
+  private static final double FELFLA_CLOSE = 8.000;
+  private static final double FELFLA_OPEN = 8.320;
+  private static final double FELFLA_BLOCKED = 8.480;
+  private static final int FELFLA_SHARES = 1_000;
+  private static final double FELFLA_FILL = 9.300;
+  private static final double FELFLA_CLOSE_DAY = 8.450;
+  private static final double INES_BUZZ_PNL = -1_028;
+  private static final double MALEK_BUZZ_PNL = 804;
 
-  private static final double GAP_STOP = round(500 * 24.9);
-  private static final double GAP_HOLD = round(500 * 23.5);
+  /* --- mission 2 (forced seller) --- */
+  private static final double LIMIT_A = 8.200;
+  private static final double LIMIT_B = 8.000;
+  private static final double RESUME_FILL = 8.150;
+  private static final double FORCE_SELL = 8.740;
+  private static final double FORCE_PNL_A = 421;
+
+  /* --- mission 3 (consensus) --- */
+  private static final double CONSENSUS_PRICE = 9.000;
+  private static final double RESULTS_OPEN = 8.640;
+  private static final double CONSENSUS_LOSS_A = -180;
+  private static final double WAIT_BUY = 8.600;
+  private static final double WAIT_SELL = 9.000;
+  private static final double CONSENSUS_PNL_B = 224;
+  private static final double MALEK_TOTAL = 624;
 
   private static Map<String, Object> visual(Object... keyValues) {
     Map<String, Object> out = new LinkedHashMap<>();
@@ -98,107 +136,150 @@ public final class StoryCatalog {
   }
 
   public static final List<StoryDefinition> STORIES = List.of(
-      new StoryDefinition("sarah-and-the-market-crash", 2, "Sarah and the Market Crash", "SARAH",
-          "Sarah invested 10,000 DT. The market drops 15 % in a week. Sell to stop the bleeding, or hold and wait?",
-          "RISK_MANAGEMENT", "COMMANDER", "survive-the-market-crash", List.of(
-              scene("s1", "SETUP", 6000, "Meet Sarah. She invested " + fmt(SARAH_START) + " dinars in a diversified "
-                  + "stock fund, saving for a flat she plans to buy in five years.",
-                  visual("type", "intro", "character", "SARAH", "amount", SARAH_START)),
-              scene("s2", "SETUP", 6000, "Then the market drops 15 % in a single week. Her " + fmt(SARAH_START)
-                  + " dinars are now worth " + fmt(SARAH_DECISION) + ".",
-                  visual("type", "chart", "series", List.of(10_000, 9_880, 9_610, 9_240, 8_870, SARAH_DECISION), "tone",
-                      "down", "label", "Value of her fund (DT)")),
-              scene("s3", "DECISION", 7000, "A: sell now and stop the bleeding. B: hold and wait for a recovery. " + ASK,
-                  visual("type", "headline", "text", "Markets slide for a fifth straight day", "sentiment", "NEGATIVE")),
-              scene("s4", "PATH_A", 7000, "If you chose A: Sarah sells. After 0.5 % in costs she keeps "
-                  + fmt(SARAH_SOLD) + " dinars in cash. The next month the fund falls another 12 %, and none of that "
-                  + "touches her.",
-                  visual("type", "outcome", "from", SARAH_DECISION, "to", SARAH_SOLD, "label", "Sold: cash after costs")),
-              scene("s5", "PATH_A", 7000, "But six months later the fund has rebounded to " + fmt(SARAH_RECOVERED)
-                  + " for the same investment, while her cash is still " + fmt(SARAH_SOLD) + ". She limited the damage "
-                  + "and missed the recovery.",
-                  visual("type", "chart", "series", List.of(SARAH_DECISION, 8_100, SARAH_TROUGH, 7_950, 8_700,
-                      SARAH_RECOVERED), "tone", "up", "label", "The fund she sold (DT)")),
-              scene("s6", "REWIND", 3000, "Let's rewind — back to the day of the decision.", visual("type", "rewind")),
-              scene("s7", "PATH_B", 7000, "If you chose B: Sarah holds. First the fund falls another 12 %: her savings "
-                  + "touch " + fmt(SARAH_TROUGH) + " dinars, " + JsNumbers.toJsString(SARAH_DRAWDOWN_PCT)
-                  + " % below where she started. Holding hurts.",
-                  visual("type", "chart", "series", List.of(SARAH_DECISION, 8_100, SARAH_TROUGH), "tone", "down",
-                      "label", "Value of her fund (DT)")),
-              scene("s8", "PATH_B", 8000, "Six months later it recovers to " + fmt(SARAH_RECOVERED) + ". Holding paid off "
-                  + "here — because she could wait. Had she needed the money at the bottom, selling would have left her "
-                  + fmt(SARAH_GAP_AT_TROUGH) + " dinars better off.",
-                  visual("type", "outcome", "from", SARAH_TROUGH, "to", SARAH_RECOVERED, "label",
-                      "Held through the trough")),
-              scene("s9", "LESSON", 8000, "A decision cannot be judged only by its profit. Risk tolerance, time horizon, "
-                  + "the information you had and your objective all matter.",
-                  visual("type", "lesson", "points", List.of("Selling capped the worst case; holding kept the recovery.",
-                      "Holding only works if you can afford the drawdown and the wait.",
-                      "Decide your plan before the crash, not during it."))))),
-      new StoryDefinition("adam-first-order", 2, "Adam's First Order", "ADAM",
-          "Adam wants 100 shares of Olivia Foods. Market order or limit order?", "TRADING_EXECUTION", "ROOKIE",
-          "my-first-trade", List.of(
-              scene("a1", "SETUP", 5000, "Adam opens his first account with 1,000 dinars. He wants 100 shares of Olivia "
-                  + "Foods.", visual("type", "intro", "character", "ADAM", "amount", 1_000)),
-              scene("a2", "DECISION", 6000, "The quote shows a bid of 9.820 and an ask of 9.880. A: buy now at the "
-                  + "market. B: set a limit at 9.850. " + ASK,
-                  visual("type", "chart", "series", List.of(9.79, 9.82, 9.8, 9.84, 9.86, 9.85), "tone", "flat", "label",
-                      "Olivia Foods price (DT)")),
-              scene("a3", "PATH_A", 6000, "If Adam sends a market order, he buys instantly at the ask. With a 0.25 % "
-                  + "commission he pays " + locale(ADAM_MARKET) + " dinars.",
-                  visual("type", "outcome", "from", 988, "to", ADAM_MARKET, "label",
-                      "Shares at the ask, then with commission")),
-              scene("a4", "REWIND", 3000, "Let's rewind.", visual("type", "rewind")),
-              scene("a5", "PATH_B", 7000, "If he sets a limit at 9.850, he waits. The price dips the next day and his "
-                  + "order fills: " + locale(ADAM_LIMIT) + " dinars. Cheaper — but on another day it might never have "
-                  + "filled.",
-                  visual("type", "outcome", "from", 985, "to", ADAM_LIMIT, "label",
-                      "Shares at the limit, then with commission")),
-              scene("a6", "LESSON", 6000, "A market order buys certainty of execution. A limit order buys certainty of "
-                  + "price. Know which one you need.",
-                  visual("type", "lesson", "points", List.of("Market buys pay the ask.", "Limits can miss the move.",
-                      "Always count the commission."))))),
-      new StoryDefinition("youssef-all-in", 2, "Youssef Goes All In", "YOUSSEF",
-          "A hot tip, 20,000 DT and one stock. What happens when a single company stumbles?", "DIVERSIFICATION",
-          "ROOKIE", "diversification-challenge", List.of(
-              scene("y1", "SETUP", 5000, "Youssef hears from a friend that TunisTech is about to take off. He has "
-                  + "20,000 dinars.", visual("type", "intro", "character", "YOUSSEF", "amount", 20_000)),
-              scene("y2", "DECISION", 5000, "A: put everything in TunisTech. B: spread it across five sectors. " + ASK,
-                  visual("type", "allocation", "slices", List.of(slice("TunisTech", 100)))),
-              scene("y3", "PATH_A", 7000, "If he goes all in: a data-centre outage hits TunisTech, which drops 7 % in a "
-                  + "day. His 20,000 dinars become " + locale(YOUSSEF_A) + ".",
-                  visual("type", "outcome", "from", 20_000, "to", YOUSSEF_A, "label", "All in one stock")),
-              scene("y4", "REWIND", 3000, "Let's rewind.", visual("type", "rewind")),
-              scene("y5", "PATH_B", 7000, "If he splits it 20 % per sector, the outage only touches one slice. Other "
-                  + "sectors don't move that day, and he ends with " + locale(YOUSSEF_B) + " dinars.",
-                  visual("type", "outcome", "from", 20_000, "to", YOUSSEF_B, "label", "Spread across five sectors")),
-              scene("y6", "LESSON", 6000, "Had the tip been right and TunisTech jumped 10 %, going all in would have "
-                  + "earned " + fmt(20_000 * 0.1) + " dinars instead of " + fmt(4_000 * 0.1) + ". Concentration "
-                  + "magnifies both outcomes; diversification trades some upside for resilience.",
-                  visual("type", "lesson", "points", List.of("Company-specific risk can be diversified away.",
-                      "Concentration magnifies gains and losses alike.", "A tip is not a plan."))))),
-      new StoryDefinition("youssef-and-the-gap", 2, "Youssef and the Gap", "YOUSSEF",
-          "Youssef holds 500 TunisTech shares before results day. Place a stop at 26 DT, or trust the stock?",
-          "RISK_MANAGEMENT", "ROOKIE", "protect-your-capital", List.of(
-              scene("g1", "SETUP", 5000, "Youssef owns 500 TunisTech shares at 27.40 — 13,700 dinars. The company "
-                  + "reports results tomorrow morning.", visual("type", "intro", "character", "YOUSSEF", "amount", 13_700)),
-              scene("g2", "DECISION", 7000, "A: no stop — he trusts the stock and can watch it closely. B: a protective "
-                  + "stop at 26.00. " + ASK,
-                  visual("type", "headline", "text", "TunisTech reports results tomorrow", "sentiment", "NEUTRAL")),
-              scene("g3", "PATH_A", 7000, "If you chose A: TunisTech issues a profit warning and opens at 24.90. "
-                  + "Youssef hopes for a rebound; instead it slides to 23.50 over three days. His position is worth "
-                  + locale(GAP_HOLD) + " dinars. Had the results been good, he would have kept every share.",
-                  visual("type", "outcome", "from", 13_700, "to", GAP_HOLD, "label", "No stop, waiting for a rebound")),
-              scene("g4", "REWIND", 3000, "Let's rewind.", visual("type", "rewind")),
-              scene("g5", "PATH_B", 7000, "If you chose B: the same warning hits. The stop sells at the open — at 24.90, "
-                  + "not 26.00, because the price gapped past his level. He keeps " + locale(GAP_STOP) + " dinars, but "
-                  + "if the stock had bounced back he would be out of it.",
-                  visual("type", "outcome", "from", 13_700, "to", GAP_STOP, "label",
-                      "Stop executed at the gapped price")),
-              scene("g6", "LESSON", 6000, "A stop limits how long you stay wrong, not the exact price you exit at. Gaps "
-                  + "happen — size positions for them.",
-                  visual("type", "lesson", "points", List.of("Stops trigger at the stop and fill at the next bid.",
-                      "Overnight gaps skip levels.", "Position size is your real protection."))))));
+      new StoryDefinition("ines-premiere-semaine", 1, "Inès' First Week", "INES",
+          "Inès opens a 10,000 DT training account. Three decisions — a rumor, a stop-loss, and leverage — shape her first week.",
+          "MARKET_UNDERSTANDING", "ROOKIE", "my-first-trade", List.of(
+              /* Mission 1 — rumor */
+              scene("i1", "SETUP", 6000, "Meet Inès. She has a " + fmt(INES_START) + " DT training account. Her mentor "
+                  + "Karim watches as NovaTech trades near " + fmt(NOVATECH_OPEN) + " DT.",
+                  visual("type", "intro", "character", "INES", "amount", INES_START)),
+              scene("i2", "SETUP", 6000, "A rumor hits the chat: NovaTech may win a big contract. The price climbs from "
+                  + fmt(NOVATECH_OPEN) + " to " + fmt(NOVATECH_RUMOR) + " DT — up about 8 %.",
+                  visual("type", "chart", "series", List.of(48, 48.5, 49.2, 50.1, 51.4, NOVATECH_RUMOR), "tone", "up",
+                      "label", "NovaTech price (DT)")),
+              scene("i3", "DECISION", 7000, "A: buy everything now at the market. B: wait for an official announcement. "
+                  + ASK,
+                  visual("type", "headline", "text", "Rumor: NovaTech contract about to land", "sentiment", "POSITIVE")),
+              scene("i4", "PATH_A", 7000, "If you chose A: her market buy fills at " + locale(RUMOR_FILL) + " DT. Later "
+                  + "the company denies the rumor. Her account is down about " + fmt(RUMOR_LOSS) + " DT.",
+                  visual("type", "outcome", "from", INES_START, "to", RUMOR_AFTER, "label", "After the denial")),
+              scene("i5", "REWIND", 3000, "Let's rewind — back to the rumor.", visual("type", "rewind")),
+              scene("i6", "PATH_B", 6000, "If you chose B: Inès waits. No trade. Her account stays at "
+                  + fmt(INES_START) + " DT.",
+                  visual("type", "outcome", "from", INES_START, "to", INES_START, "label", "No trade — cash intact")),
+              scene("i7", "LESSON", 7000, "A rumor is not information. And if the tip were true but still secret, acting "
+                  + "on it could be insider trading.",
+                  visual("type", "lesson", "points", List.of("Rumor ≠ information.",
+                      "Buying the buzz can fill at a worse price than the last print.",
+                      "True but secret tips can be illegal to trade on."))),
+              /* Mission 2 — stop */
+              scene("i8", "SETUP", 6000, "Karim resets the account to " + fmt(INES_START) + " DT. Inès buys "
+                  + STOP_SHARES + " NovaTech at " + fmt(STOP_ENTRY) + " DT (" + fmt(STOP_COST) + " DT). She wants to "
+                  + "risk at most " + fmt(STOP_MAX_LOSS) + " DT.",
+                  visual("type", "intro", "character", "INES", "amount", STOP_COST)),
+              scene("i9", "DECISION", 7000, "A: place a stop-loss at " + fmt(STOP_LEVEL) + " DT. B: hold with no stop. "
+                  + ASK,
+                  visual("type", "headline", "text", "Where do you exit before you enter?", "sentiment", "NEUTRAL")),
+              scene("i10", "PATH_A", 6000, "If you chose A: the stop triggers and fills at " + locale(STOP_FILL)
+                  + " DT — a loss of " + fmt(Math.abs(STOP_LOSS_A)) + " DT, a little past her plan.",
+                  visual("type", "outcome", "from", STOP_COST, "to", round(STOP_COST + STOP_LOSS_A), "label",
+                      "Stop filled at " + locale(STOP_FILL))),
+              scene("i11", "REWIND", 3000, "Let's rewind.", visual("type", "rewind")),
+              scene("i12", "PATH_B", 7000, "If you chose B: she holds while NovaTech slides to " + fmt(STOP_HOLD_PRICE)
+                  + " DT. The position is down " + fmt(Math.abs(STOP_LOSS_B)) + " DT.",
+                  visual("type", "chart", "series", List.of(46, 44.5, 42, 40, 38.5, STOP_HOLD_PRICE), "tone", "down",
+                      "label", "NovaTech without a stop (DT)")),
+              scene("i13", "LESSON", 6000, "Set your exit before you enter. A planned stop turns a surprise into a "
+                  + "known cost.",
+                  visual("type", "lesson", "points", List.of("Decide the maximum loss before the trade.",
+                      "Stops can slip past the trigger price.", "No stop means the market picks your exit."))),
+              /* Mission 3 — leverage */
+              scene("i14", "SETUP", 6000, "Next ticker: Aeris at " + fmt(AERIS_PRICE) + " DT. Inès wants to risk "
+                  + fmt(LEVERAGE_RISK) + " DT on the idea.",
+                  visual("type", "intro", "character", "INES", "amount", LEVERAGE_RISK)),
+              scene("i15", "DECISION", 7000, "A: use 5× leverage (" + LEVERAGE_SHARES_A + " shares). B: no leverage ("
+                  + LEVERAGE_SHARES_B + " shares). " + ASK,
+                  visual("type", "allocation", "slices",
+                      List.of(slice("Cash", 50), slice("Aeris x5", 50)))),
+              scene("i16", "PATH_A", 7000, "If you chose A: Aeris drops 10 %. The leveraged book loses "
+                  + fmt(LEVERAGE_LOSS_A) + " DT and the broker closes the margin.",
+                  visual("type", "outcome", "from", LEVERAGE_RISK, "to",
+                      round(LEVERAGE_RISK - LEVERAGE_LOSS_A), "label", "5× leverage after −10 %")),
+              scene("i17", "REWIND", 3000, "Let's rewind.", visual("type", "rewind")),
+              scene("i18", "PATH_B", 6000, "If you chose B: the same −10 % costs only " + fmt(LEVERAGE_LOSS_B)
+                  + " DT — painful, but survivable.",
+                  visual("type", "outcome", "from", LEVERAGE_RISK, "to",
+                      round(LEVERAGE_RISK - LEVERAGE_LOSS_B), "label", "No leverage after −10 %")),
+              scene("i19", "LESSON", 8000, "Three rules for week one: verify before you buy, plan the exit, and size "
+                  + "without borrowed firepower. A phantom scorecard of the risky path lands near "
+                  + fmt(PHANTOM_RISKY) + " DT; the prudent path near " + fmt(PHANTOM_PRUDENT) + " DT.",
+                  visual("type", "lesson", "points", List.of("Verify before you buy.",
+                      "Plan the exit before the entry.",
+                      "Leverage turns a small move into a large loss."))))),
+      new StoryDefinition("ines-harissa-challenge", 1, "Harissa Challenge", "INES",
+          "Inès duels Malek in the FELFLA challenge. Buzz, a forced seller, and results day — who really wins?",
+          "TRADING_EXECUTION", "STRATEGIST", "diversification-challenge", List.of(
+              /* Mission 1 — PER/buzz */
+              scene("h1", "SETUP", 6000, "Welcome to the FELFLA challenge. Inès vs Malek, each with "
+                  + fmt(HARISSA_START) + " DT. FELFLA closed at " + locale(FELFLA_CLOSE) + ", opens at "
+                  + locale(FELFLA_OPEN) + ", then hits the " + locale(FELFLA_BLOCKED) + " block (+6 %).",
+                  visual("type", "intro", "character", "INES", "amount", HARISSA_START)),
+              scene("h2", "SETUP", 6000, "Views explode. Capacity looks full. The PER keeps climbing with the buzz.",
+                  visual("type", "chart", "series",
+                      List.of(FELFLA_CLOSE, 8.1, FELFLA_OPEN, 8.4, FELFLA_BLOCKED, 8.5), "tone", "up",
+                      "label", "FELFLA price (DT)")),
+              scene("h3", "DECISION", 7000, "A: buy " + FELFLA_SHARES + " at market (GTC). B: wait — capacity is full "
+                  + "and the PER is rising. " + ASK,
+                  visual("type", "headline", "text", "FELFLA blocked at +6 % — chase or wait?",
+                      "sentiment", "POSITIVE")),
+              scene("h4", "PATH_A", 8000, "If you chose A: filled Wednesday at " + locale(FELFLA_FILL)
+                  + ". Malek was the seller. The close is " + locale(FELFLA_CLOSE_DAY) + ". Inès: "
+                  + fmt(INES_BUZZ_PNL) + " DT. Malek: +" + fmt(MALEK_BUZZ_PNL) + " DT.",
+                  visual("type", "outcome", "from", round(FELFLA_SHARES * FELFLA_FILL),
+                      "to", round(FELFLA_SHARES * FELFLA_CLOSE_DAY), "label", "Inès long vs Malek the seller")),
+              scene("h5", "REWIND", 3000, "Let's rewind.", visual("type", "rewind")),
+              scene("h6", "PATH_B", 6000, "If you chose B: Inès stays flat (0). Malek still books +"
+                  + fmt(MALEK_BUZZ_PNL) + " DT selling into the chase.",
+                  visual("type", "outcome", "from", 0, "to", 0, "label", "Inès waits — no fill")),
+              scene("h7", "LESSON", 7000, "Views are not sales. Always ask: who sold to you — and why?",
+                  visual("type", "lesson", "points", List.of("Buzz can fill you at the top.",
+                      "Someone is on the other side of every trade.",
+                      "A rising PER is not a reason by itself."))),
+              /* Mission 2 — forced seller / pause */
+              scene("h8", "SETUP", 7000, "A fund dumps 10,000 shares. Trading pauses for 10 minutes. The book shows "
+                  + "thin depth under the last print.",
+                  visual("type", "headline", "text", "Trading pause — forced seller on the book",
+                      "sentiment", "NEGATIVE")),
+              scene("h9", "DECISION", 7000, "A: leave a limit at " + locale(LIMIT_A) + ". B: join Malek with a limit at "
+                  + locale(LIMIT_B) + ". " + ASK,
+                  visual("type", "chart", "series", List.of(8.48, 8.3, 8.2, 8.15, 8.05, 8.0), "tone", "down",
+                      "label", "FELFLA into the pause (DT)")),
+              scene("h10", "PATH_A", 7000, "If you chose A: resume prints near " + locale(RESUME_FILL)
+                  + ". Later she sells at " + locale(FORCE_SELL) + " — about +" + fmt(FORCE_PNL_A) + " DT.",
+                  visual("type", "outcome", "from", RESUME_FILL, "to", FORCE_SELL, "label",
+                      "Limit filled, then sold higher")),
+              scene("h11", "REWIND", 3000, "Let's rewind.", visual("type", "rewind")),
+              scene("h12", "PATH_B", 6000, "If you chose B: the " + locale(LIMIT_B) + " limit never fills. Score: 0 / 0.",
+                  visual("type", "outcome", "from", 0, "to", 0, "label", "Limit too low — never filled")),
+              scene("h13", "LESSON", 6000, "Place a limit where you actually accept a fill — not where you wish the "
+                  + "market would go.",
+                  visual("type", "lesson", "points", List.of("A pause hides real supply.",
+                      "Limits only work if they can trade.",
+                      "Accept the fill price before you send the order."))),
+              /* Mission 3 — consensus */
+              scene("h14", "SETUP", 7000, "Eve of results. FELFLA already trades at " + locale(CONSENSUS_PRICE)
+                  + " — pricing roughly +50 % consensus growth.",
+                  visual("type", "intro", "character", "INES", "amount", CONSENSUS_PRICE)),
+              scene("h15", "DECISION", 7000, "A: buy now at " + locale(CONSENSUS_PRICE) + ". B: wait for the numbers. "
+                  + ASK,
+                  visual("type", "headline", "text", "Results tomorrow — already in the price?",
+                      "sentiment", "NEUTRAL")),
+              scene("h16", "PATH_A", 7000, "If you chose A: they publish +35 %, not +50 %. The stock opens at "
+                  + locale(RESULTS_OPEN) + ", then recovers to " + locale(CONSENSUS_PRICE) + ". With fees Inès is "
+                  + "about " + fmt(Math.abs(CONSENSUS_LOSS_A)) + " DT down.",
+                  visual("type", "outcome", "from", CONSENSUS_PRICE, "to", RESULTS_OPEN, "label",
+                      "Buy the rumor — sell the news")),
+              scene("h17", "REWIND", 3000, "Let's rewind.", visual("type", "rewind")),
+              scene("h18", "PATH_B", 8000, "If you chose B: she buys the dip at " + locale(WAIT_BUY) + " and sells at "
+                  + locale(WAIT_SELL) + " — about +" + fmt(CONSENSUS_PNL_B) + " DT. Malek, who bought early, is "
+                  + fmt(CONSENSUS_LOSS_A) + " DT.",
+                  visual("type", "outcome", "from", WAIT_BUY, "to", WAIT_SELL, "label", "Wait, then buy the dip")),
+              scene("h19", "LESSON", 8000, "Buy the rumor, sell the news — when the good news is already priced. Three "
+                  + "rules: don't chase blocked prints, place limits you accept, wait when consensus is in the price. "
+                  + "Malek totals +" + fmt(MALEK_TOTAL) + " DT; only the B–A–B path beats him.",
+                  visual("type", "lesson", "points", List.of("Don't chase a blocked print.",
+                      "Place limits where a fill is acceptable.",
+                      "When consensus is priced in, waiting can win."))))));
 
   /**
    * The computed amounts each caption quotes, in the order of its {@code {n}} placeholders in the French overlay
@@ -206,19 +287,31 @@ public final class StoryCatalog {
    * the same arithmetic. Scenes without a computed amount have no entry.
    */
   private static final Map<String, List<Double>> CAPTION_VALUES = Map.ofEntries(
-      Map.entry("sarah-and-the-market-crash.s1", List.of(SARAH_START)),
-      Map.entry("sarah-and-the-market-crash.s2", List.of(SARAH_START, SARAH_DECISION)),
-      Map.entry("sarah-and-the-market-crash.s4", List.of(SARAH_SOLD)),
-      Map.entry("sarah-and-the-market-crash.s5", List.of(SARAH_RECOVERED, SARAH_SOLD)),
-      Map.entry("sarah-and-the-market-crash.s7", List.of(SARAH_TROUGH, SARAH_DRAWDOWN_PCT)),
-      Map.entry("sarah-and-the-market-crash.s8", List.of(SARAH_RECOVERED, SARAH_GAP_AT_TROUGH)),
-      Map.entry("adam-first-order.a3", List.of(ADAM_MARKET)),
-      Map.entry("adam-first-order.a5", List.of(ADAM_LIMIT)),
-      Map.entry("youssef-all-in.y3", List.of(YOUSSEF_A)),
-      Map.entry("youssef-all-in.y5", List.of(YOUSSEF_B)),
-      Map.entry("youssef-all-in.y6", List.of(20_000 * 0.1, 4_000 * 0.1)),
-      Map.entry("youssef-and-the-gap.g3", List.of(GAP_HOLD)),
-      Map.entry("youssef-and-the-gap.g5", List.of(GAP_STOP)));
+      Map.entry("ines-premiere-semaine.i1", List.of(INES_START, NOVATECH_OPEN)),
+      Map.entry("ines-premiere-semaine.i2", List.of(NOVATECH_OPEN, NOVATECH_RUMOR)),
+      Map.entry("ines-premiere-semaine.i4", List.of(RUMOR_FILL, RUMOR_LOSS)),
+      Map.entry("ines-premiere-semaine.i6", List.of(INES_START)),
+      Map.entry("ines-premiere-semaine.i8", List.of(INES_START, (double) STOP_SHARES, STOP_ENTRY, STOP_COST, STOP_MAX_LOSS)),
+      Map.entry("ines-premiere-semaine.i9", List.of(STOP_LEVEL)),
+      Map.entry("ines-premiere-semaine.i10", List.of(STOP_FILL, Math.abs(STOP_LOSS_A))),
+      Map.entry("ines-premiere-semaine.i12", List.of(STOP_HOLD_PRICE, Math.abs(STOP_LOSS_B))),
+      Map.entry("ines-premiere-semaine.i14", List.of(AERIS_PRICE, LEVERAGE_RISK)),
+      Map.entry("ines-premiere-semaine.i15", List.of((double) LEVERAGE_SHARES_A, (double) LEVERAGE_SHARES_B)),
+      Map.entry("ines-premiere-semaine.i16", List.of(LEVERAGE_LOSS_A)),
+      Map.entry("ines-premiere-semaine.i18", List.of(LEVERAGE_LOSS_B)),
+      Map.entry("ines-premiere-semaine.i19", List.of(PHANTOM_RISKY, PHANTOM_PRUDENT)),
+      Map.entry("ines-harissa-challenge.h1", List.of(HARISSA_START, FELFLA_CLOSE, FELFLA_OPEN, FELFLA_BLOCKED)),
+      Map.entry("ines-harissa-challenge.h3", List.of((double) FELFLA_SHARES)),
+      Map.entry("ines-harissa-challenge.h4", List.of(FELFLA_FILL, FELFLA_CLOSE_DAY, INES_BUZZ_PNL, MALEK_BUZZ_PNL)),
+      Map.entry("ines-harissa-challenge.h6", List.of(MALEK_BUZZ_PNL)),
+      Map.entry("ines-harissa-challenge.h9", List.of(LIMIT_A, LIMIT_B)),
+      Map.entry("ines-harissa-challenge.h10", List.of(RESUME_FILL, FORCE_SELL, FORCE_PNL_A)),
+      Map.entry("ines-harissa-challenge.h12", List.of(LIMIT_B)),
+      Map.entry("ines-harissa-challenge.h14", List.of(CONSENSUS_PRICE)),
+      Map.entry("ines-harissa-challenge.h15", List.of(CONSENSUS_PRICE)),
+      Map.entry("ines-harissa-challenge.h16", List.of(RESULTS_OPEN, CONSENSUS_PRICE, Math.abs(CONSENSUS_LOSS_A))),
+      Map.entry("ines-harissa-challenge.h18", List.of(WAIT_BUY, WAIT_SELL, CONSENSUS_PNL_B, CONSENSUS_LOSS_A)),
+      Map.entry("ines-harissa-challenge.h19", List.of(MALEK_TOTAL)));
 
   /** Computed amounts quoted by a scene's caption, in placeholder order; empty when the caption quotes none. */
   public static List<Double> captionValues(String storySlug, String sceneId) {

@@ -54,4 +54,16 @@ class RoomEconomyTest {
     assertThat(RoomEconomy.levelFromPoints(400)).isEqualTo("ADVANCED");
     assertThat(RoomEconomy.levelFromPoints(800)).isEqualTo("EXPERT");
   }
+
+  @Test
+  void rulesRoundTripRoomKindFields() {
+    Rules rules = Rules.defaults().withOverrides(
+        "HISTORICAL", "COVID_2020", "2020-02-19", "2020-04-30",
+        "ARCHIVE", "COVID", false, "salt1", null);
+    Rules parsed = Rules.fromJson(rules.toJson());
+    assertThat(parsed.roomKind()).isEqualTo("ARCHIVE");
+    assertThat(parsed.crisisEpisodeId()).isEqualTo("COVID_2020");
+    assertThat(parsed.archiveMode()).isEqualTo("COVID");
+    assertThat(parsed.sessionSalt()).isEqualTo("salt1");
+  }
 }

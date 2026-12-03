@@ -232,7 +232,7 @@ describe('RiskAnalyticsPage', () => {
     expect(root.textContent).toContain('Equity crash');
     expect(root.textContent).toContain('Historical VaR is not a guarantee of maximum possible loss.');
     expect(root.textContent).toContain('Contributions indisponibles');
-    expect(root.querySelector('a.btn[href="/trading"]')?.textContent?.trim()).toMatch(/salle de trading|Ouvrir la salle de trading/i);
+    expect(root.querySelector('a.btn[href="/trading"]')?.textContent?.trim()).toMatch(/desk|Ouvrir le desk/i);
     expect(portfolioApi['analytics']).toHaveBeenCalledWith('p1');
     expect(portfolioApi['history']).toHaveBeenCalledWith('p1');
   });
