@@ -62,6 +62,26 @@ public class MarketController {
     return market.history(symbol, TradingDtos.history(AdminDtos.query(req.getParameterMap())));
   }
 
+  @GetMapping("/instruments/{symbol}/replay")
+  @Operation(summary = "Historical replay", description = "Every recorded daily bar (OHLC) of a real instrument, "
+      + "oldest first, for an accelerated replay. dataKind is HISTORICAL_REPLAY: real sessions only, nothing "
+      + "simulated. Fictional instruments return 422 REPLAY_UNAVAILABLE. Optional from/to (YYYY-MM-DD).")
+  public Map<String, Object> replay(@PathVariable("symbol") String symbol,
+      @RequestParam(name = "from", required = false) String from,
+      @RequestParam(name = "to", required = false) String to) {
+    return market.replay(symbol, isoDate("from", from), isoDate("to", to));
+  }
+
+  private static java.time.LocalDate isoDate(String field, String raw) {
+    if (raw == null || raw.isBlank()) return null;
+    try {
+      return java.time.LocalDate.parse(raw.strip());
+    } catch (java.time.format.DateTimeParseException e) {
+      throw new com.pif.api.web.ApiException(org.springframework.http.HttpStatus.BAD_REQUEST, "VALIDATION_ERROR",
+          field + " doit être une date YYYY-MM-DD.");
+    }
+  }
+
   @GetMapping("/instruments/{symbol}/indicators")
   @Operation(summary = "Technical indicators", description = "SMA, EMA, RSI, MACD and Bollinger overlays on the same "
       + "mid series as history. Warm-up values are null. Provenance is FICTIONAL.")

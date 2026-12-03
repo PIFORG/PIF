@@ -10,6 +10,7 @@ import {
   rememberedPortfolio,
   type AssetClass,
   type ExecutionView,
+  type HistoricalReplay,
   type HistoryRange,
   type MarketSnapshot,
   type OrderView,
@@ -20,7 +21,8 @@ import {
 import { IconComponent } from '../shared/icon/icon.component';
 import { WORKSPACE_PRIMITIVES } from '../shared/workspace/workspace.components';
 import { OrderTicketComponent } from './order-ticket.component';
-import { ProTerminalChartComponent } from './pro-terminal-chart.component';
+import { describeChartData } from './chart-data-badge';
+import { ProTerminalChartComponent, type ReplayProgress } from './pro-terminal-chart.component';
 import { emptyTicket, toOrderTerms, type TicketDraft } from './ticket-draft';
 import {
   assetClassLabel,
@@ -127,6 +129,12 @@ export class TradingDeskPage {
   protected readonly range = signal<HistoryRange>('1D');
   protected readonly history = signal<PriceHistory | null>(null);
   protected readonly historyError = signal<string | null>(null);
+  /** Real instruments open in accelerated replay of their recorded sessions; CLOSE shows the static closes. */
+  protected readonly chartMode = signal<'REPLAY' | 'CLOSE'>('REPLAY');
+  protected readonly replayData = signal<HistoricalReplay | null>(null);
+  protected readonly replayError = signal<string | null>(null);
+  protected readonly replayRun = signal(0);
+  protected readonly replayProgress = signal<ReplayProgress | null>(null);
 
   protected readonly openOrders = signal<OrderView[] | null>(null);
   protected readonly trades = signal<ExecutionView[] | null>(null);
@@ -178,6 +186,27 @@ export class TradingDeskPage {
   protected readonly tradableInstruments = computed(() =>
     (this.market()?.instruments ?? []).filter((i) => i.tradable !== false),
   );
+
+  /** True for a real (recorded) instrument, false for a fictional one, null while unknown. Stable across quote polls. */
+  protected readonly isReal = computed(() => {
+    const i = this.instrument();
+    return i ? !i.fictional : null;
+  });
+  protected readonly replaying = computed(() => this.isReal() === true && this.chartMode() === 'REPLAY');
+  /**
+   * What the chart shows, always visible: recorded closes, an accelerated replay of them, or simulator output.
+   * A replayed or simulated curve never passes for a live feed.
+   */
+  protected readonly dataBadge = computed(() => describeChartData(this.isReal(), this.chartMode(), this.replayProgress()));
+
+  protected setChartMode(mode: 'REPLAY' | 'CLOSE'): void {
+    this.chartMode.set(mode);
+  }
+
+  protected restartReplay(): void {
+    this.chartMode.set('REPLAY');
+    this.replayRun.update((n) => n + 1);
+  }
 
   /** Chart meta for the selected instrument, or null while history is missing / for another symbol. */
   protected readonly chart = computed(() => {
@@ -234,6 +263,30 @@ export class TradingDeskPage {
         if (id) void this.loadActivity(id);
       }, REFRESH_MS);
       onCleanup(() => window.clearInterval(timer));
+    });
+
+    /* Replay: load every recorded session of a real instrument once per symbol; the chart unrolls them. */
+    effect((onCleanup) => {
+      const symbol = this.symbol();
+      if (!symbol || !this.replaying()) return;
+      let cancelled = false;
+      untracked(() => {
+        this.replayError.set(null);
+        this.replayProgress.set(null);
+        if (this.replayData()?.symbol !== symbol) this.replayData.set(null);
+      });
+      this.marketApi
+        .replay(symbol)
+        .then((data) => {
+          if (!cancelled) this.replayData.set(data);
+        })
+        .catch((err) => {
+          if (!cancelled) {
+            this.replayData.set(null);
+            this.replayError.set(describeTradingError(err, 'Le rejeu historique n\'a pas pu être chargé.'));
+          }
+        });
+      onCleanup(() => (cancelled = true));
     });
 
     effect((onCleanup) => {

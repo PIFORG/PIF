@@ -215,6 +215,31 @@ public class MarketService {
     return m;
   }
 
+  /**
+   * Every stored real session of an instrument, oldest first, for an accelerated client-side replay. Fictional
+   * instruments have no recorded sessions and are refused rather than replaying simulator output as history.
+   */
+  public Map<String, Object> replay(String symbol, LocalDate from, LocalDate to) {
+    InstrumentRow instrument = findInstrument(symbol);
+    if (instrument.fictional() || !warehouse.tablesPresent()) {
+      throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "REPLAY_UNAVAILABLE",
+          "Le rejeu historique n'existe que pour les instruments réels (cotations enregistrées).");
+    }
+    Optional<String> src = warehouse.resolveSourceSymbol(instrument.providerSymbol(), instrument.symbol());
+    Optional<Bar> latest = src.flatMap(warehouse::latestBar);
+    if (latest.isEmpty()) {
+      throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "REPLAY_UNAVAILABLE",
+          "Aucune cotation réelle enregistrée pour cet instrument.");
+    }
+    LocalDate end = to != null ? to : latest.get().sessionDate();
+    LocalDate start = from != null ? from : LocalDate.of(1990, 1, 1);
+    if (start.isAfter(end)) {
+      throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "from doit précéder to.");
+    }
+    return HistoricalReplay.payload(instrument.symbol(), instrument.quoteCurrency(),
+        warehouse.barsBetween(src.get(), start, end), HISTORICAL_PROVENANCE);
+  }
+
   /** Mid-only history point (fictional intraday / daily closes without OHLC). */
   private static Map<String, Object> midOnlyPoint(PricePoint p) {
     Map<String, Object> point = new LinkedHashMap<>();

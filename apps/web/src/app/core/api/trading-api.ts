@@ -136,6 +136,21 @@ export interface PriceHistory {
   points: PriceHistoryPoint[];
 }
 
+/** Every recorded daily bar of a real instrument, oldest first. Never simulated (dataKind HISTORICAL_REPLAY). */
+export interface HistoricalReplay {
+  symbol: string;
+  dataKind: 'HISTORICAL_REPLAY';
+  resolution: string;
+  currency: string;
+  provenance: Provenance;
+  source: string | null;
+  from: string | null;
+  to: string | null;
+  count: number;
+  disclaimer: string;
+  points: PriceHistoryPoint[];
+}
+
 export type IndicatorKind = 'SMA' | 'EMA' | 'RSI' | 'MACD' | 'BB';
 
 export interface MacdIndicatorPoint {
@@ -481,6 +496,13 @@ export class MarketApi {
 
   instrument(symbol: string): Promise<InstrumentView> {
     return this.api.request<InstrumentView>(`/market/instruments/${encodeURIComponent(symbol)}`, { method: 'GET' });
+  }
+
+  /** Real recorded sessions for an accelerated replay (refused with 422 for fictional instruments). */
+  replay(symbol: string): Promise<HistoricalReplay> {
+    return this.api.request<HistoricalReplay>(`/market/instruments/${encodeURIComponent(symbol)}/replay`, {
+      method: 'GET',
+    });
   }
 
   history(symbol: string, range: HistoryRange): Promise<PriceHistory> {

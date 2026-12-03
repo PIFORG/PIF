@@ -147,13 +147,54 @@
                 <span class="tr-changeLine"><span mtr-signed-amount [value]="inst.changePct / 100" kind="pct"></span> vs clôture</span>
               }
             </div>
-            <div class="tr-ranges" role="group" aria-label="Plage du graphique">
-              @for (r of ranges; track r) {
-                <button type="button" [attr.aria-pressed]="range() === r" (click)="range.set(r)">{{ rangeLabel[r] }}</button>
+            <div class="tr-chartTools">
+              @if (isReal()) {
+                <div class="tr-ranges" role="group" aria-label="Mode du graphique">
+                  <button type="button" [attr.aria-pressed]="chartMode() === 'REPLAY'" (click)="setChartMode('REPLAY')">Rejeu ×60</button>
+                  <button type="button" [attr.aria-pressed]="chartMode() === 'CLOSE'" (click)="setChartMode('CLOSE')">Clôtures</button>
+                </div>
+                @if (replaying()) {
+                  <button type="button" class="tr-replayAgain" (click)="restartReplay()">Rejouer</button>
+                }
+              }
+              @if (!replaying()) {
+                <div class="tr-ranges" role="group" aria-label="Plage du graphique">
+                  @for (r of ranges; track r) {
+                    <button type="button" [attr.aria-pressed]="range() === r" (click)="range.set(r)">{{ rangeLabel[r] }}</button>
+                  }
+                </div>
               }
             </div>
           </div>
-          @if (historyError()) {
+          @if (dataBadge(); as b) {
+            <p class="tr-dataBadge" [attr.data-tone]="b.tone" role="status" aria-live="off">
+              <strong>{{ b.label }}</strong>
+              <span>{{ b.detail }}</span>
+            </p>
+          }
+          @if (replaying()) {
+            @if (replayError()) {
+              <div mtr-empty-state tone="error" heading="Rejeu indisponible" [description]="replayError()"></div>
+            } @else if (replayData(); as r) {
+              @if (r.symbol === inst.symbol && r.points.length > 1) {
+                <mtr-pro-terminal-chart
+                  [symbol]="inst.symbol"
+                  [points]="r.points"
+                  [height]="440"
+                  [replay]="true"
+                  [replayRun]="replayRun()"
+                  (replayProgress)="replayProgress.set($event)"
+                />
+                <p class="tr-muted">
+                  {{ r.count }} séances réelles ({{ r.from }} → {{ r.to }}) · source {{ r.source }} · {{ r.disclaimer }}
+                </p>
+              } @else {
+                <div mtr-empty-state icon="clock" heading="Pas assez de séances" description="Moins de deux séances enregistrées pour cet instrument."></div>
+              }
+            } @else {
+              <div mtr-panel-skeleton [rows]="4"></div>
+            }
+          } @else if (historyError()) {
             <div mtr-empty-state tone="error" heading="Historique indisponible" [description]="historyError()"></div>
           } @else if (chart(); as c) {
             @if (c.enough) {

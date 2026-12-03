@@ -7,6 +7,7 @@ import {
   effect,
   inject,
   input,
+  output,
   untracked,
   viewChild,
 } from '@angular/core';
@@ -19,7 +20,9 @@ import {
   createChart,
   createSeriesMarkers,
   type IChartApi,
+  type ISeriesApi,
   type SeriesMarker,
+  type SeriesType,
   type Time,
   type UTCTimestamp,
 } from 'lightweight-charts';
@@ -219,9 +222,73 @@ function lineData(times: UTCTimestamp[], values: (number | null)[]): TimedValue[
   return out;
 }
 
+/** Candles plus every overlay, index-aligned. All indicators are causal: value i only uses bars 0..i. */
+export interface ChartFrames {
+  candles: Candle[];
+  wma: (number | null)[];
+  rsi: (number | null)[];
+  macd: (number | null)[];
+  signal: (number | null)[];
+  histogram: (number | null)[];
+}
+
+export function buildFrames(points: PriceHistoryPoint[]): ChartFrames {
+  const candles = buildCandles(points);
+  const closes = candles.map((c) => c.close);
+  const m = macd(closes, 12, 26, 9);
+  return { candles, wma: wma(closes, 9), rsi: rsiWilder(closes, 14), macd: m.macd, signal: m.signal, histogram: m.histogram };
+}
+
+/** Bars drawn at once before a replay starts unrolling (gives the price scale a first range). */
+export const REPLAY_SEED_BARS = 30;
+/** One recorded session every 16 ms ≈ 60 sessions per second, shown to users as "×60". */
+export const REPLAY_INTERVAL_MS = 16;
+
+export interface ReplayProgress {
+  /** Bars currently drawn. */
+  shown: number;
+  total: number;
+  /** Session date (YYYY-MM-DD) of the last drawn bar. */
+  date: string;
+  done: boolean;
+}
+
+/** Bars that should be on screen {@code elapsedMs} after the replay started (time-based, frame-rate independent). */
+export function replayBarsDue(seed: number, elapsedMs: number, stepMs: number, total: number): number {
+  const extra = Math.floor(Math.max(0, elapsedMs) / Math.max(1, stepMs));
+  return Math.min(total, seed + extra);
+}
+
+/** Progress once {@code shown} bars are on screen (clamped to the series). */
+export function replayProgressAt(candles: { time: number }[], shown: number): ReplayProgress {
+  const total = candles.length;
+  const n = Math.max(0, Math.min(shown, total));
+  const last = n > 0 ? candles[n - 1] : null;
+  return {
+    shown: n,
+    total,
+    date: last ? new Date(last.time * 1000).toISOString().slice(0, 10) : '',
+    done: n >= total,
+  };
+}
+
+function histBar(time: UTCTimestamp, v: number): TimedHist {
+  return { time, value: v, color: v >= 0 ? 'rgba(60, 184, 126, 0.55)' : 'rgba(232, 90, 116, 0.55)' };
+}
+
+interface ChartSeries {
+  candles: ISeriesApi<SeriesType>;
+  wma: ISeriesApi<SeriesType>;
+  rsi: ISeriesApi<SeriesType>;
+  histogram: ISeriesApi<SeriesType>;
+  macd: ISeriesApi<SeriesType>;
+  signal: ISeriesApi<SeriesType>;
+}
+
 /**
  * TradingView-style multi-pane terminal chart for the desk: candles + WMA + RSI + MACD.
  * Indicators are computed client-side from closes already loaded with history.
+ * With [replay] the recorded bars unroll one by one through series.update() instead of being drawn at once.
  */
 export interface ChartShock {
   date: string;
@@ -249,12 +316,21 @@ export class ProTerminalChartComponent {
   readonly points = input.required<PriceHistoryPoint[]>();
   readonly height = input(420);
   readonly shocks = input<ChartShock[]>([]);
+  /** Unroll the bars one by one (accelerated replay of recorded sessions) instead of drawing them at once. */
+  readonly replay = input(false);
+  /** Delay between two replayed bars. */
+  readonly replayIntervalMs = input(REPLAY_INTERVAL_MS);
+  /** Bump to restart the replay from the beginning. */
+  readonly replayRun = input(0);
+  /** Emitted after every replayed bar (and once when the replay starts). */
+  readonly replayProgress = output<ReplayProgress>();
 
   private readonly host = viewChild<ElementRef<HTMLDivElement>>('canvasHost');
   private readonly destroyRef = inject(DestroyRef);
 
   private chart: IChartApi | null = null;
   private resizeObs: ResizeObserver | null = null;
+  private replayTimer: number | null = null;
 
   protected readonly summary = computed(() => {
     const symbol = this.symbol();
@@ -264,7 +340,8 @@ export class ProTerminalChartComponent {
     const first = pts[0];
     const last = pts[n - 1];
     const hasOhlc = last.open != null && last.close != null;
-    return `${symbol}, ${n} barres${hasOhlc ? ' OHLC' : ' (synthèse mid)'} : de ${first.mid.toFixed(3)} à ${last.mid.toFixed(3)} DT.`;
+    const kind = this.replay() ? ' — rejeu historique accéléré' : '';
+    return `${symbol}, ${n} barres${hasOhlc ? ' OHLC' : ' (synthèse mid)'}${kind} : de ${first.mid.toFixed(3)} à ${last.mid.toFixed(3)} DT.`;
   });
 
   constructor() {
@@ -273,35 +350,47 @@ export class ProTerminalChartComponent {
       const symbol = this.symbol();
       const h = this.height();
       const shocks = this.shocks();
+      const replay = this.replay();
+      const interval = this.replayIntervalMs();
+      this.replayRun();
       // Ensure view child is resolved after first render.
       const el = this.host()?.nativeElement;
       if (!el) return;
-      untracked(() => this.render(el, pts, symbol, h, shocks));
+      untracked(() => this.render(el, pts, symbol, h, shocks, replay, interval));
     });
 
     this.destroyRef.onDestroy(() => this.teardown());
   }
 
+  private stopReplay(): void {
+    if (this.replayTimer != null) window.cancelAnimationFrame(this.replayTimer);
+    this.replayTimer = null;
+  }
+
   private teardown(): void {
+    this.stopReplay();
     this.resizeObs?.disconnect();
     this.resizeObs = null;
     this.chart?.remove();
     this.chart = null;
   }
 
-  private render(el: HTMLDivElement, points: PriceHistoryPoint[], _symbol: string, height: number, shocks: ChartShock[] = []): void {
+  private render(
+    el: HTMLDivElement,
+    points: PriceHistoryPoint[],
+    _symbol: string,
+    height: number,
+    shocks: ChartShock[] = [],
+    replay = false,
+    intervalMs = REPLAY_INTERVAL_MS,
+  ): void {
     this.teardown();
-    const candles = buildCandles(points);
+    const frames = buildFrames(points);
+    const { candles } = frames;
     if (candles.length < 2) {
       el.replaceChildren();
       return;
     }
-
-    const closes = candles.map((c) => c.close);
-    const times = candles.map((c) => c.time);
-    const wma9 = wma(closes, 9);
-    const rsi = rsiWilder(closes, 14);
-    const macdSeries = macd(closes, 12, 26, 9);
 
     const chart = createChart(el, {
       width: el.clientWidth || el.parentElement?.clientWidth || 640,
@@ -335,8 +424,49 @@ export class ProTerminalChartComponent {
       },
     });
     this.chart = chart;
+    const series = this.addSeries(chart, height);
 
-    const candlesApi = chart.addSeries(
+    // Replay: draw a short seed, then unroll the remaining recorded bars one by one.
+    const seed = replay ? Math.min(REPLAY_SEED_BARS, candles.length) : candles.length;
+    this.setFrames(series, frames, seed);
+    if (!replay) {
+      const markers = shockMarkers(candles, shocks);
+      if (markers.length) createSeriesMarkers(series.candles, markers);
+    }
+    chart.timeScale().fitContent();
+
+    this.resizeObs = new ResizeObserver((entries) => {
+      const w = entries[0]?.contentRect.width;
+      if (!w || !this.chart) return;
+      this.chart.applyOptions({ width: Math.floor(w), height });
+    });
+    this.resizeObs.observe(el);
+
+    if (!replay) return;
+    let shown = seed;
+    this.replayProgress.emit(replayProgressAt(candles, shown));
+    if (shown >= candles.length) return;
+    // Pace by elapsed time, not by timer ticks: each animation frame appends every bar that is due, so the
+    // replay keeps its ×60 rate even when frames or timers are slowed by a busy page.
+    const step = Math.max(1, intervalMs);
+    const started = performance.now();
+    const tick = (now: number) => {
+      if (!this.chart) return this.stopReplay();
+      const due = replayBarsDue(seed, now - started, step, candles.length);
+      while (shown < due) {
+        this.updateFrame(series, frames, shown);
+        shown += 1;
+      }
+      const progress = replayProgressAt(candles, shown);
+      this.replayProgress.emit(progress);
+      if (progress.done) return this.stopReplay();
+      this.replayTimer = window.requestAnimationFrame(tick);
+    };
+    this.replayTimer = window.requestAnimationFrame(tick);
+  }
+
+  private addSeries(chart: IChartApi, height: number): ChartSeries {
+    const candles = chart.addSeries(
       CandlestickSeries,
       {
         upColor: UP,
@@ -351,23 +481,11 @@ export class ProTerminalChartComponent {
       },
       0,
     );
-    candlesApi.setData(candles);
-    const markers = shockMarkers(candles, shocks);
-    if (markers.length) createSeriesMarkers(candlesApi, markers);
-
-    const maApi = chart.addSeries(
+    const wmaApi = chart.addSeries(
       LineSeries,
-      {
-        color: MA,
-        lineWidth: 2,
-        lastValueVisible: false,
-        priceLineVisible: false,
-        crosshairMarkerVisible: false,
-      },
+      { color: MA, lineWidth: 2, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false },
       0,
     );
-    maApi.setData(lineData(times, wma9));
-
     const rsiApi = chart.addSeries(
       LineSeries,
       {
@@ -379,62 +497,59 @@ export class ProTerminalChartComponent {
       },
       1,
     );
-    rsiApi.setData(lineData(times, rsi));
     rsiApi.createPriceLine({ price: 70, color: 'rgba(232, 90, 116, 0.45)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
     rsiApi.createPriceLine({ price: 30, color: 'rgba(60, 184, 126, 0.45)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
-
-    const hist: TimedHist[] = [];
-    for (let i = 0; i < times.length; i++) {
-      const v = macdSeries.histogram[i];
-      if (v == null || !Number.isFinite(v)) continue;
-      hist.push({ time: times[i], value: v, color: v >= 0 ? 'rgba(60, 184, 126, 0.55)' : 'rgba(232, 90, 116, 0.55)' });
-    }
     const histApi = chart.addSeries(
       HistogramSeries,
-      {
-        priceLineVisible: false,
-        lastValueVisible: false,
-        priceFormat: { type: 'price', precision: 4, minMove: 0.0001 },
-      },
+      { priceLineVisible: false, lastValueVisible: false, priceFormat: { type: 'price', precision: 4, minMove: 0.0001 } },
       2,
     );
-    histApi.setData(hist);
-
     const macdApi = chart.addSeries(
       LineSeries,
-      {
-        color: MACD_LINE,
-        lineWidth: 1,
-        lastValueVisible: false,
-        priceLineVisible: false,
-      },
+      { color: MACD_LINE, lineWidth: 1, lastValueVisible: false, priceLineVisible: false },
       2,
     );
-    macdApi.setData(lineData(times, macdSeries.macd));
-
     const signalApi = chart.addSeries(
       LineSeries,
-      {
-        color: SIGNAL_LINE,
-        lineWidth: 1,
-        lastValueVisible: false,
-        priceLineVisible: false,
-      },
+      { color: SIGNAL_LINE, lineWidth: 1, lastValueVisible: false, priceLineVisible: false },
       2,
     );
-    signalApi.setData(lineData(times, macdSeries.signal));
-
     const panes = chart.panes();
     if (panes[1]) panes[1].setHeight(Math.max(56, Math.round(height * 0.16)));
     if (panes[2]) panes[2].setHeight(Math.max(64, Math.round(height * 0.2)));
+    return { candles, wma: wmaApi, rsi: rsiApi, histogram: histApi, macd: macdApi, signal: signalApi };
+  }
 
-    chart.timeScale().fitContent();
+  /** Draws the first {@code count} frames at once. */
+  private setFrames(s: ChartSeries, f: ChartFrames, count: number): void {
+    const candles = f.candles.slice(0, count);
+    const times = candles.map((c) => c.time);
+    s.candles.setData(candles);
+    s.wma.setData(lineData(times, f.wma));
+    s.rsi.setData(lineData(times, f.rsi));
+    const hist: TimedHist[] = [];
+    for (let i = 0; i < times.length; i++) {
+      const v = f.histogram[i];
+      if (v != null && Number.isFinite(v)) hist.push(histBar(times[i], v));
+    }
+    s.histogram.setData(hist);
+    s.macd.setData(lineData(times, f.macd));
+    s.signal.setData(lineData(times, f.signal));
+  }
 
-    this.resizeObs = new ResizeObserver((entries) => {
-      const w = entries[0]?.contentRect.width;
-      if (!w || !this.chart) return;
-      this.chart.applyOptions({ width: Math.floor(w), height });
-    });
-    this.resizeObs.observe(el);
+  /** Appends frame {@code i} with series.update() — the live-unrolling path of the replay. */
+  private updateFrame(s: ChartSeries, f: ChartFrames, i: number): void {
+    const c = f.candles[i];
+    if (!c) return;
+    s.candles.update(c);
+    const put = (api: ISeriesApi<SeriesType>, v: number | null) => {
+      if (v != null && Number.isFinite(v)) api.update({ time: c.time, value: v });
+    };
+    put(s.wma, f.wma[i]);
+    put(s.rsi, f.rsi[i]);
+    const h = f.histogram[i];
+    if (h != null && Number.isFinite(h)) s.histogram.update(histBar(c.time, h));
+    put(s.macd, f.macd[i]);
+    put(s.signal, f.signal[i]);
   }
 }
