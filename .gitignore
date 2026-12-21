@@ -16,6 +16,7 @@ out/
 .env.*.local
 .env.bak
 .env.avant-modif
+.env.isolated
 !.env.example
 
 # Logs / coverage
@@ -33,6 +34,11 @@ coverage/
 *.swp
 .DS_Store
 Thumbs.db
+
+# Outils IA / assistants (config locale — ne pas committer)
+.claude/
+.cursor/
+.kombai/
 
 # Prisma
 apps/api/prisma/*.db
