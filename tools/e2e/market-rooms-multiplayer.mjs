@@ -165,18 +165,24 @@ function step(name, detail = {}) {
   console.log('OK  ' + name);
 }
 
+const isolatedEnv = loadEnvFile(path.join(ROOT, 'apps/api/.env.isolated'));
+const envApi = loadEnvFile(path.join(ROOT, 'apps/api/.env'));
 const rawUrl = (
   process.env.E2E_DATABASE_URL ||
   process.env.DATABASE_URL ||
-  loadEnvFile(path.join(ROOT, 'apps/api/.env')).DATABASE_URL ||
+  isolatedEnv.DATABASE_URL ||
+  envApi.DATABASE_URL ||
   ''
 ).replace('?schema=public', '');
 const db = dbNameFromUrl(rawUrl);
 assert(db === 'PIF_spring_test', `Refusing DB "${db}" — only PIF_spring_test`);
-
-const envApi = loadEnvFile(path.join(ROOT, 'apps/api/.env'));
-assert(envApi.DATABASE_URL && envApi.DATABASE_URL.includes('PIF_spring_test'), 'apps/api/.env must target PIF_spring_test');
-assert(envApi.JWT_ACCESS_SECRET?.length >= 32, 'JWT_ACCESS_SECRET missing');
+assert(
+  db !== 'PIF' && !/^PIF$/i.test(db),
+  `BLOCKED: refusing writes on production database "${db}"`,
+);
+// Prefer isolated env for secrets when present — never require mutating production .env.
+const secrets = isolatedEnv.JWT_ACCESS_SECRET ? isolatedEnv : envApi;
+assert(secrets.JWT_ACCESS_SECRET?.length >= 32, 'JWT_ACCESS_SECRET missing (.env.isolated or .env)');
 
 const health = await fetch(`${API}/health`).catch(() => null);
 assert(health && health.ok, `API not reachable at ${API}/health — start Spring Boot first`);

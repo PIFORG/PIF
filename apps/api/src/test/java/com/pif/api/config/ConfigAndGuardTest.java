@@ -54,6 +54,16 @@ class ConfigAndGuardTest {
     assertThat(DatabaseStartupChecks.isAllowedTarget("", "")).isFalse();
     assertThat(DatabaseStartupChecks.databaseName("jdbc:postgresql://localhost:5432/PIF?currentSchema=public"))
         .isEqualTo("PIF");
+    assertThat(DatabaseStartupChecks.isProductionDatabase("PIF")).isTrue();
+    assertThat(DatabaseStartupChecks.isProductionDatabase("PIF_spring_test")).isFalse();
+    MockEnvironment refuse = new MockEnvironment().withProperty("pif.refuse-production-database", "true");
+    assertThat(DatabaseStartupChecks.refusesProduction(refuse)).isTrue();
+    assertThat(DatabaseStartupChecks.refusesProduction(new MockEnvironment())).isFalse();
+    MockEnvironment testProfile = new MockEnvironment();
+    testProfile.setActiveProfiles("test");
+    assertThat(DatabaseStartupChecks.refusesProduction(testProfile)).isTrue();
+    MockEnvironment envFlag = new MockEnvironment().withProperty("PIF_REFUSE_PRODUCTION_DATABASE", "true");
+    assertThat(DatabaseStartupChecks.refusesProduction(envFlag)).isTrue();
   }
 
   @Test

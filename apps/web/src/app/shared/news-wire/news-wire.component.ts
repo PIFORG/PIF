@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ViewEncapsulation, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, ViewEncapsulation, computed, inject, signal } from '@angular/core';
 import { NewsApi, type NewsFeed } from '../../core/api/news-api';
 import { describeApiError } from '../../core/api/errors';
 
@@ -92,7 +92,7 @@ interface WireItem {
             @if (detail.url) {
               <a class="btn btn-primary btn-sm" [href]="detail.url" target="_blank" rel="noopener noreferrer">Lire l'article ↗</a>
             }
-            <button type="button" class="btn btn-ghost btn-sm" (click)="selected.set(null)">Fermer</button>
+            <button type="button" class="btn btn-ghost btn-sm" (click)="close()">Fermer</button>
           </div>
         </div>
       </div>
@@ -152,6 +152,18 @@ export class FinancialNewsWireComponent {
       url: raw.originalUrl ?? null,
     });
     this.paused.set(true);
+  }
+
+  /** Close the detail panel: both signals drive the view, and the scroll resumes unless the user paused it. */
+  protected close(): void {
+    this.selected.set(null);
+    this.selectedItem.set(null);
+    if (!this.userPaused) this.paused.set(false);
+  }
+
+  @HostListener('document:keydown.escape')
+  protected onEscape(): void {
+    if (this.selectedItem()) this.close();
   }
 
   protected togglePause(): void {

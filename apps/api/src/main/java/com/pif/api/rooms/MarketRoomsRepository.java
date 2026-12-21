@@ -36,9 +36,17 @@ public class MarketRoomsRepository {
 
   public record MemberRow(
       UUID id, UUID roomId, UUID userId, String role, String displayName, UUID portfolioId,
-      int learningPoints, long creditDebtMillimes, long creditDrawnMillimes, long convertedCapitalMillimes,
-      boolean tradingLocked, String lockReason, String pedagogicalLevel, Instant lastConversionAt,
-      Instant joinedAt, Instant leftAt) {}
+      int learningPoints, int convertiblePoints, long creditDebtMillimes, long creditDrawnMillimes,
+      long convertedCapitalMillimes, boolean tradingLocked, String lockReason, String pedagogicalLevel,
+      Instant lastConversionAt, Instant joinedAt, Instant leftAt, String functionRole, UUID teamId) {}
+
+  public record TeamRow(UUID id, UUID roomId, String name, UUID portfolioId, Instant createdAt) {}
+
+  public record DecisionRow(
+      UUID id, UUID roomId, UUID teamId, UUID proposerMemberId, String symbol, String side, String orderType,
+      int quantity, Double limitPrice, String rationale, String riskNote, String status,
+      int votesFor, int votesAgainst, int votesRequired, UUID executedOrderId,
+      Instant createdAt, Instant resolvedAt) {}
 
   public RoomRow insertRoom(UUID id, String code, String title, String description, String visibility, String mode,
       UUID hostId, String rulesJson, String marketScope, String crisisId, LocalDate simClock, int maxParticipants,
@@ -196,15 +204,186 @@ public class MarketRoomsRepository {
 
   public MemberRow updateEconomy(UUID memberId, int points, long debt, long drawn, long converted, boolean locked,
       String lockReason, String level, Instant lastConversion) {
-    jdbc.sql("""
-        UPDATE market_room_members SET learning_points = ?, credit_debt_millimes = ?, credit_drawn_millimes = ?,
-          converted_capital_millimes = ?, trading_locked = ?, lock_reason = ?, pedagogical_level = ?,
-          last_conversion_at = ? WHERE id = ?
-        """)
-        .params(points, debt, drawn, converted, locked, lockReason, level,
-            lastConversion == null ? null : Timestamp.from(lastConversion), memberId)
-        .update();
+    return updateEconomy(memberId, points, points, debt, drawn, converted, locked, lockReason, level, lastConversion);
+  }
+
+  /**
+   * Full economy update. {@code learningPoints} is lifetime mastery; {@code convertiblePoints} is spendable
+   * eligibility (never erase mastery when converting).
+   */
+  public MemberRow updateEconomy(UUID memberId, int learningPoints, int convertiblePoints, long debt, long drawn,
+      long converted, boolean locked, String lockReason, String level, Instant lastConversion) {
+    if (hasConvertibleColumn()) {
+      jdbc.sql("""
+          UPDATE market_room_members SET learning_points = ?, convertible_points = ?,
+            credit_debt_millimes = ?, credit_drawn_millimes = ?, converted_capital_millimes = ?,
+            trading_locked = ?, lock_reason = ?, pedagogical_level = ?, last_conversion_at = ?
+          WHERE id = ?
+          """)
+          .params(learningPoints, Math.max(0, convertiblePoints), debt, drawn, converted, locked, lockReason, level,
+              lastConversion == null ? null : Timestamp.from(lastConversion), memberId)
+          .update();
+    } else {
+      jdbc.sql("""
+          UPDATE market_room_members SET learning_points = ?, credit_debt_millimes = ?, credit_drawn_millimes = ?,
+            converted_capital_millimes = ?, trading_locked = ?, lock_reason = ?, pedagogical_level = ?,
+            last_conversion_at = ? WHERE id = ?
+          """)
+          .params(learningPoints, debt, drawn, converted, locked, lockReason, level,
+              lastConversion == null ? null : Timestamp.from(lastConversion), memberId)
+          .update();
+    }
     return member(memberId).orElseThrow();
+  }
+
+  public void updateMemberRole(UUID memberId, String role) {
+    jdbc.sql("UPDATE market_room_members SET role = ? WHERE id = ?").params(role, memberId).update();
+  }
+
+  public void updateFunctionRole(UUID memberId, String functionRole) {
+    if (!hasFunctionRoleColumn()) return;
+    jdbc.sql("UPDATE market_room_members SET function_role = ? WHERE id = ?")
+        .params(functionRole, memberId).update();
+  }
+
+  public void attachTeam(UUID memberId, UUID teamId, UUID sharedPortfolioId) {
+    if (hasTeamColumn()) {
+      jdbc.sql("UPDATE market_room_members SET team_id = ?, portfolio_id = COALESCE(?, portfolio_id) WHERE id = ?")
+          .params(teamId, sharedPortfolioId, memberId).update();
+    } else if (sharedPortfolioId != null) {
+      jdbc.sql("UPDATE market_room_members SET portfolio_id = ? WHERE id = ?")
+          .params(sharedPortfolioId, memberId).update();
+    }
+  }
+
+  public TeamRow insertTeam(UUID id, UUID roomId, String name, UUID portfolioId, Instant now) {
+    jdbc.sql("""
+        INSERT INTO market_room_teams (id, room_id, name, portfolio_id, created_at)
+        VALUES (?, ?, ?, ?, ?)
+        """)
+        .params(id, roomId, name, portfolioId, Timestamp.from(now)).update();
+    return team(id).orElseThrow();
+  }
+
+  public Optional<TeamRow> teamByRoom(UUID roomId) {
+    if (!hasTeamsTable()) return Optional.empty();
+    return jdbc.sql("SELECT * FROM market_room_teams WHERE room_id = ?").param(roomId)
+        .query(this::teamMapper).optional();
+  }
+
+  public Optional<TeamRow> team(UUID id) {
+    if (!hasTeamsTable()) return Optional.empty();
+    return jdbc.sql("SELECT * FROM market_room_teams WHERE id = ?").param(id)
+        .query(this::teamMapper).optional();
+  }
+
+  public DecisionRow insertDecision(UUID id, UUID roomId, UUID teamId, UUID proposerId, String symbol, String side,
+      String orderType, int qty, Double limitPrice, String rationale, String riskNote, int votesRequired,
+      Instant now) {
+    jdbc.sql("""
+        INSERT INTO market_room_decisions (id, room_id, team_id, proposer_member_id, symbol, side, order_type,
+          quantity, limit_price, rationale, risk_note, status, votes_required, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PROPOSED', ?, ?)
+        """)
+        .params(id, roomId, teamId, proposerId, symbol, side, orderType, qty, limitPrice, rationale, riskNote,
+            votesRequired, Timestamp.from(now))
+        .update();
+    return decision(id).orElseThrow();
+  }
+
+  public Optional<DecisionRow> decision(UUID id) {
+    if (!hasDecisionsTable()) return Optional.empty();
+    return jdbc.sql("SELECT * FROM market_room_decisions WHERE id = ?").param(id)
+        .query(this::decisionMapper).optional();
+  }
+
+  public List<DecisionRow> decisionsForRoom(UUID roomId) {
+    if (!hasDecisionsTable()) return List.of();
+    return jdbc.sql("SELECT * FROM market_room_decisions WHERE room_id = ? ORDER BY created_at DESC LIMIT 80")
+        .param(roomId).query(this::decisionMapper).list();
+  }
+
+  public boolean insertVote(UUID decisionId, UUID memberId, String vote, String note, Instant now) {
+    try {
+      jdbc.sql("""
+          INSERT INTO market_room_decision_votes (id, decision_id, member_id, vote, note, created_at)
+          VALUES (?, ?, ?, ?, ?, ?)
+          """)
+          .params(Db.newId(), decisionId, memberId, vote, note, Timestamp.from(now)).update();
+      return true;
+    } catch (org.springframework.dao.DuplicateKeyException e) {
+      return false;
+    }
+  }
+
+  public void refreshDecisionVotes(UUID decisionId) {
+    jdbc.sql("""
+        UPDATE market_room_decisions d SET
+          votes_for = (SELECT COUNT(*) FROM market_room_decision_votes v WHERE v.decision_id = d.id AND v.vote = 'FOR'),
+          votes_against = (SELECT COUNT(*) FROM market_room_decision_votes v WHERE v.decision_id = d.id AND v.vote = 'AGAINST')
+        WHERE d.id = ?
+        """).param(decisionId).update();
+  }
+
+  public void updateDecisionStatus(UUID decisionId, String status, UUID executedOrderId, Instant resolvedAt) {
+    jdbc.sql("""
+        UPDATE market_room_decisions SET status = ?, executed_order_id = ?, resolved_at = ? WHERE id = ?
+        """)
+        .params(status, executedOrderId,
+            resolvedAt == null ? null : Timestamp.from(resolvedAt), decisionId)
+        .update();
+  }
+
+  public void insertScoreSnapshot(UUID roomId, UUID memberId, double ipg, double p, double r, double c, double d,
+      double k, Double tradingReturnPct, String explanationJson, Instant now) {
+    if (!hasScoreSnapshotsTable()) return;
+    jdbc.sql("""
+        INSERT INTO market_room_score_snapshots (id, room_id, member_id, ipg, performance_score, risk_score,
+          knowledge_score, discipline_score, cooperation_score, trading_return_pct, explanation_json, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?)
+        """)
+        .params(Db.newId(), roomId, memberId, ipg, p, r, c, d, k, tradingReturnPct, explanationJson,
+            Timestamp.from(now))
+        .update();
+  }
+
+  private boolean hasConvertibleColumn() {
+    return columnExists("market_room_members", "convertible_points");
+  }
+
+  private boolean hasFunctionRoleColumn() {
+    return columnExists("market_room_members", "function_role");
+  }
+
+  private boolean hasTeamColumn() {
+    return columnExists("market_room_members", "team_id");
+  }
+
+  private boolean hasTeamsTable() {
+    return tableExists("market_room_teams");
+  }
+
+  private boolean hasDecisionsTable() {
+    return tableExists("market_room_decisions");
+  }
+
+  private boolean hasScoreSnapshotsTable() {
+    return tableExists("market_room_score_snapshots");
+  }
+
+  private boolean tableExists(String table) {
+    Integer n = jdbc.sql(
+            "SELECT COUNT(*)::int FROM information_schema.tables WHERE table_schema='public' AND table_name=?")
+        .param(table).query(Integer.class).single();
+    return n != null && n > 0;
+  }
+
+  private boolean columnExists(String table, String column) {
+    Integer n = jdbc.sql("""
+        SELECT COUNT(*)::int FROM information_schema.columns
+        WHERE table_schema='public' AND table_name=? AND column_name=?
+        """).params(table, column).query(Integer.class).single();
+    return n != null && n > 0;
   }
 
   public boolean insertReward(UUID roomId, UUID memberId, String sourceKind, String sourceRef, int points) {
@@ -334,6 +513,26 @@ public class MarketRoomsRepository {
   private MemberRow memberMapper(java.sql.ResultSet rs, int i) throws java.sql.SQLException {
     Timestamp left = rs.getTimestamp("left_at");
     Timestamp conv = rs.getTimestamp("last_conversion_at");
+    int learning = rs.getInt("learning_points");
+    int convertible = learning;
+    try {
+      convertible = rs.getInt("convertible_points");
+      if (rs.wasNull()) convertible = learning;
+    } catch (java.sql.SQLException ignored) {
+      // Column not migrated yet — treat all points as convertible.
+    }
+    String functionRole = null;
+    UUID teamId = null;
+    try {
+      functionRole = rs.getString("function_role");
+    } catch (java.sql.SQLException ignored) {
+      // optional
+    }
+    try {
+      teamId = (UUID) rs.getObject("team_id");
+    } catch (java.sql.SQLException ignored) {
+      // optional
+    }
     return new MemberRow(
         (UUID) rs.getObject("id"),
         (UUID) rs.getObject("room_id"),
@@ -341,7 +540,8 @@ public class MarketRoomsRepository {
         rs.getString("role"),
         rs.getString("display_name"),
         (UUID) rs.getObject("portfolio_id"),
-        rs.getInt("learning_points"),
+        learning,
+        convertible,
         rs.getLong("credit_debt_millimes"),
         rs.getLong("credit_drawn_millimes"),
         rs.getLong("converted_capital_millimes"),
@@ -350,6 +550,41 @@ public class MarketRoomsRepository {
         rs.getString("pedagogical_level"),
         conv == null ? null : conv.toInstant(),
         rs.getTimestamp("joined_at").toInstant(),
-        left == null ? null : left.toInstant());
+        left == null ? null : left.toInstant(),
+        functionRole,
+        teamId);
+  }
+
+  private TeamRow teamMapper(java.sql.ResultSet rs, int i) throws java.sql.SQLException {
+    return new TeamRow(
+        (UUID) rs.getObject("id"),
+        (UUID) rs.getObject("room_id"),
+        rs.getString("name"),
+        (UUID) rs.getObject("portfolio_id"),
+        rs.getTimestamp("created_at").toInstant());
+  }
+
+  private DecisionRow decisionMapper(java.sql.ResultSet rs, int i) throws java.sql.SQLException {
+    java.math.BigDecimal lim = rs.getBigDecimal("limit_price");
+    Timestamp resolved = rs.getTimestamp("resolved_at");
+    return new DecisionRow(
+        (UUID) rs.getObject("id"),
+        (UUID) rs.getObject("room_id"),
+        (UUID) rs.getObject("team_id"),
+        (UUID) rs.getObject("proposer_member_id"),
+        rs.getString("symbol"),
+        rs.getString("side"),
+        rs.getString("order_type"),
+        rs.getInt("quantity"),
+        lim == null ? null : lim.doubleValue(),
+        rs.getString("rationale"),
+        rs.getString("risk_note"),
+        rs.getString("status"),
+        rs.getInt("votes_for"),
+        rs.getInt("votes_against"),
+        rs.getInt("votes_required"),
+        (UUID) rs.getObject("executed_order_id"),
+        rs.getTimestamp("created_at").toInstant(),
+        resolved == null ? null : resolved.toInstant());
   }
 }

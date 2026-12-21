@@ -198,4 +198,42 @@ public class MarketRoomsController {
   public Map<String, Object> agentTick(HttpServletRequest req, @PathVariable("id") UUID id) {
     return rooms.tickArenaAgent(AuthUser.from(req), id);
   }
+
+  @GetMapping("/{id}/decisions")
+  @Operation(summary = "Committee proposals and votes")
+  public Map<String, Object> decisions(HttpServletRequest req, @PathVariable("id") UUID id) {
+    return rooms.listDecisions(AuthUser.from(req), id);
+  }
+
+  @PostMapping("/{id}/decisions")
+  @Operation(summary = "Propose a committee trade with rationale")
+  public Map<String, Object> propose(HttpServletRequest req, @PathVariable("id") UUID id) {
+    return rooms.proposeDecision(AuthUser.from(req), id, JsonBodyCache.get(req, mapper));
+  }
+
+  @PostMapping("/{id}/decisions/{decisionId}/vote")
+  @Operation(summary = "Vote on a committee proposal")
+  public Map<String, Object> vote(HttpServletRequest req, @PathVariable("id") UUID id,
+      @PathVariable("decisionId") UUID decisionId) {
+    return rooms.voteDecision(AuthUser.from(req), id, decisionId, JsonBodyCache.get(req, mapper));
+  }
+
+  @PostMapping("/{id}/decisions/{decisionId}/execute")
+  @Operation(summary = "Execute an approved committee decision via the trading engine")
+  public Map<String, Object> executeDecision(HttpServletRequest req, @PathVariable("id") UUID id,
+      @PathVariable("decisionId") UUID decisionId) {
+    return rooms.executeDecision(AuthUser.from(req), id, decisionId);
+  }
+
+  @PostMapping("/{id}/facilitator")
+  @Operation(summary = "Assign FACILITATOR role scoped to this room (host or existing facilitator)")
+  public Map<String, Object> facilitator(HttpServletRequest req, @PathVariable("id") UUID id) {
+    return rooms.assignFacilitator(AuthUser.from(req), id, JsonBodyCache.get(req, mapper));
+  }
+
+  @PostMapping("/{id}/function-role")
+  @Operation(summary = "Assign committee function role (analyst/trader/risk/PM)")
+  public Map<String, Object> functionRole(HttpServletRequest req, @PathVariable("id") UUID id) {
+    return rooms.assignFunctionRole(AuthUser.from(req), id, JsonBodyCache.get(req, mapper));
+  }
 }

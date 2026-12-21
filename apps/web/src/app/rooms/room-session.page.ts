@@ -80,7 +80,7 @@ export class RoomSessionPage {
   protected readonly notice = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly streamStatus = signal<'connecté' | 'reconnexion' | 'polling seul'>('polling seul');
-  protected readonly sideTab = signal<'ticket' | 'story' | 'chat' | 'board'>('ticket');
+  protected readonly sideTab = signal<'ticket' | 'story' | 'chat' | 'board' | 'committee'>('ticket');
 
   protected readonly instruments = signal<InstrumentView[]>([]);
   protected readonly symbol = signal('CTB');
@@ -94,11 +94,15 @@ export class RoomSessionPage {
 
   protected chatBody = '';
   protected convertPts = 50;
+  protected rewardRef = 'my-first-trade';
+  protected proposalSymbol = 'TEK';
+  protected proposalQty = 10;
+  protected proposalSide: 'BUY' | 'SELL' = 'BUY';
+  protected proposalRationale = '';
   protected creditAmount = 2000;
   protected repayAmount = 500;
   protected orderQty = 10;
   protected orderSide: 'BUY' | 'SELL' = 'BUY';
-  protected rewardRef = 'premiere-prise-de-position';
   protected debriefChased = false;
   protected debriefSized = true;
   protected debriefSelfScore = 60;
@@ -302,11 +306,12 @@ export class RoomSessionPage {
 
   private async loadMarket(soft = false): Promise<void> {
     try {
-      const snap = await this.marketApi.instruments();
+      // Full /market/instruments is ~1.5MB (1000+ rows). Rooms only need a short tape —
+      // loading the whole book often leaves the left rail empty while the chart still works.
+      const list = await this.loadRoomTapeInstruments();
       if (this.destroyed) return;
-      const list = snap.instruments ?? [];
       this.instruments.set(list);
-      this.marketError.set(null);
+      this.marketError.set(list.length ? null : 'Aucun instrument disponible pour cette salle.');
       // An Archive replay may chart a reference series (e.g. SPX) that is not in the tradable list: keep it.
       const replaySymbol = this.roomKind() === 'ARCHIVE' ? String(this.replay()?.['symbol'] ?? '') : '';
       if (!list.some((i) => i.symbol === this.symbol()) && this.symbol() !== replaySymbol && list[0]) {
@@ -317,6 +322,29 @@ export class RoomSessionPage {
         this.marketError.set(describeApiError(err, 'Marché indisponible.'));
       }
     }
+  }
+
+  /** Lightweight instrument set for the room rail (avoids the full market book). */
+  private async loadRoomTapeInstruments(): Promise<InstrumentView[]> {
+    const kind = this.roomKind();
+    const preferred =
+      kind === 'ARCHIVE'
+        ? ['SPX', 'SPY', 'VIX', 'DJI', 'BIAT', 'TUNINDEX', 'SFBT', 'TJARI']
+        : ['CTB', 'TEK', 'MDX', 'SFX', 'OLV', 'ATL', 'GOV'];
+    const found = await Promise.all(
+      preferred.map(async (sym) => {
+        try {
+          return await this.marketApi.instrument(sym);
+        } catch {
+          return null;
+        }
+      }),
+    );
+    const list = found.filter((i): i is InstrumentView => i != null);
+    if (list.length) return list;
+    // Last resort: small search, never the unfiltered 1000+ book inside a room.
+    const snap = await this.marketApi.instruments({ q: preferred[0] ?? 'CTB' });
+    return snap.instruments ?? [];
   }
 
   protected selectSymbol(sym: string): void {
@@ -483,6 +511,15 @@ export class RoomSessionPage {
     }
   }
 
+  /** True while Archive clock is still at the pre-crash peak (flat REFERENCE tape). */
+  protected archiveAtPeak(rp: Record<string, unknown>): boolean {
+    const dd = this.num(rp['drawdownFromPeakPct']);
+    const hasNext = rp['nextShock'] != null;
+    const pts = rp['points'];
+    const n = Array.isArray(pts) ? pts.length : 0;
+    return hasNext && dd > -0.5 && n > 0 && n < 20;
+  }
+
   protected start(): void {
     void this.run(() => this.api.start(this.roomId()), 'Simulation démarrée.');
   }
@@ -549,7 +586,7 @@ export class RoomSessionPage {
   }
 
   protected convert(): void {
-    void this.run(() => this.api.convertPoints(this.roomId(), this.convertPts, idem()), 'Points convertis.');
+    void this.run(() => this.api.convertPoints(this.roomId(), this.convertPts, idem()), 'PMF convertis en capital.');
   }
   protected askCredit(): void {
     void this.run(() => this.api.requestCredit(this.roomId(), this.creditAmount, idem()), 'Crédit accordé.');
@@ -560,8 +597,33 @@ export class RoomSessionPage {
   protected claimTutorial(): void {
     void this.run(
       () => this.api.claimReward(this.roomId(), 'TUTORIAL', this.rewardRef.trim() || 'tutorial-session'),
-      'Points obtenus.',
+      'PMF tutoriel obtenus.',
     );
+  }
+  protected claimMission(): void {
+    void this.run(
+      () => this.api.claimReward(this.roomId(), 'MISSION', this.rewardRef.trim() || 'my-first-trade'),
+      'PMF mission vérifiés et crédités.',
+    );
+  }
+  protected proposeDecision(): void {
+    void this.run(
+      () =>
+        this.api.proposeDecision(this.roomId(), {
+          symbol: this.proposalSymbol.trim().toUpperCase(),
+          side: this.proposalSide,
+          type: 'MARKET',
+          quantity: this.proposalQty,
+          rationale: this.proposalRationale.trim(),
+        }),
+      'Proposition enregistrée.',
+    );
+  }
+  protected vote(decisionId: string, vote: 'FOR' | 'AGAINST' | 'ABSTAIN'): void {
+    void this.run(() => this.api.voteDecision(this.roomId(), decisionId, vote), 'Vote enregistré.');
+  }
+  protected executeDecision(decisionId: string): void {
+    void this.run(() => this.api.executeDecision(this.roomId(), decisionId), 'Décision exécutée via le moteur.');
   }
 
   protected async trade(): Promise<void> {

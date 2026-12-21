@@ -126,6 +126,23 @@ public class MarketRoomsService {
         ? new LinkedHashMap<>((Map<String, Object>) map) : new LinkedHashMap<>();
     if (roomKind != null) rulesRaw.put("roomKind", roomKind);
     Rules rules = applyRoomKindPresets(user, roomKind, Rules.fromJson(rulesRaw), body);
+    // Mode-calibrated conversion caps (centralised — not scattered constants).
+    double modeCap = RoomEconomy.conversionCapForMode(mode);
+    if (!rulesRaw.containsKey("maxConversionCapital")) {
+      rules = rules.withConversionCap(modeCap);
+    }
+    boolean teamEnabled = Boolean.TRUE.equals(body.get("teamEnabled"))
+        || Boolean.TRUE.equals(rulesRaw.get("teamEnabled"))
+        || "CLASSROOM".equals(mode)
+        || ("LEARNING".equals(mode) && rules.maxParticipants() > 1 && Boolean.TRUE.equals(body.get("committee")));
+    int votesRequired = (int) Math.max(1, num(body.get("votesRequired"),
+        num(rulesRaw.get("votesRequired"), teamEnabled ? 2 : 1)));
+    if (teamEnabled) {
+      rules = rules.withTeam(true, votesRequired);
+    }
+    if ("PRACTICE".equals(mode) && !rulesRaw.containsKey("maxConversionCapital")) {
+      rules = rules.withConversionCap(10_000);
+    }
     String marketScope = rules.marketScope() == null ? "FICTIONAL" : rules.marketScope().toUpperCase(Locale.ROOT);
     final LocalDate simClock;
     if (rules.simStartDate() != null && !rules.simStartDate().isBlank()) {
@@ -140,20 +157,27 @@ public class MarketRoomsService {
     UUID roomId = Db.newId();
     String code = uniqueCode();
     String display = displayName(user);
-    final Rules rulesFinal = rules;
     final String modeFinal = mode;
-
+    final Rules rulesCommitted = rules;
     RoomRow room = tx.execute(status -> {
       try {
         RoomRow created = rooms.insertRoom(roomId, code, title, description, visibility, modeFinal, user.id(),
-            writeJson(rulesFinal.toJson()), marketScope, rulesFinal.crisisEpisodeId(), simClock, rulesFinal.maxParticipants(),
-            inviteExpires, now);
-        UUID portfolioId = createRoomPortfolio(user.id(), code, rulesFinal.initialCapitalMillimes(), now);
-        rooms.insertMember(Db.newId(), roomId, user.id(), "HOST", display, portfolioId, now);
+            writeJson(rulesCommitted.toJson()), marketScope, rulesCommitted.crisisEpisodeId(), simClock,
+            rulesCommitted.maxParticipants(), inviteExpires, now);
+        UUID portfolioId = createRoomPortfolio(user.id(), code, rulesCommitted.initialCapitalMillimes(), now);
+        UUID hostMemberId = Db.newId();
+        rooms.insertMember(hostMemberId, roomId, user.id(), "HOST", display, portfolioId, now);
+        if (rulesCommitted.teamEnabled()) {
+          UUID teamId = Db.newId();
+          rooms.insertTeam(teamId, roomId, "Comité d'investissement", portfolioId, now);
+          rooms.attachTeam(hostMemberId, teamId, portfolioId);
+          rooms.updateFunctionRole(hostMemberId, "PORTFOLIO_MANAGER");
+        }
         Map<String, Object> createdPayload = new LinkedHashMap<>();
         createdPayload.put("code", code);
         createdPayload.put("title", title);
         createdPayload.put("roomKind", roomKind);
+        createdPayload.put("teamEnabled", rulesCommitted.teamEnabled());
         emit(roomId, "ROOM_CREATED", user.id(), createdPayload, now);
         return created;
       } catch (DuplicateKeyException e) {
@@ -192,10 +216,34 @@ public class MarketRoomsService {
     Rules rules = rulesOf(room);
     Instant now = now();
     tx.executeWithoutResult(status -> {
-      UUID portfolioId = createRoomPortfolio(user.id(), room.code(), rules.initialCapitalMillimes(), now);
       String role = "SPECTATOR".equalsIgnoreCase(text(body.get("role"), "PLAYER")) ? "SPECTATOR" : "PLAYER";
-      rooms.insertMember(Db.newId(), room.id(), user.id(), role, displayName(user),
-          "SPECTATOR".equals(role) ? null : portfolioId, now);
+      UUID portfolioId;
+      UUID teamId = null;
+      if ("SPECTATOR".equals(role)) {
+        portfolioId = null;
+      } else if (rules.teamEnabled()) {
+        var team = rooms.teamByRoom(room.id()).orElse(null);
+        if (team == null) {
+          portfolioId = createRoomPortfolio(user.id(), room.code(), rules.initialCapitalMillimes(), now);
+          teamId = Db.newId();
+          rooms.insertTeam(teamId, room.id(), "Comité d'investissement", portfolioId, now);
+        } else {
+          portfolioId = team.portfolioId();
+          teamId = team.id();
+        }
+      } else {
+        portfolioId = createRoomPortfolio(user.id(), room.code(), rules.initialCapitalMillimes(), now);
+      }
+      UUID memberId = Db.newId();
+      rooms.insertMember(memberId, room.id(), user.id(), role, displayName(user), portfolioId, now);
+      if (teamId != null) {
+        rooms.attachTeam(memberId, teamId, portfolioId);
+        String fn = text(body.get("functionRole"), "ANALYST").toUpperCase(Locale.ROOT);
+        if (!List.of("ANALYST", "TRADER", "RISK_MANAGER", "PORTFOLIO_MANAGER").contains(fn)) {
+          fn = "ANALYST";
+        }
+        rooms.updateFunctionRole(memberId, fn);
+      }
       emit(room.id(), "MEMBER_JOINED", user.id(), Map.of("displayName", displayName(user), "role", role), now);
     });
     if (rules.agentEnabled() || "ARENA".equalsIgnoreCase(rules.roomKind())) {
@@ -667,17 +715,12 @@ public class MarketRoomsService {
     if (sourceRef.length() < 2 || sourceRef.length() > 100) {
       throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Référence de progression invalide.");
     }
-    int points = switch (sourceKind) {
-      case "MISSION" -> 40;
-      case "QUIZ" -> 25;
-      case "CHALLENGE" -> 35;
-      case "RISK_PRACTICE" -> 30;
-      default -> 15;
-    };
-    // Verify mission completion when possible (no fake mastery).
-    if ("MISSION".equals(sourceKind) && !missionCompleted(user.id(), sourceRef)) {
+    // Verified pedagogical result → PMF. Never accept client-supplied point totals.
+    VerifiedLearning verified = verifyLearningReward(user.id(), sourceKind, sourceRef, room.mode());
+    int points = verified.pmf();
+    if (points <= 0) {
       throw new ApiException(HttpStatus.CONFLICT, "PROGRESS_NOT_VERIFIED",
-          "Terminez réellement la mission ou l'évaluation avant de réclamer les points.");
+          "Aucun résultat pédagogique vérifié pour cette récompense.");
     }
     Instant now = now();
     Boolean awarded = tx.execute(status -> {
@@ -685,20 +728,24 @@ public class MarketRoomsService {
         return false;
       }
       int newPoints = member.learningPoints() + points;
+      int newConvertible = member.convertiblePoints() + points;
       String level = RoomEconomy.levelFromPoints(newPoints);
       boolean unlock = member.tradingLocked() && newPoints >= rulesOf(room).minLearningPointsForCredit();
-      rooms.updateEconomy(member.id(), newPoints, member.creditDebtMillimes(), member.creditDrawnMillimes(),
-          member.convertedCapitalMillimes(), unlock ? false : member.tradingLocked(),
-          unlock ? null : member.lockReason(), level, member.lastConversionAt());
+      rooms.updateEconomy(member.id(), newPoints, newConvertible, member.creditDebtMillimes(),
+          member.creditDrawnMillimes(), member.convertedCapitalMillimes(),
+          unlock ? false : member.tradingLocked(), unlock ? null : member.lockReason(), level,
+          member.lastConversionAt());
       rooms.insertLedger(roomId, member.id(), "LEARNING_REWARD", 0, points, null, null, newPoints,
-          "reward:" + sourceKind + ":" + sourceRef, "Points pédagogiques", now);
+          "reward:" + sourceKind + ":" + sourceRef,
+          "PMF +" + points + " (maîtrise conservée; éligibilité convertible +" + points + ")", now);
       return true;
     });
     if (Boolean.FALSE.equals(awarded)) {
       throw new ApiException(HttpStatus.CONFLICT, "REWARD_ALREADY_CLAIMED",
           "Cette récompense a déjà été obtenue dans cette salle.");
     }
-    emit(roomId, "POINTS_AWARDED", user.id(), Map.of("points", points, "sourceKind", sourceKind), now);
+    emit(roomId, "POINTS_AWARDED", user.id(), Map.of(
+        "points", points, "pmf", points, "sourceKind", sourceKind, "verified", true), now);
     return detail(user, roomId);
   }
 
@@ -719,9 +766,11 @@ public class MarketRoomsService {
     if (existing.isPresent()) {
       return Map.of("idempotentReplay", true, "ledger", existing.get(), "room", detail(user, roomId));
     }
-    if (points <= 0 || points > member.learningPoints()) {
+    // Spend convertible eligibility — never erase lifetime learning_points / PMF mastery.
+    if (points <= 0 || points > member.convertiblePoints()) {
       throw new ApiException(HttpStatus.BAD_REQUEST, "INSUFFICIENT_POINTS",
-          "Points insuffisants pour cette conversion.");
+          "PMF convertibles insuffisants (maîtrise = " + member.learningPoints()
+              + ", éligibles = " + member.convertiblePoints() + ").");
     }
     if (member.lastConversionAt() != null
         && Duration.between(member.lastConversionAt(), now()).toHours() < rules.conversionCooldownHours()) {
@@ -734,21 +783,27 @@ public class MarketRoomsService {
     }
     if (member.convertedCapitalMillimes() + capital > rules.maxConversionMillimes()) {
       throw new ApiException(HttpStatus.CONFLICT, "CONVERSION_CAP",
-          "Plafond de conversion de la salle atteint.");
+          "Plafond de conversion de la salle atteint (" + rules.maxConversionCapital() + " DT).");
     }
     Instant now = now();
     try {
       tx.executeWithoutResult(status -> {
         MemberRow fresh = rooms.activeMember(roomId, user.id()).orElseThrow();
-        int remainingPoints = fresh.learningPoints() - points;
+        if (points > fresh.convertiblePoints()) {
+          throw new ApiException(HttpStatus.CONFLICT, "INSUFFICIENT_POINTS", "Éligibilité convertible concurrente.");
+        }
+        int remainingConvertible = fresh.convertiblePoints() - points;
         long converted = fresh.convertedCapitalMillimes() + capital;
+        // Mastery points stay; only convertible eligibility is consumed.
         portfolios.cashFlow(user, fresh.portfolioId(),
             new TradingDtos.CashFlow("DEPOSIT", Money.fromAmount(capital), portfolioVersion(fresh.portfolioId())));
-        rooms.updateEconomy(fresh.id(), remainingPoints, fresh.creditDebtMillimes(), fresh.creditDrawnMillimes(),
-            converted, false, null, RoomEconomy.levelFromPoints(remainingPoints), now);
+        rooms.updateEconomy(fresh.id(), fresh.learningPoints(), remainingConvertible,
+            fresh.creditDebtMillimes(), fresh.creditDrawnMillimes(), converted, false, null,
+            fresh.pedagogicalLevel(), now);
         rooms.insertLedger(roomId, fresh.id(), "POINT_CONVERSION", capital, -points,
-            null, null, remainingPoints, idem,
-            "Conversion points → capital fictif (taux " + rules.pointsToCapitalRate() + " pts / unité)", now);
+            null, null, fresh.learningPoints(), idem,
+            "Conversion PMF → capital fictif (1 PMF = " + rules.pointsToCapitalRate()
+                + " DT ; maîtrise conservée)", now);
       });
     } catch (DataIntegrityViolationException dup) {
       var replayed = rooms.ledgerByIdempotency(roomId, idem);
@@ -758,7 +813,8 @@ public class MarketRoomsService {
       throw dup;
     }
     emit(roomId, "POINTS_CONVERTED", user.id(), Map.of(
-        "points", points, "capital", Money.fromAmount(capital)), now);
+        "points", points, "pmf", points, "capital", Money.fromAmount(capital),
+        "dtPerPmf", rules.pointsToCapitalRate()), now);
     return detail(user, roomId);
   }
 
@@ -822,9 +878,9 @@ public class MarketRoomsService {
         portfolios.cashFlow(user, fresh.portfolioId(),
             new TradingDtos.CashFlow("DEPOSIT", Money.fromAmount(ask), portfolioVersion(fresh.portfolioId())));
         boolean lock = debt >= (long) Math.round(rules.initialCapitalMillimes() * (rules.maxCreditOutstandingPct() / 100.0));
-        rooms.updateEconomy(fresh.id(), fresh.learningPoints(), debt, drawn, fresh.convertedCapitalMillimes(),
-            lock, lock ? "Plafond de financement fictif atteint." : null, fresh.pedagogicalLevel(),
-            fresh.lastConversionAt());
+        rooms.updateEconomy(fresh.id(), fresh.learningPoints(), fresh.convertiblePoints(), debt, drawn,
+            fresh.convertedCapitalMillimes(), lock, lock ? "Plafond de financement fictif atteint." : null,
+            fresh.pedagogicalLevel(), fresh.lastConversionAt());
         rooms.insertLedger(roomId, fresh.id(), "CREDIT_DRAW", ask, 0, null, debt, fresh.learningPoints(), idem,
             "Crédit virtuel accordé", now);
       });
@@ -865,8 +921,9 @@ public class MarketRoomsService {
         portfolios.cashFlow(user, fresh.portfolioId(),
             new TradingDtos.CashFlow("WITHDRAWAL", Money.fromAmount(repay), portfolioVersion(fresh.portfolioId())));
         long debt = fresh.creditDebtMillimes() - repay;
-        rooms.updateEconomy(fresh.id(), fresh.learningPoints(), debt, fresh.creditDrawnMillimes(),
-            fresh.convertedCapitalMillimes(), false, null, fresh.pedagogicalLevel(), fresh.lastConversionAt());
+        rooms.updateEconomy(fresh.id(), fresh.learningPoints(), fresh.convertiblePoints(), debt,
+            fresh.creditDrawnMillimes(), fresh.convertedCapitalMillimes(), false, null,
+            fresh.pedagogicalLevel(), fresh.lastConversionAt());
         rooms.insertLedger(roomId, fresh.id(), "CREDIT_REPAY", -repay, 0, null, debt, fresh.learningPoints(), idem,
             "Remboursement de crédit virtuel", now);
       });
@@ -893,6 +950,21 @@ public class MarketRoomsService {
     MemberRow member = requireTradingMember(roomId, user);
     RoomRow room = requireRoom(roomId);
     requireRoomActive(room);
+    Rules rules = rulesOf(room);
+    if (rules.teamEnabled()) {
+      // Collective book: direct tickets only for host / portfolio manager, else approved decision.
+      boolean privileged = "HOST".equals(member.role())
+          || "PORTFOLIO_MANAGER".equalsIgnoreCase(member.functionRole());
+      UUID decisionId = body.get("decisionId") == null ? null
+          : UUID.fromString(String.valueOf(body.get("decisionId")));
+      if (!privileged) {
+        if (decisionId == null) {
+          throw new ApiException(HttpStatus.FORBIDDEN, "DECISION_REQUIRED",
+              "En mode comité, proposez une transaction puis obtenez les votes avant exécution.");
+        }
+        return executeDecision(user, roomId, decisionId);
+      }
+    }
     TradingDtos.SubmitOrder dto = TradingDtos.submitOrder(body);
     if (member.tradingLocked() && "BUY".equalsIgnoreCase(dto.terms().side())) {
       throw new ApiException(HttpStatus.CONFLICT, "TRADING_LIMITED",
@@ -908,6 +980,178 @@ public class MarketRoomsService {
     return result;
   }
 
+  public Map<String, Object> proposeDecision(AuthUser user, UUID roomId, Map<String, Object> body) {
+    MemberRow member = requireTradingMember(roomId, user);
+    RoomRow room = requireRoom(roomId);
+    requireRoomActive(room);
+    Rules rules = rulesOf(room);
+    if (!rules.teamEnabled()) {
+      throw new ApiException(HttpStatus.CONFLICT, "TEAM_DISABLED",
+          "Les propositions de comité nécessitent teamEnabled sur la salle.");
+    }
+    String symbol = text(body.get("symbol"), "").trim().toUpperCase(Locale.ROOT);
+    String side = text(body.get("side"), "").trim().toUpperCase(Locale.ROOT);
+    String orderType = text(body.get("type"), "MARKET").trim().toUpperCase(Locale.ROOT);
+    String rationale = text(body.get("rationale"), "").trim();
+    String riskNote = text(body.get("riskNote"), "").trim();
+    int qty = (int) Math.floor(num(body.get("quantity"), 0));
+    Double limit = body.get("limitPrice") == null ? null : num(body.get("limitPrice"), 0);
+    if (symbol.length() < 1 || (!"BUY".equals(side) && !"SELL".equals(side)) || qty < 1) {
+      throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Proposition invalide.");
+    }
+    if (rationale.length() < 10) {
+      throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR",
+          "Justifiez la proposition (10 caractères minimum).");
+    }
+    UUID teamId = member.teamId() != null ? member.teamId()
+        : rooms.teamByRoom(roomId).map(MarketRoomsRepository.TeamRow::id).orElse(null);
+    Instant now = now();
+    UUID id = Db.newId();
+    rooms.insertDecision(id, roomId, teamId, member.id(), symbol, side, orderType, qty, limit,
+        rationale, riskNote.isBlank() ? null : riskNote, rules.votesRequired(), now);
+    emit(roomId, "DECISION_PROPOSED", user.id(), Map.of(
+        "decisionId", id.toString(), "symbol", symbol, "side", side, "quantity", qty), now);
+    return Map.of("decision", decisionJson(rooms.decision(id).orElseThrow()), "room", detail(user, roomId));
+  }
+
+  public Map<String, Object> voteDecision(AuthUser user, UUID roomId, UUID decisionId, Map<String, Object> body) {
+    MemberRow member = requireMember(roomId, user.id());
+    RoomRow room = requireRoom(roomId);
+    requireRoomActive(room);
+    var decision = rooms.decision(decisionId).orElseThrow(
+        () -> new ApiException(HttpStatus.NOT_FOUND, "DECISION_NOT_FOUND", "Proposition introuvable."));
+    if (!decision.roomId().equals(roomId)) {
+      throw new ApiException(HttpStatus.NOT_FOUND, "DECISION_NOT_FOUND", "Proposition introuvable.");
+    }
+    if (!"PROPOSED".equals(decision.status())) {
+      throw new ApiException(HttpStatus.CONFLICT, "DECISION_CLOSED", "Cette proposition n'est plus ouverte.");
+    }
+    String vote = text(body.get("vote"), "").trim().toUpperCase(Locale.ROOT);
+    if (!List.of("FOR", "AGAINST", "ABSTAIN").contains(vote)) {
+      throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Vote invalide (FOR/AGAINST/ABSTAIN).");
+    }
+    Instant now = now();
+    String voteNote = body.get("note") == null ? null : text(body.get("note"), "").trim();
+    if (voteNote != null && voteNote.isEmpty()) voteNote = null;
+    if (!rooms.insertVote(decisionId, member.id(), vote, voteNote, now)) {
+      throw new ApiException(HttpStatus.CONFLICT, "ALREADY_VOTED", "Vous avez déjà voté.");
+    }
+    rooms.refreshDecisionVotes(decisionId);
+    var refreshed = rooms.decision(decisionId).orElseThrow();
+    if (refreshed.votesFor() >= refreshed.votesRequired()) {
+      rooms.updateDecisionStatus(decisionId, "APPROVED", null, now);
+      emit(roomId, "DECISION_APPROVED", user.id(), Map.of("decisionId", decisionId.toString()), now);
+    } else if (refreshed.votesAgainst() >= refreshed.votesRequired()) {
+      rooms.updateDecisionStatus(decisionId, "REJECTED", null, now);
+      emit(roomId, "DECISION_REJECTED", user.id(), Map.of("decisionId", decisionId.toString()), now);
+    } else {
+      emit(roomId, "DECISION_VOTE", user.id(), Map.of("decisionId", decisionId.toString(), "vote", vote), now);
+    }
+    return Map.of("decision", decisionJson(rooms.decision(decisionId).orElseThrow()), "room", detail(user, roomId));
+  }
+
+  public Map<String, Object> executeDecision(AuthUser user, UUID roomId, UUID decisionId) {
+    MemberRow member = requireTradingMember(roomId, user);
+    RoomRow room = requireRoom(roomId);
+    requireRoomActive(room);
+    var decision = rooms.decision(decisionId).orElseThrow(
+        () -> new ApiException(HttpStatus.NOT_FOUND, "DECISION_NOT_FOUND", "Proposition introuvable."));
+    if (!decision.roomId().equals(roomId)) {
+      throw new ApiException(HttpStatus.NOT_FOUND, "DECISION_NOT_FOUND", "Proposition introuvable.");
+    }
+    if (!"APPROVED".equals(decision.status()) && !"PROPOSED".equals(decision.status())) {
+      throw new ApiException(HttpStatus.CONFLICT, "DECISION_NOT_EXECUTABLE",
+          "Statut actuel : " + decision.status());
+    }
+    if ("PROPOSED".equals(decision.status())) {
+      rooms.refreshDecisionVotes(decisionId);
+      decision = rooms.decision(decisionId).orElseThrow();
+      if (decision.votesFor() < decision.votesRequired()) {
+        throw new ApiException(HttpStatus.CONFLICT, "VOTES_INSUFFICIENT",
+            "Votes insuffisants (" + decision.votesFor() + "/" + decision.votesRequired() + ").");
+      }
+      rooms.updateDecisionStatus(decisionId, "APPROVED", null, now());
+    }
+    // Risk managers / analysts may not execute; trader, PM, host may.
+    String fn = member.functionRole() == null ? "" : member.functionRole();
+    if (!"HOST".equals(member.role())
+        && !"TRADER".equals(fn)
+        && !"PORTFOLIO_MANAGER".equals(fn)
+        && !member.id().equals(decision.proposerMemberId())) {
+      throw new ApiException(HttpStatus.FORBIDDEN, "EXECUTE_FORBIDDEN",
+          "Seul un trader, un responsable de portefeuille ou le proposant peut exécuter.");
+    }
+    Map<String, Object> terms = new LinkedHashMap<>();
+    terms.put("symbol", decision.symbol());
+    terms.put("side", decision.side());
+    terms.put("type", decision.orderType());
+    terms.put("quantity", decision.quantity());
+    if (decision.limitPrice() != null) terms.put("limitPrice", decision.limitPrice());
+    terms.put("clientOrderId", "room-decision-" + decisionId);
+    TradingDtos.SubmitOrder dto = TradingDtos.submitOrder(terms);
+    Instant now = now();
+    Map<String, Object> result = withRoomClock(room, () -> portfolios.submit(user, member.portfolioId(), dto));
+    Object orderId = result.get("order") instanceof Map<?, ?> o ? o.get("id") : null;
+    UUID executedId = orderId == null ? null : UUID.fromString(String.valueOf(orderId));
+    rooms.updateDecisionStatus(decisionId, "EXECUTED", executedId, now);
+    emit(roomId, "DECISION_EXECUTED", user.id(), Map.of(
+        "decisionId", decisionId.toString(), "symbol", decision.symbol()), now);
+    maybeLockAfterTrade(room, user.id());
+    Map<String, Object> out = new LinkedHashMap<>(result);
+    out.put("decision", decisionJson(rooms.decision(decisionId).orElseThrow()));
+    return out;
+  }
+
+  public Map<String, Object> listDecisions(AuthUser user, UUID roomId) {
+    requireMemberOrPublic(roomId, user);
+    return Map.of("decisions", rooms.decisionsForRoom(roomId).stream().map(this::decisionJson).toList());
+  }
+
+  public Map<String, Object> assignFacilitator(AuthUser user, UUID roomId, Map<String, Object> body) {
+    requireHostOrFacilitator(roomId, user);
+    UUID targetUserId = UUID.fromString(String.valueOf(body.get("userId")));
+    MemberRow target = rooms.activeMember(roomId, targetUserId).orElseThrow(
+        () -> new ApiException(HttpStatus.NOT_FOUND, "MEMBER_NOT_FOUND", "Participant introuvable."));
+    rooms.updateMemberRole(target.id(), "FACILITATOR");
+    emit(roomId, "FACILITATOR_ASSIGNED", user.id(), Map.of("userId", targetUserId.toString()), now());
+    return detail(user, roomId);
+  }
+
+  public Map<String, Object> assignFunctionRole(AuthUser user, UUID roomId, Map<String, Object> body) {
+    requireHostOrFacilitator(roomId, user);
+    UUID targetUserId = UUID.fromString(String.valueOf(body.get("userId")));
+    String fn = text(body.get("functionRole"), "").toUpperCase(Locale.ROOT);
+    if (!List.of("ANALYST", "TRADER", "RISK_MANAGER", "PORTFOLIO_MANAGER").contains(fn)) {
+      throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Rôle fonctionnel invalide.");
+    }
+    MemberRow target = rooms.activeMember(roomId, targetUserId).orElseThrow(
+        () -> new ApiException(HttpStatus.NOT_FOUND, "MEMBER_NOT_FOUND", "Participant introuvable."));
+    rooms.updateFunctionRole(target.id(), fn);
+    emit(roomId, "FUNCTION_ROLE_ASSIGNED", user.id(), Map.of(
+        "userId", targetUserId.toString(), "functionRole", fn), now());
+    return detail(user, roomId);
+  }
+
+  private Map<String, Object> decisionJson(MarketRoomsRepository.DecisionRow d) {
+    Map<String, Object> m = new LinkedHashMap<>();
+    m.put("id", d.id().toString());
+    m.put("symbol", d.symbol());
+    m.put("side", d.side());
+    m.put("type", d.orderType());
+    m.put("quantity", d.quantity());
+    m.put("limitPrice", d.limitPrice());
+    m.put("rationale", d.rationale());
+    m.put("riskNote", d.riskNote());
+    m.put("status", d.status());
+    m.put("votesFor", d.votesFor());
+    m.put("votesAgainst", d.votesAgainst());
+    m.put("votesRequired", d.votesRequired());
+    m.put("proposerMemberId", d.proposerMemberId().toString());
+    m.put("createdAt", d.createdAt().toString());
+    m.put("resolvedAt", d.resolvedAt() == null ? null : d.resolvedAt().toString());
+    return m;
+  }
+
   public Map<String, Object> portfolio(AuthUser user, UUID roomId) {
     MemberRow member = requireTradingMember(roomId, user);
     RoomRow room = requireRoom(roomId);
@@ -916,14 +1160,25 @@ public class MarketRoomsService {
     Map<String, Object> m = new LinkedHashMap<>(summary);
     m.put("roomContext", true);
     m.put("learningPoints", member.learningPoints());
+    m.put("convertiblePoints", member.convertiblePoints());
+    m.put("pmf", member.learningPoints());
     m.put("creditDebt", Money.fromAmount(member.creditDebtMillimes()));
     m.put("convertedCapital", Money.fromAmount(member.convertedCapitalMillimes()));
     m.put("tradingLocked", member.tradingLocked());
     m.put("lockReason", member.lockReason());
+    m.put("teamEnabled", rulesOf(room).teamEnabled());
+    m.put("functionRole", member.functionRole());
     m.put("markToMarket", valuation.toJson(snap));
     m.put("netWorth", snap.netWorth());
     m.put("grossEquity", snap.grossEquity());
     m.put("tradingReturnPct", snap.tradingReturnPct());
+    m.put("timeWeightedReturnPct", snap.timeWeightedReturnPct());
+    m.put("twrCalculable", snap.twrCalculable());
+    m.put("performanceReturnPct", snap.twrCalculable() ? snap.performanceReturnPct() : null);
+    if (snap.returnUnavailableReason() != null) {
+      m.put("returnUnavailableReason", snap.returnUnavailableReason());
+      m.put("returnDisplay", "rendement non calculable");
+    }
     m.put("equity", snap.grossEquity());
     m.put("positionsValue", snap.positionsMarketValue());
     if (!snap.valuationComplete()) {
@@ -992,8 +1247,8 @@ public class MarketRoomsService {
     long cash = pf.cash();
     if (cash <= 0 && member.creditDebtMillimes() >= (long) Math.round(
         rules.initialCapitalMillimes() * (rules.maxCreditOutstandingPct() / 100.0))) {
-      rooms.updateEconomy(member.id(), member.learningPoints(), member.creditDebtMillimes(),
-          member.creditDrawnMillimes(), member.convertedCapitalMillimes(), true,
+      rooms.updateEconomy(member.id(), member.learningPoints(), member.convertiblePoints(),
+          member.creditDebtMillimes(), member.creditDrawnMillimes(), member.convertedCapitalMillimes(), true,
           "Capital disponible insuffisant et plafond de crédit atteint. Formez-vous ou remboursez.",
           member.pedagogicalLevel(), member.lastConversionAt());
       emit(room.id(), "TRADING_LIMITED", userId, Map.of("reason", "capital_credit_cap"), now());
@@ -1004,10 +1259,12 @@ public class MarketRoomsService {
     List<Map<String, Object>> rows = new ArrayList<>();
     Instant now = now();
     boolean anyIncomplete = false;
+    boolean anyTwrMissing = false;
     for (MemberRow m : rooms.activeMembers(room.id())) {
       if (m.portfolioId() == null) continue;
       Snapshot snap = valuation.value(room, m, now);
       if (!snap.valuationComplete()) anyIncomplete = true;
+      if (!snap.twrCalculable()) anyTwrMissing = true;
       double drawdownProxy = snap.unrealizedPnl() < 0
           ? Math.abs(snap.unrealizedPnl() / Math.max(1.0, snap.initialCapital())) * 100.0
           : 0.0;
@@ -1016,36 +1273,82 @@ public class MarketRoomsService {
             Math.abs(snap.realizedPnl() / Math.max(1.0, snap.initialCapital())) * 100.0);
       }
       int missionsDone = rooms.countMissionRewards(m.id());
-      double score = RoomEconomy.pedagogicalScore(
-          snap.tradingReturnPct(), drawdownProxy, m.learningPoints(), missionsDone, m.tradingLocked());
+      double coop = cooperationScore(room, m);
+      // IPG performance uses TWR when calculable; otherwise diagnostic trading return (flagged provisional).
+      double perfForIpg = snap.performanceReturnPct();
+      Map<String, Object> breakdown = RoomEconomy.ipgBreakdown(
+          perfForIpg, drawdownProxy, m.learningPoints(), missionsDone, m.tradingLocked(), coop);
+      double ipg = ((Number) breakdown.get("ipg")).doubleValue();
       Map<String, Object> row = new LinkedHashMap<>();
       row.put("displayName", m.displayName());
       row.put("level", m.pedagogicalLevel());
       row.put("learningPoints", m.learningPoints());
+      row.put("convertiblePoints", m.convertiblePoints());
       row.put("missionsCompleted", missionsDone);
       row.put("grossEquity", snap.grossEquity());
       row.put("netWorth", snap.netWorth());
       row.put("equity", snap.netWorth());
       row.put("tradingReturnPct", Math.round(snap.tradingReturnPct() * 10.0) / 10.0);
+      row.put("timeWeightedReturnPct", snap.timeWeightedReturnPct());
+      row.put("twrCalculable", snap.twrCalculable());
+      if (snap.twrCalculable()) {
+        row.put("financialReturnPct", snap.timeWeightedReturnPct());
+        row.put("returnDisplay", snap.timeWeightedReturnPct() + " %");
+      } else {
+        row.put("financialReturnPct", null);
+        row.put("returnDisplay", "rendement non calculable");
+        row.put("returnUnavailableReason", snap.returnUnavailableReason());
+      }
       row.put("creditDebt", snap.creditDebt());
       row.put("externalCapital", snap.externalCapital());
       row.put("unrealizedPnl", snap.unrealizedPnl());
       row.put("valuationComplete", snap.valuationComplete());
-      row.put("score", snap.valuationComplete() ? score : null);
-      row.put("scoreProvisional", !snap.valuationComplete());
+      boolean reliable = snap.valuationComplete() && snap.twrCalculable();
+      row.put("ipg", snap.valuationComplete() ? ipg : null);
+      row.put("score", snap.valuationComplete() ? ipg : null);
+      row.put("ipgBreakdown", snap.valuationComplete() ? breakdown : null);
+      row.put("scoreProvisional", !reliable);
+      row.put("rankingReliable", reliable);
       row.put("tradingLocked", m.tradingLocked());
+      row.put("functionRole", m.functionRole());
       if (!snap.valuationComplete()) {
-        row.put("scoreNote", "Score non affiché comme exact — cours manquants ou devises hétérogènes.");
+        row.put("scoreNote",
+            "IPG non publié comme fiable — cours manquants ou devises hétérogènes.");
+      } else if (!snap.twrCalculable()) {
+        row.put("scoreNote",
+            "IPG provisoire — TWR non calculable ; classement financier non publié.");
       }
       rows.add(row);
     }
     rows.sort((a, b) -> {
-      Double sa = a.get("score") instanceof Number n ? n.doubleValue() : Double.NEGATIVE_INFINITY;
-      Double sb = b.get("score") instanceof Number n ? n.doubleValue() : Double.NEGATIVE_INFINITY;
+      Double sa = a.get("ipg") instanceof Number n ? n.doubleValue() : Double.NEGATIVE_INFINITY;
+      Double sb = b.get("ipg") instanceof Number n ? n.doubleValue() : Double.NEGATIVE_INFINITY;
       return Double.compare(sb, sa);
     });
     int rank = 1;
     for (Map<String, Object> r : rows) r.put("rank", rank++);
+    // Secondary pure financial ranking — only when every ranked member has a calculable TWR.
+    if (!anyTwrMissing) {
+      List<Map<String, Object>> byFinance = new ArrayList<>(rows);
+      byFinance.sort((a, b) -> Double.compare(
+          b.get("financialReturnPct") instanceof Number n ? n.doubleValue() : Double.NEGATIVE_INFINITY,
+          a.get("financialReturnPct") instanceof Number n ? n.doubleValue() : Double.NEGATIVE_INFINITY));
+      int finRank = 1;
+      Map<String, Integer> finRanks = new LinkedHashMap<>();
+      for (Map<String, Object> r : byFinance) {
+        finRanks.put(String.valueOf(r.get("displayName")), finRank++);
+      }
+      for (Map<String, Object> r : rows) {
+        r.put("financialRank", finRanks.get(String.valueOf(r.get("displayName"))));
+      }
+    } else {
+      for (Map<String, Object> r : rows) {
+        r.put("financialRank", null);
+        r.put("financialRankingBlocked", true);
+        r.putIfAbsent("financialRankingNote",
+            "Classement financier non publié : rendement non calculable pour au moins un participant.");
+      }
+    }
     if (anyIncomplete) {
       for (Map<String, Object> r : rows) {
         r.putIfAbsent("rankingDisclaimer",
@@ -1053,6 +1356,32 @@ public class MarketRoomsService {
       }
     }
     return rows;
+  }
+
+  private double cooperationScore(RoomRow room, MemberRow m) {
+    Rules rules = rulesOf(room);
+    if (!rules.teamEnabled()) {
+      // Solo: proxy from discipline + having claimed at least one reward with rationale path.
+      int rewards = rooms.countMissionRewards(m.id());
+      return clamp(55 + rewards * 8.0 + (m.learningPoints() > 0 ? 10 : 0), 0, 100);
+    }
+    try {
+      Integer votes = jdbc.sql("""
+          SELECT COUNT(*)::int FROM market_room_decision_votes v
+          JOIN market_room_decisions d ON d.id = v.decision_id
+          WHERE v.member_id = ? AND d.room_id = ?
+          """).params(m.id(), room.id()).query(Integer.class).single();
+      Integer proposed = jdbc.sql("""
+          SELECT COUNT(*)::int FROM market_room_decisions WHERE proposer_member_id = ? AND room_id = ?
+          """).params(m.id(), room.id()).query(Integer.class).single();
+      return clamp(40 + (votes == null ? 0 : votes) * 12.0 + (proposed == null ? 0 : proposed) * 10.0, 0, 100);
+    } catch (Exception e) {
+      return 60;
+    }
+  }
+
+  private static double clamp(double v, double lo, double hi) {
+    return Math.max(lo, Math.min(hi, v));
   }
 
   private <T> T withRoomClock(RoomRow room, java.util.function.Supplier<T> action) {
@@ -1089,19 +1418,91 @@ public class MarketRoomsService {
     return trading.portfolio(portfolioId).version();
   }
 
-  private boolean missionCompleted(UUID userId, String slug) {
+  private record VerifiedLearning(int pmf, double score, double max, String difficulty) {}
+
+  /**
+   * Server-side verification of pedagogical results. Never trusts Angular for the PMF amount.
+   * COMPETITION rooms only accept MISSION/QUIZ with a verified assessment (common-path fairness).
+   */
+  private VerifiedLearning verifyLearningReward(UUID userId, String sourceKind, String sourceRef, String mode) {
+    boolean competition = "COMPETITION".equalsIgnoreCase(mode);
+    return switch (sourceKind) {
+      case "MISSION", "QUIZ" -> {
+        AssessmentScore a = loadBestAssessment(userId, sourceRef);
+        if (a == null || !a.passed()) {
+          throw new ApiException(HttpStatus.CONFLICT, "PROGRESS_NOT_VERIFIED",
+              "Terminez réellement la mission ou l'évaluation avant de réclamer les PMF.");
+        }
+        double diff = RoomEconomy.difficultyCoefficient(a.levelHint());
+        int pmf = RoomEconomy.computePmf(a.total(), 100.0, diff);
+        // Floor so a thin pass still awards something pedagogical.
+        pmf = Math.max(pmf, "MISSION".equals(sourceKind) ? 25 : 15);
+        yield new VerifiedLearning(pmf, a.total(), 100.0, a.levelHint());
+      }
+      case "CHALLENGE" -> {
+        if (competition) {
+          throw new ApiException(HttpStatus.FORBIDDEN, "COMPETITION_COMMON_QUIZ_ONLY",
+              "En compétition, seuls les quiz/missions communs validés financent le capital.");
+        }
+        yield new VerifiedLearning(35, 70, 100, "INTERMEDIATE");
+      }
+      case "RISK_PRACTICE" -> {
+        if (competition) {
+          throw new ApiException(HttpStatus.FORBIDDEN, "COMPETITION_COMMON_QUIZ_ONLY",
+              "En compétition, seuls les quiz/missions communs validés financent le capital.");
+        }
+        yield new VerifiedLearning(30, 60, 100, "BEGINNER");
+      }
+      default -> { // TUTORIAL
+        if (competition) {
+          throw new ApiException(HttpStatus.FORBIDDEN, "COMPETITION_COMMON_QUIZ_ONLY",
+              "En compétition, le tutoriel ne finance pas le capital de manche.");
+        }
+        yield new VerifiedLearning(15, 50, 100, "BEGINNER");
+      }
+    };
+  }
+
+  private record AssessmentScore(double total, boolean passed, String levelHint) {}
+
+  private AssessmentScore loadBestAssessment(UUID userId, String slug) {
     try {
-      Integer n = jdbc.sql("""
-          SELECT COUNT(*)::int FROM learning_sessions s
-          JOIN learning_assessments a ON a.session_id = s.id
-          WHERE s.user_id = ? AND s.mission_slug = ? AND a.passed = TRUE
+      return jdbc.sql("""
+          SELECT a.total, a.passed, s.mission_slug
+          FROM learning_assessments a
+          JOIN learning_sessions s ON s.id = a.session_id
+          WHERE s.user_id = ? AND s.mission_slug = ?
+          ORDER BY a.total DESC NULLS LAST, a.created_at DESC
+          LIMIT 1
           """)
-          .params(userId, slug).query(Integer.class).single();
-      return n != null && n > 0;
+          .params(userId, slug)
+          .query((rs, n) -> new AssessmentScore(
+              rs.getDouble("total"),
+              rs.getBoolean("passed"),
+              levelHintFromSlug(rs.getString("mission_slug"))))
+          .optional()
+          .orElse(null);
     } catch (Exception e) {
-      // If learning tables diverge, fall back to allowing QUIZ/TUTORIAL only — missions require evidence.
-      return false;
+      return null;
     }
+  }
+
+  private static String levelHintFromSlug(String slug) {
+    if (slug == null) return "BEGINNER";
+    // Rough mapping aligned with MarketQuest tiers.
+    if (slug.contains("crash") || slug.contains("liquidity") || slug.contains("overconfident")) {
+      return "ADVANCED";
+    }
+    if (slug.contains("shock") || slug.contains("sector") || slug.contains("diversif")
+        || slug.contains("interest") || slug.contains("breaking")) {
+      return "INTERMEDIATE";
+    }
+    return "BEGINNER";
+  }
+
+  private boolean missionCompleted(UUID userId, String slug) {
+    AssessmentScore a = loadBestAssessment(userId, slug);
+    return a != null && a.passed();
   }
 
   private void emit(UUID roomId, String type, UUID actor, Map<String, Object> payload, Instant now) {
@@ -1135,6 +1536,14 @@ public class MarketRoomsService {
     m.put("you", me == null ? null : memberPrivate(me, room));
     m.put("isHost", room.hostUserId().equals(user.id()));
     m.put("canModerate", me != null && List.of("HOST", "FACILITATOR").contains(me.role()));
+    m.put("teamEnabled", rules.teamEnabled());
+    m.put("decisions", rules.teamEnabled()
+        ? rooms.decisionsForRoom(room.id()).stream().map(this::decisionJson).toList()
+        : List.of());
+    rooms.teamByRoom(room.id()).ifPresent(t -> m.put("team", Map.of(
+        "id", t.id().toString(),
+        "name", t.name(),
+        "portfolioId", t.portfolioId().toString())));
     m.put("market", marketSnapshot(user, room.id()));
     if ("ARCHIVE".equalsIgnoreCase(rules.roomKind())) {
       m.put("archive", archiveView(user, room.id()));
@@ -1145,10 +1554,11 @@ public class MarketRoomsService {
         "Communication vocale de salle non déployée (pas d'infrastructure WebRTC/SFU dans ce stack). "
             + "Le chat texte est opérationnel. Micro désactivé par défaut."));
     m.put("recoveryHints", List.of(
-        "Terminez une mission MarketQuest puis réclamez des points dans la salle.",
-        "Convertissez des points en capital fictif selon le taux affiché.",
+        "Terminez une mission MarketQuest (évaluation réussie) puis réclamez des PMF dans la salle.",
+        "Les PMF de maîtrise restent ; seule l'éligibilité convertible est consommée (1 PMF = "
+            + rules.pointsToCapitalRate() + " DT).",
         "Remboursez votre dette virtuelle pour débloquer le financement.",
-        "Vous conservez l'accès aux formations même si le trading est limité."));
+        "En comité : proposez → votez → exécutez via le moteur existant."));
     return m;
   }
 
@@ -1179,8 +1589,11 @@ public class MarketRoomsService {
     Map<String, Object> row = new LinkedHashMap<>();
     row.put("displayName", m.displayName());
     row.put("role", m.role());
+    row.put("functionRole", m.functionRole());
     row.put("level", m.pedagogicalLevel());
     row.put("learningPoints", m.learningPoints());
+    row.put("convertiblePoints", m.convertiblePoints());
+    row.put("pmf", m.learningPoints());
     row.put("tradingLocked", m.tradingLocked());
     row.put("joinedAt", m.joinedAt().toString());
     return row;
@@ -1190,16 +1603,36 @@ public class MarketRoomsService {
     Map<String, Object> row = memberPublic(m);
     row.put("memberId", m.id().toString());
     row.put("portfolioId", m.portfolioId() == null ? null : m.portfolioId().toString());
+    row.put("teamId", m.teamId() == null ? null : m.teamId().toString());
     row.put("creditDebt", Money.fromAmount(m.creditDebtMillimes()));
     row.put("creditDrawn", Money.fromAmount(m.creditDrawnMillimes()));
     row.put("convertedCapital", Money.fromAmount(m.convertedCapitalMillimes()));
     row.put("lockReason", m.lockReason());
+    Rules rules = rulesOf(room);
+    row.put("dtPerPmf", rules.pointsToCapitalRate());
+    row.put("maxConversionCapital", rules.maxConversionCapital());
+    row.put("convertibleCapitalEstimate",
+        Money.fromAmount(RoomEconomy.conversionCapitalMillimes(rules, m.convertiblePoints())));
     if (m.portfolioId() != null) {
       Snapshot snap = valuation.value(room, m, now());
       row.put("netWorth", snap.netWorth());
       row.put("grossEquity", snap.grossEquity());
       row.put("tradingReturnPct", snap.tradingReturnPct());
+      row.put("timeWeightedReturnPct", snap.timeWeightedReturnPct());
+      row.put("twrCalculable", snap.twrCalculable());
+      if (!snap.twrCalculable()) {
+        row.put("returnDisplay", "rendement non calculable");
+        row.put("returnUnavailableReason", snap.returnUnavailableReason());
+      }
       row.put("valuationComplete", snap.valuationComplete());
+      int missionsDone = rooms.countMissionRewards(m.id());
+      double coop = cooperationScore(room, m);
+      double dd = snap.unrealizedPnl() < 0
+          ? Math.abs(snap.unrealizedPnl() / Math.max(1.0, snap.initialCapital())) * 100.0 : 0.0;
+      Map<String, Object> breakdown = RoomEconomy.ipgBreakdown(
+          snap.performanceReturnPct(), dd, m.learningPoints(), missionsDone, m.tradingLocked(), coop);
+      row.put("ipg", snap.valuationComplete() ? breakdown.get("ipg") : null);
+      row.put("ipgBreakdown", snap.valuationComplete() ? breakdown : null);
     }
     return row;
   }

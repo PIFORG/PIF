@@ -139,14 +139,116 @@ class MarketRoomsDatabaseTest {
     assertThat(rooms.detail(host, UUID.fromString(roomId)).get("scoreExplanation")).isNotNull();
 
     Map<String, Object> pf = rooms.portfolio(guest, UUID.fromString(roomId));
-    assertThat(pf).containsKeys("netWorth", "markToMarket", "tradingReturnPct");
+    assertThat(pf).containsKeys("netWorth", "markToMarket", "tradingReturnPct", "twrCalculable");
     @SuppressWarnings("unchecked")
     Map<String, Object> mtm = (Map<String, Object>) pf.get("markToMarket");
-    assertThat(mtm.get("formula")).asString().contains("Valeur nette");
+    assertThat(mtm.get("formula")).asString().contains("TWR");
+    assertThat(mtm.get("twrCalculable")).isEqualTo(true);
+    assertThat(mtm.get("timeWeightedReturnPct")).isInstanceOf(Number.class);
 
     rooms.end(host, UUID.fromString(roomId));
     assertThatThrownBy(() -> rooms.join(newInvestor("late"), Map.of("code", code)))
         .isInstanceOf(ApiException.class);
+  }
+
+  @Test
+  void soloPracticePmfConvertTwAndIdempotence() {
+    AuthUser host = newInvestor("solo");
+    Map<String, Object> created = rooms.create(host, Map.of(
+        "title", "Solo practice PMF",
+        "mode", "PRACTICE",
+        "visibility", "PRIVATE",
+        "rules", Map.of("initialCapital", 100000, "minLearningPointsForCredit", 0)));
+    UUID roomId = UUID.fromString(String.valueOf(created.get("id")));
+    rooms.start(host, roomId);
+
+    rooms.awardLearning(host, roomId, Map.of("sourceKind", "TUTORIAL", "sourceRef", "solo-onboard"));
+    @SuppressWarnings("unchecked")
+    Map<String, Object> you = (Map<String, Object>) rooms.detail(host, roomId).get("you");
+    int convertible = ((Number) you.get("convertiblePoints")).intValue();
+    assertThat(convertible).isGreaterThanOrEqualTo(15);
+    int mastery = ((Number) you.get("learningPoints")).intValue();
+
+    int spend = Math.min(10, convertible);
+    rooms.convertPoints(host, roomId, Map.of("points", spend, "idempotencyKey", "solo-conv-1"));
+    @SuppressWarnings("unchecked")
+    Map<String, Object> after = (Map<String, Object>) rooms.detail(host, roomId).get("you");
+    assertThat(((Number) after.get("learningPoints")).intValue()).isEqualTo(mastery);
+    assertThat(((Number) after.get("convertiblePoints")).intValue()).isEqualTo(convertible - spend);
+    assertThat(((Number) after.get("convertedCapital")).doubleValue()).isGreaterThan(0);
+
+    Map<String, Object> replay = rooms.convertPoints(host, roomId, Map.of(
+        "points", spend, "idempotencyKey", "solo-conv-1"));
+    assertThat(replay.get("idempotentReplay")).isEqualTo(true);
+
+    Map<String, Object> pf = rooms.portfolio(host, roomId);
+    assertThat(pf.get("twrCalculable")).isEqualTo(true);
+    assertThat(pf.get("timeWeightedReturnPct")).isInstanceOf(Number.class);
+
+    rooms.end(host, roomId);
+    @SuppressWarnings("unchecked")
+    java.util.List<Map<String, Object>> board =
+        (java.util.List<Map<String, Object>>) rooms.detail(host, roomId).get("leaderboard");
+    assertThat(board.get(0)).containsKeys("ipg", "twrCalculable", "financialReturnPct");
+  }
+
+  @Test
+  void competitionRejectsTutorialFundingAndCapsConversion() {
+    AuthUser host = newInvestor("comp-host");
+    Map<String, Object> created = rooms.create(host, Map.of(
+        "title", "Competition fairness",
+        "mode", "COMPETITION",
+        "visibility", "PRIVATE",
+        "rules", Map.of("initialCapital", 100000)));
+    UUID roomId = UUID.fromString(String.valueOf(created.get("id")));
+    assertThat(((Number) ((Map<?, ?>) created.get("rules")).get("maxConversionCapital")).doubleValue())
+        .isEqualTo(5_000.0);
+    rooms.start(host, roomId);
+    assertThatThrownBy(() -> rooms.awardLearning(host, roomId, Map.of(
+        "sourceKind", "TUTORIAL", "sourceRef", "comp-tutorial")))
+        .isInstanceOf(ApiException.class)
+        .satisfies(ex -> assertThat(((ApiException) ex).errorCode())
+            .isEqualTo("COMPETITION_COMMON_QUIZ_ONLY"));
+  }
+
+  @Test
+  void classroomPauseResumeFacilitatorAndTeamCommittee() {
+    AuthUser host = newInvestor("class-host");
+    AuthUser guest = newInvestor("class-guest");
+    Map<String, Object> created = rooms.create(host, Map.of(
+        "title", "Classroom committee",
+        "mode", "CLASSROOM",
+        "visibility", "PRIVATE",
+        "teamEnabled", true,
+        "votesRequired", 2,
+        "rules", Map.of("initialCapital", 100000, "maxParticipants", 8, "teamEnabled", true)));
+    UUID roomId = UUID.fromString(String.valueOf(created.get("id")));
+    String code = String.valueOf(created.get("code"));
+    assertThat(created.get("status")).isEqualTo("LOBBY");
+
+    rooms.join(guest, Map.of("code", code));
+    rooms.assignFacilitator(host, roomId, Map.of("userId", guest.id().toString()));
+    rooms.start(host, roomId);
+    assertThat(rooms.detail(host, roomId).get("status")).isEqualTo("ACTIVE");
+    rooms.pause(guest, roomId); // facilitator
+    assertThat(rooms.detail(host, roomId).get("status")).isEqualTo("PAUSED");
+    rooms.start(guest, roomId); // resume
+    assertThat(rooms.detail(host, roomId).get("status")).isEqualTo("ACTIVE");
+
+    rooms.assignFunctionRole(host, roomId, Map.of(
+        "userId", guest.id().toString(), "functionRole", "ANALYST"));
+    Map<String, Object> proposed = rooms.proposeDecision(host, roomId, Map.of(
+        "symbol", "SIMEQ1",
+        "side", "BUY",
+        "type", "MARKET",
+        "quantity", 1,
+        "rationale", "Exposition pédagogique minimale pour valider le comité."));
+    assertThat(proposed).containsKeys("decision", "room");
+    @SuppressWarnings("unchecked")
+    Map<String, Object> decision = (Map<String, Object>) proposed.get("decision");
+    UUID decisionId = UUID.fromString(String.valueOf(decision.get("id")));
+    rooms.voteDecision(guest, roomId, decisionId, Map.of("vote", "FOR"));
+    rooms.end(host, roomId);
   }
 
   private AuthUser newInvestor(String label) {

@@ -70,6 +70,11 @@ public class DatabaseStartupChecks implements InitializingBean {
   public void afterPropertiesSet() {
     String database = databaseName(env.getProperty("spring.datasource.url", ""));
     String allowed = env.getProperty("PIF_SPRING_ALLOWED_DATABASE", "");
+    // Hard block: tests / isolated tooling must never touch production PIF even if opt-in is set in .env.
+    if (refusesProduction(env) && isProductionDatabase(database)) {
+      throw new IllegalStateException("Refusing to start: production database '" + database
+          + "' is blocked (pif.refuse-production-database / test profile). Use PIF_spring_test.");
+    }
     if (!isAllowedTarget(database, allowed)) {
       throw new IllegalStateException("Refusing to start: database '" + database
           + "' does not end with _test. Set PIF_SPRING_ALLOWED_DATABASE to that exact name to opt in.");
@@ -85,6 +90,21 @@ public class DatabaseStartupChecks implements InitializingBean {
   static boolean isAllowedTarget(String database, String allowed) {
     if (database == null || database.isBlank()) return false;
     return database.endsWith("_test") || (!allowed.isBlank() && allowed.equals(database));
+  }
+
+  /** Exact production name used by this project — never write/migrate/test against it when refused. */
+  static boolean isProductionDatabase(String database) {
+    return database != null && "PIF".equalsIgnoreCase(database.strip());
+  }
+
+  static boolean refusesProduction(Environment env) {
+    if (Boolean.parseBoolean(env.getProperty("pif.refuse-production-database", "false"))) return true;
+    if (Boolean.parseBoolean(env.getProperty("PIF_REFUSE_PRODUCTION_DATABASE", "false"))) return true;
+    String[] profiles = env.getActiveProfiles();
+    for (String p : profiles) {
+      if ("test".equalsIgnoreCase(p) || "database-tests".equalsIgnoreCase(p)) return true;
+    }
+    return false;
   }
 
   static String databaseName(String jdbcUrl) {

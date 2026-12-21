@@ -1,6 +1,8 @@
 package com.pif.api.rooms;
 
 import com.pif.api.finance.Money;
+import com.pif.api.finance.Performance;
+import com.pif.api.finance.Performance.ValuationPoint;
 import com.pif.api.market.MarketDataWarehouseRepository;
 import com.pif.api.market.MarketDataWarehouseRepository.Bar;
 import com.pif.api.market.MarketQuote;
@@ -9,6 +11,7 @@ import com.pif.api.rooms.MarketRoomsRepository.MemberRow;
 import com.pif.api.rooms.MarketRoomsRepository.RoomRow;
 import com.pif.api.rooms.RoomEconomy.Rules;
 import com.pif.api.trading.TradingRepository;
+import com.pif.api.trading.TradingRepository.FlowSnapshotRow;
 import com.pif.api.trading.TradingRepository.InstrumentRow;
 import com.pif.api.trading.TradingRepository.PortfolioRow;
 import com.pif.api.trading.TradingRepository.PositionRow;
@@ -56,6 +59,10 @@ public class RoomValuation {
       double convertedCapital,
       double externalCapital,
       double tradingReturnPct,
+      /** Multi-period TWR in % when calculable from valuation snapshots; null otherwise. */
+      Double timeWeightedReturnPct,
+      boolean twrCalculable,
+      String returnUnavailableReason,
       double unrealizedPnl,
       double realizedPnl,
       double feesPaid,
@@ -63,7 +70,17 @@ public class RoomValuation {
       int missingQuotes,
       String valuationAsOf,
       String pricingPolicy,
-      List<Map<String, Object>> positions) {}
+      List<Map<String, Object>> positions) {
+
+    /**
+     * Prefer multi-period TWR when external flows exist and snapshots allow it.
+     * Falls back to simple trading return only when TWR is unavailable and no misleading
+     * financial ranking should be implied by the caller (check {@link #twrCalculable}).
+     */
+    public double performanceReturnPct() {
+      return twrCalculable && timeWeightedReturnPct != null ? timeWeightedReturnPct : tradingReturnPct;
+    }
+  }
 
   public Snapshot value(RoomRow room, MemberRow member, Instant now) {
     PortfolioRow pf = trading.portfolio(member.portfolioId());
@@ -136,6 +153,7 @@ public class RoomValuation {
     // Net worth = cash + MTM positions − outstanding virtual credit (borrowed funds already sit in cash).
     double netWorth = grossEquity - creditDebt;
     double tradingReturnPct = RoomEconomy.tradingReturnPct(grossEquity, initial, external);
+    TwrResult twr = computeTwr(member.portfolioId(), grossEquity);
     int gaps = missing + currencyMismatch;
     boolean complete = gaps == 0;
 
@@ -150,6 +168,9 @@ public class RoomValuation {
         converted,
         external,
         tradingReturnPct,
+        twr.pct(),
+        twr.calculable(),
+        twr.unavailableReason(),
         positionsValue - costBasis,
         realized,
         fees,
@@ -158,6 +179,35 @@ public class RoomValuation {
         valuationInstant.toString(),
         policy + "|BASE=" + baseCurrency,
         positionsJson);
+  }
+
+  private record TwrResult(Double pct, boolean calculable, String unavailableReason) {}
+
+  /**
+   * Multi-period TWR from OPENING/CASH_FLOW valuation snapshots + current equity.
+   * External flows (PMF conversions, credit) are neutralized; never replaced by a simplified
+   * formula when intermediate flows exist but snapshots are insufficient.
+   */
+  private TwrResult computeTwr(UUID portfolioId, double currentGrossEquity) {
+    if (portfolioId == null) {
+      return new TwrResult(null, false, "Portefeuille absent — rendement non calculable.");
+    }
+    List<FlowSnapshotRow> flows = trading.flowSnapshots(portfolioId);
+    if (flows.isEmpty()) {
+      return new TwrResult(null, false,
+          "Aucun snapshot de valorisation — rendement non calculable.");
+    }
+    List<ValuationPoint> points = new ArrayList<>(flows.size() + 1);
+    for (FlowSnapshotRow f : flows) {
+      points.add(new ValuationPoint(Money.fromAmount(f.equity()), Money.fromAmount(f.externalFlow())));
+    }
+    points.add(new ValuationPoint(currentGrossEquity, 0));
+    Double twr = Performance.timeWeightedReturn(points);
+    if (twr == null) {
+      return new TwrResult(null, false,
+          "Rendement non calculable (sous-période invalide ou données insuffisantes pour le TWR).");
+    }
+    return new TwrResult(round1(twr * 100.0), true, null);
   }
 
   public Map<String, Object> toJson(Snapshot s) {
@@ -172,6 +222,13 @@ public class RoomValuation {
     m.put("convertedCapital", s.convertedCapital());
     m.put("externalCapital", s.externalCapital());
     m.put("tradingReturnPct", round1(s.tradingReturnPct()));
+    m.put("timeWeightedReturnPct", s.timeWeightedReturnPct());
+    m.put("twrCalculable", s.twrCalculable());
+    m.put("performanceReturnPct", s.twrCalculable() ? s.performanceReturnPct() : null);
+    if (s.returnUnavailableReason() != null) {
+      m.put("returnUnavailableReason", s.returnUnavailableReason());
+      m.put("returnDisplay", "rendement non calculable");
+    }
     m.put("unrealizedPnl", s.unrealizedPnl());
     m.put("realizedPnl", s.realizedPnl());
     m.put("feesPaid", s.feesPaid());
@@ -182,8 +239,9 @@ public class RoomValuation {
     m.put("positions", s.positions());
     m.put("formula",
         "Valeur nette = Trésorerie + Valeur de marché des positions − Dette virtuelle. "
-            + "Rendement trading = (Equity brute − capital externe − capital initial) / capital initial. "
-            + "Le capital externe (conversions de points + crédit restant) n'est pas un rendement.");
+            + "TWR multi-périodes = Π(Vᵢ / (Vᵢ₋₁ + Fᵢ₋₁)) − 1 à partir des snapshots OPENING/CASH_FLOW. "
+            + "Les apports pédagogiques (conversions PMF, crédit) sont des flux externes, pas de la performance. "
+            + "Indicateur simple (equity − externe − initial) / initial : diagnostic uniquement.");
     m.put("baseCurrencyPolicy",
         "Les cours sont exprimés dans la devise de cotation de chaque instrument ; "
             + "une devise différente de la devise du portefeuille rend la valorisation non exacte "
@@ -192,6 +250,10 @@ public class RoomValuation {
       m.put("rankingNote",
           "Valorisation incomplète (" + s.missingQuotes()
               + " écart(s) : cours manquants ou devises hétérogènes) — le classement n'est pas exact.");
+    }
+    if (!s.twrCalculable()) {
+      m.put("financialRankingNote",
+          "Classement financier non publié : " + s.returnUnavailableReason());
     }
     return m;
   }

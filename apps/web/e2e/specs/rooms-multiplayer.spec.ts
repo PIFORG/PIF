@@ -52,16 +52,18 @@ test.describe('Market Rooms — 3 contextes navigateur isolés', () => {
     await login(pageC, pC.email, report.password!);
 
     await pageA.goto('/rooms');
-    await expect(pageA.getByRole('heading', { name: /Salles de marché/i })).toBeVisible({ timeout: 15_000 });
+    await expect(pageA.getByRole('heading', { name: /Choisissez votre porte/i })).toBeVisible({
+      timeout: 15_000,
+    });
     await expect(pageA.getByText(/Capital fictif/i).first()).toBeVisible();
 
-    const title = `UI3-${Date.now().toString(36)}`;
-    await pageA.getByLabel(/Titre/i).fill(title);
-    await pageA.getByRole('button', { name: /Créer et entrer/i }).click();
+    await pageA.locator('button.rm-door[data-accent="archive"]').click();
+    await pageA.getByRole('button', { name: /Entrer dans Archive/i }).click();
     await expect(pageA).toHaveURL(/\/rooms\/[0-9a-f-]+/i, { timeout: 20_000 });
-    const codeText = await pageA.locator('.tr-pageLede').innerText();
-    const code = codeText.match(/Code\s+([A-Z0-9]+)/i)?.[1];
-    expect(code, 'code invitation').toBeTruthy();
+
+    const meta = await pageA.locator('.rs-termMeta').innerText();
+    const code = meta.match(/\b([A-Z0-9]{5,8})\b/)?.[1];
+    expect(code, `code invitation in ${meta}`).toBeTruthy();
 
     for (const page of [pageB, pageC]) {
       await page.goto('/rooms');
@@ -70,18 +72,18 @@ test.describe('Market Rooms — 3 contextes navigateur isolés', () => {
       await expect(page).toHaveURL(/\/rooms\/[0-9a-f-]+/i, { timeout: 20_000 });
     }
 
-    await pageA.getByRole('button', { name: /^Démarrer$/i }).click();
-    await expect(pageA.getByText(/ACTIVE|Simulation démarrée/i).first()).toBeVisible({ timeout: 15_000 });
+    await pageA.locator('.rs-actions').getByRole('button', { name: /^Démarrer$/i }).click();
+    await expect(pageA.locator('.rs-termMeta')).toContainText(/ACTIVE/i, { timeout: 15_000 });
 
     await pageB.reload();
-    await expect(pageB.getByText(/Valeur nette|Points d’apprentissage|Dette/i).first()).toBeVisible({
+    await expect(pageB.getByText(/Valeur nette|IPG|PMF|Dette/i).first()).toBeVisible({
       timeout: 15_000,
     });
-    await expect(pageB.getByText(/Score = 30%/i)).toBeVisible({ timeout: 15_000 });
 
-    await pageA.getByPlaceholder(/Écrire un message/i).fill('Ping UI 3 joueurs');
+    await pageA.getByRole('tab', { name: /^Chat$/i }).click();
+    await pageA.getByPlaceholder(/^Message/i).fill('Ping UI 3 joueurs');
     await pageA.getByRole('button', { name: /Envoyer/i }).click();
-    await pageC.waitForTimeout(4500);
+    await pageC.getByRole('tab', { name: /^Chat$/i }).click();
     await expect(pageC.getByText('Ping UI 3 joueurs')).toBeVisible({ timeout: 20_000 });
 
     await ctxA.close();

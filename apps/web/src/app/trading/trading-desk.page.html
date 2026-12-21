@@ -211,7 +211,7 @@
             <div mtr-empty-state tone="error" heading="Historique indisponible" [description]="historyError()"></div>
           } @else if (chart(); as c) {
             @if (c.enough) {
-              <mtr-pro-terminal-chart [symbol]="inst.symbol" [points]="c.points" [height]="440" />
+              <mtr-pro-terminal-chart [symbol]="inst.symbol" [points]="c.points" [height]="440" [live]="isReal() === false" />
               <p class="tr-muted">
                 {{ c.resolution }}
                 @if (c.rangeChange !== null) {

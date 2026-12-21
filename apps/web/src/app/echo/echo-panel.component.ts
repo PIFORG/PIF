@@ -24,6 +24,7 @@ import {
 import { EchoContextService } from '../core/echo/echo-context.service';
 import { EchoVoiceService } from '../core/echo/echo-voice.service';
 import { EchoAnswerComponent } from './echo-answer.component';
+import { EchoAvatar3dComponent } from './echo-avatar-3d.component';
 
 type Tab = 'chat' | 'journal' | 'alerts' | 'settings';
 interface Turn {
@@ -73,7 +74,7 @@ const POLL_MS = 60_000;
 @Component({
   selector: 'mtr-echo-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [EchoAnswerComponent],
+  imports: [EchoAnswerComponent, EchoAvatar3dComponent],
   styleUrl: './echo-panel.component.css',
   templateUrl: './echo-panel.component.html',
 })

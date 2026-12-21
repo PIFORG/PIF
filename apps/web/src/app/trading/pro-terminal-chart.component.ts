@@ -334,6 +334,14 @@ export class ProTerminalChartComponent {
   readonly replayPaused = input(false);
   /** Emitted after every replayed bar (and once when the replay starts). */
   readonly replayProgress = output<ReplayProgress>();
+  /**
+   * Live tape: continuously append synthetic random-walk bars so the curve keeps moving. For SIMULATED
+   * (fictional) instruments only — faking live ticks on real market data would be dishonest. Mutually
+   * exclusive with [replay].
+   */
+  readonly live = input(false);
+  /** Delay between two live ticks, in ms. */
+  readonly liveIntervalMs = input(1500);
 
   private readonly host = viewChild<ElementRef<HTMLDivElement>>('canvasHost');
   private readonly destroyRef = inject(DestroyRef);
@@ -341,6 +349,9 @@ export class ProTerminalChartComponent {
   private chart: IChartApi | null = null;
   private resizeObs: ResizeObserver | null = null;
   private replayTimer: number | null = null;
+  private liveTimer: number | null = null;
+  private liveSeries: ChartSeries | null = null;
+  private livePoints: PriceHistoryPoint[] = [];
   /**
    * Live replay state. Pacing is anchored: bars due = anchorShown + elapsed-since-anchorTime / step, so pausing or
    * changing speed re-anchors and continues from the current bar instead of redrawing the chart.
@@ -373,11 +384,12 @@ export class ProTerminalChartComponent {
       const h = this.height();
       const shocks = this.shocks();
       const replay = this.replay();
+      const live = this.live();
       this.replayRun();
       // Ensure view child is resolved after first render.
       const el = this.host()?.nativeElement;
       if (!el) return;
-      untracked(() => this.render(el, pts, symbol, h, shocks, replay));
+      untracked(() => this.render(el, pts, symbol, h, shocks, replay, live));
     });
 
     // Pause / resume / speed: never redraws, only re-anchors the clock of the running replay.
@@ -422,8 +434,44 @@ export class ProTerminalChartComponent {
     this.replayTimer = window.requestAnimationFrame(tick);
   }
 
+  private stopLive(): void {
+    if (this.liveTimer != null) window.clearInterval(this.liveTimer);
+    this.liveTimer = null;
+    this.liveSeries = null;
+    this.livePoints = [];
+  }
+
+  /** Simulated-instrument live tape: append a fresh random-walk bar every tick so the curve keeps advancing. */
+  private startLive(series: ChartSeries, basePoints: PriceHistoryPoint[]): void {
+    this.liveSeries = series;
+    this.livePoints = basePoints.slice();
+    const step = Math.max(300, this.liveIntervalMs());
+    this.liveTimer = window.setInterval(() => this.liveTick(), step);
+  }
+
+  private liveTick(): void {
+    const pts = this.livePoints;
+    const series = this.liveSeries;
+    if (!this.chart || !series || pts.length < 2) return;
+    const last = pts[pts.length - 1];
+    const base = last.close ?? last.mid;
+    if (!Number.isFinite(base) || base <= 0) return;
+    // ≈ Gaussian around 0 (sum of three uniforms), ~0.6 % std move per tick — visible but not wild.
+    const g = Math.random() + Math.random() + Math.random() - 1.5;
+    const close = Math.max(0.001, base * (1 + g * 0.006));
+    const open = base;
+    const high = Math.max(open, close) * (1 + Math.random() * 0.002);
+    const low = Math.min(open, close) * (1 - Math.random() * 0.002);
+    const at = new Date(Date.parse(last.at) + 60_000).toISOString();
+    pts.push({ at, mid: close, open, high, low, close } as PriceHistoryPoint);
+    if (pts.length > 2000) pts.splice(0, pts.length - 2000);
+    const frames = buildFrames(pts);
+    this.updateFrame(series, frames, frames.candles.length - 1);
+  }
+
   private teardown(): void {
     this.stopReplay();
+    this.stopLive();
     this.run = null;
     this.resizeObs?.disconnect();
     this.resizeObs = null;
@@ -438,6 +486,7 @@ export class ProTerminalChartComponent {
     height: number,
     shocks: ChartShock[] = [],
     replay = false,
+    live = false,
   ): void {
     this.teardown();
     const frames = buildFrames(points);
@@ -497,6 +546,7 @@ export class ProTerminalChartComponent {
     });
     this.resizeObs.observe(el);
 
+    if (live && !replay) this.startLive(series, points);
     if (!replay) return;
     // Pace by elapsed time, not by timer ticks: each animation frame appends every bar that is due, so the
     // replay keeps its rate even when frames or timers are slowed by a busy page.

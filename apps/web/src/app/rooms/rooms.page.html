@@ -18,23 +18,24 @@
     <p class="field-hint">{{ disclaimer() }}</p>
   }
 
-  <div class="rm-doors" role="list">
+  <ul class="rm-doors" aria-label="Portes des salles">
     @for (d of doors(); track d.id) {
-      <button
-        type="button"
-        class="rm-door"
-        [class.rm-door--active]="selectedKind() === d.id"
-        [attr.data-accent]="d.accent"
-        role="listitem"
-        (click)="selectDoor(d.id)"
-      >
-        <span class="rm-doorEyebrow">{{ d.subtitle }}</span>
-        <span class="rm-doorTitle">{{ d.title }}</span>
-        <span class="rm-doorPromise">{{ d.promise }}</span>
-        <span class="rm-doorMeta">{{ d.durationHint }}</span>
-      </button>
+      <li>
+        <button
+          type="button"
+          class="rm-door"
+          [class.rm-door--active]="selectedKind() === d.id"
+          [attr.data-accent]="d.accent"
+          (click)="selectDoor(d.id)"
+        >
+          <span class="rm-doorEyebrow">{{ d.subtitle }}</span>
+          <span class="rm-doorTitle">{{ d.title }}</span>
+          <span class="rm-doorPromise">{{ d.promise }}</span>
+          <span class="rm-doorMeta">{{ d.durationHint }}</span>
+        </button>
+      </li>
     }
-  </div>
+  </ul>
 
   @if (selectedKind(); as kind) {
     <section class="rm-enter" [attr.data-accent]="kind.toLowerCase()" aria-label="Configurer la salle">
@@ -92,6 +93,24 @@
             <option value="PRIVATE">Privée (code)</option>
           </select>
         </label>
+        @if (kind === 'ARCHIVE') {
+          <label class="field">
+            <span class="field-label">Mode pédagogique</span>
+            <select class="select" name="mode" [(ngModel)]="mode" [disabled]="busy()">
+              <option value="PRACTICE">Solo — laboratoire</option>
+              <option value="LEARNING">Groupe — comité</option>
+              <option value="CLASSROOM">Classe — supervision</option>
+              <option value="COMPETITION">Compétition</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="field-label">Comité d’investissement</span>
+            <select class="select" name="committee" [(ngModel)]="committee" [disabled]="busy()">
+              <option [ngValue]="false">Portefeuilles individuels</option>
+              <option [ngValue]="true">Portefeuille collectif + votes</option>
+            </select>
+          </label>
+        }
         <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="enterSelected()">
           Entrer dans {{ kindLabel(kind) }}
         </button>
@@ -147,12 +166,12 @@
       <section mtr-panel heading="Trois soldes distincts" description="Toujours visibles dans la session.">
         <div class="rm-balances">
           <div class="rm-balance">
-            <strong>Valeur nette (capital fictif)</strong>
-            <p class="rm-meta">Trésorerie + positions au prix de l’horloge − dette virtuelle.</p>
+            <strong>Capital fictif</strong>
+            <p class="rm-meta">Trésorerie + positions − dette. Les conversions PMF sont des apports, pas du rendement.</p>
           </div>
           <div class="rm-balance">
-            <strong>Points d’apprentissage</strong>
-            <p class="rm-meta">Gagnés via missions et quiz — pas via la spéculation seule.</p>
+            <strong>PMF (maîtrise)</strong>
+            <p class="rm-meta">Points vérifiés côté serveur. La conversion consomme l’éligibilité, pas la maîtrise (1 PMF ≈ 5 DT).</p>
           </div>
           <div class="rm-balance">
             <strong>Crédit virtuel</strong>

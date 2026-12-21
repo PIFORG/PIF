@@ -1,5 +1,7 @@
 .rs-terminal {
-  --rs-accent: #5b9cff;
+  --rs-accent: var(--mtr-brand, #1a56c8);
+  font-family: 'Poppins', var(--font-sans, system-ui, sans-serif);
+  color: var(--mtr-text);
 }
 
 .rs-terminal[data-kind='ARCHIVE'] {
@@ -20,10 +22,11 @@
   justify-content: space-between;
   margin-bottom: 0.75rem;
   padding: 0.85rem 1rem;
-  border: 1px solid color-mix(in srgb, var(--border, #1e3a5f) 50%, transparent);
+  border: 1px solid var(--mtr-border);
   background:
-    radial-gradient(80% 120% at 0% 0%, color-mix(in srgb, var(--rs-accent) 18%, transparent), transparent 55%),
-    color-mix(in srgb, var(--surface, #0b1c33) 92%, transparent);
+    radial-gradient(80% 120% at 0% 0%, color-mix(in srgb, var(--rs-accent) 14%, transparent), transparent 55%),
+    var(--mtr-surface);
+  box-shadow: var(--mtr-shadow-sm);
 }
 
 .rs-termTitle {
@@ -33,7 +36,8 @@
 .rs-termMeta {
   margin: 0.25rem 0 0;
   font-size: 0.82rem;
-  color: var(--mtr-text-2, #a8b8cc);
+  color: var(--mtr-text-2);
+  line-height: 1.45;
 }
 
 .rs-termStrip {
@@ -44,15 +48,20 @@
 
 .rs-termStrip span {
   display: block;
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--mtr-text-3, #7a8fa8);
+  color: var(--mtr-text-3);
+  margin-bottom: 0.2rem;
 }
 
 .rs-termStrip strong {
   font-variant-numeric: tabular-nums;
-  font-size: 1.05rem;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.25;
+  max-width: 11rem;
+  display: inline-block;
 }
 
 .rs-actions {
@@ -103,14 +112,20 @@
 .rs-rail,
 .rs-chartStage,
 .rs-side {
-  border: 1px solid color-mix(in srgb, var(--border, #1e3a5f) 50%, transparent);
-  background: color-mix(in srgb, var(--surface, #0b1c33) 90%, #070f22);
+  border: 1px solid var(--mtr-border);
+  background: var(--mtr-surface);
   border-radius: 2px;
 }
 
 .rs-rail {
   overflow: auto;
   max-height: 75vh;
+  min-width: 140px;
+}
+
+.rs-railEmpty {
+  margin: 0.75rem 0.65rem;
+  color: var(--mtr-text-2);
 }
 
 .rs-symbols {
@@ -504,14 +519,42 @@
 .rs-msg {
   padding: 0.4rem 0.5rem;
   margin-bottom: 0.35rem;
-  background: color-mix(in srgb, #0b1733 70%, transparent);
+  background: var(--mtr-elevated);
   border-radius: 2px;
   font-size: 0.85rem;
 }
 
 .rm-meta {
-  opacity: 0.8;
+  color: var(--mtr-text-2);
   font-size: 0.88rem;
+  line-height: 1.45;
+  margin: 0 0 0.65rem;
+}
+
+.rs-num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.rs-muted {
+  color: var(--mtr-text-3);
+  font-size: 0.82rem;
+}
+
+@media (max-width: 768px) {
+  .rs-termHead {
+    padding: 0.75rem;
+    gap: 0.75rem;
+  }
+
+  .rs-termStrip {
+    width: 100%;
+    gap: 0.65rem 1rem;
+  }
+
+  .rs-actions {
+    width: 100%;
+  }
 }
 
 @keyframes rs-pulse {

@@ -53,7 +53,7 @@ public class EchoRepository {
 
   public record Preferences(boolean memoryEnabled, boolean voiceEnabled, boolean proactiveVoice, boolean alertsEnabled,
       String helpLevel) {
-    static final Preferences DEFAULTS = new Preferences(false, false, false, true, "INTERMEDIAIRE");
+    static final Preferences DEFAULTS = new Preferences(false, true, false, true, "INTERMEDIAIRE");
 
     Map<String, Object> toJson() {
       Map<String, Object> m = new LinkedHashMap<>();

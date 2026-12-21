@@ -37,6 +37,8 @@ export class RoomsPage {
   protected joinCode = '';
   protected archiveMode: 'COVID' | 'RANDOM' = 'COVID';
   protected visibility: 'PUBLIC' | 'PRIVATE' = 'PUBLIC';
+  protected mode: 'PRACTICE' | 'LEARNING' | 'COMPETITION' | 'CLASSROOM' = 'PRACTICE';
+  protected committee = false;
 
   constructor() {
     inject(DestroyRef).onDestroy(() => (this.destroyed = true));
@@ -104,9 +106,15 @@ export class RoomsPage {
     this.busy.set(true);
     this.error.set(null);
     try {
+      const mode =
+        kind === 'ARENA' ? 'COMPETITION' : kind === 'FORECAST' ? 'PRACTICE' : this.mode;
       const body: Record<string, unknown> = {
         roomKind: kind,
         visibility: this.visibility,
+        mode,
+        teamEnabled: this.committee || mode === 'CLASSROOM',
+        committee: this.committee || mode === 'CLASSROOM',
+        votesRequired: this.committee || mode === 'CLASSROOM' ? 2 : 1,
       };
       if (kind === 'ARCHIVE') {
         body['archiveMode'] = this.archiveMode;

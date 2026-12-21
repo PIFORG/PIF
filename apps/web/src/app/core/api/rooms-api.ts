@@ -47,20 +47,44 @@ export interface RoomSummary {
 export interface RoomMemberPublic {
   displayName: string;
   role: string;
+  functionRole?: string | null;
   level: string;
   learningPoints: number;
+  convertiblePoints?: number;
+  pmf?: number;
   tradingLocked: boolean;
   joinedAt: string;
+}
+
+export interface RoomDecision {
+  id: string;
+  symbol: string;
+  side: string;
+  type: string;
+  quantity: number;
+  limitPrice?: number | null;
+  rationale: string;
+  riskNote?: string | null;
+  status: string;
+  votesFor: number;
+  votesAgainst: number;
+  votesRequired: number;
+  proposerMemberId: string;
+  createdAt: string;
+  resolvedAt?: string | null;
 }
 
 export interface RoomDetail extends RoomSummary {
   rules: Record<string, unknown>;
   members: RoomMemberPublic[];
   leaderboard: Record<string, unknown>[];
-  scoreExplanation?: { fr?: string; weights?: Record<string, number> };
+  scoreExplanation?: { fr?: string; weights?: Record<string, number>; name?: string };
   you: Record<string, unknown> | null;
   isHost: boolean;
   canModerate: boolean;
+  teamEnabled?: boolean;
+  team?: { id: string; name: string; portfolioId: string };
+  decisions?: RoomDecision[];
   market: Record<string, unknown>;
   archive?: Record<string, unknown>;
   forecast?: Record<string, unknown>;
@@ -184,6 +208,46 @@ export class RoomsApi {
     return this.api.request(`/rooms/${encodeURIComponent(id)}/rewards/claim`, {
       method: 'POST',
       body: { sourceKind, sourceRef },
+    });
+  }
+
+  decisions(id: string): Promise<{ decisions: RoomDecision[] }> {
+    return this.api.request(`/rooms/${encodeURIComponent(id)}/decisions`, { method: 'GET' });
+  }
+
+  proposeDecision(id: string, body: Record<string, unknown>): Promise<RoomDetail & { decision?: RoomDecision }> {
+    return this.api.request(`/rooms/${encodeURIComponent(id)}/decisions`, { method: 'POST', body });
+  }
+
+  voteDecision(id: string, decisionId: string, vote: 'FOR' | 'AGAINST' | 'ABSTAIN', note?: string): Promise<RoomDetail> {
+    return this.api.request(`/rooms/${encodeURIComponent(id)}/decisions/${encodeURIComponent(decisionId)}/vote`, {
+      method: 'POST',
+      body: { vote, note },
+    });
+  }
+
+  executeDecision(id: string, decisionId: string): Promise<Record<string, unknown>> {
+    return this.api.request(
+      `/rooms/${encodeURIComponent(id)}/decisions/${encodeURIComponent(decisionId)}/execute`,
+      { method: 'POST', body: {} },
+    );
+  }
+
+  assignFacilitator(id: string, userId: string): Promise<RoomDetail> {
+    return this.api.request(`/rooms/${encodeURIComponent(id)}/facilitator`, {
+      method: 'POST',
+      body: { userId },
+    });
+  }
+
+  assignFunctionRole(
+    id: string,
+    userId: string,
+    functionRole: 'ANALYST' | 'TRADER' | 'RISK_MANAGER' | 'PORTFOLIO_MANAGER',
+  ): Promise<RoomDetail> {
+    return this.api.request(`/rooms/${encodeURIComponent(id)}/function-role`, {
+      method: 'POST',
+      body: { userId, functionRole },
     });
   }
 

@@ -9,7 +9,12 @@
   title="ÉCHO — Alt+E"
   (click)="show(unread() ? 'alerts' : 'chat')"
 >
-  <span class="ec-mark" aria-hidden="true"></span>
+  <mtr-echo-avatar-3d
+    class="ec-launcherAvatar"
+    [speaking]="voice.speaking()"
+    [listening]="voice.listen() === 'listening'"
+    [thinking]="busy()"
+  />
   <span class="ec-launcherText">ÉCHO</span>
   @if (unread()) {
     <span class="ec-badge" aria-hidden="true">{{ unread() }}</span>
@@ -20,7 +25,14 @@
   <section id="echo-panel" class="ec-panel" role="dialog" aria-modal="false" aria-labelledby="echo-title">
     <header class="ec-head">
       <div class="ec-titleRow">
-        <h2 id="echo-title"><span class="ec-mark" aria-hidden="true"></span>ÉCHO</h2>
+        <h2 id="echo-title">
+          <mtr-echo-avatar-3d
+            class="ec-avatar3d"
+            [speaking]="voice.speaking()"
+            [listening]="voice.listen() === 'listening'"
+            [thinking]="busy()"
+          />ÉCHO
+        </h2>
         <div class="ec-headActions">
           @if (voice.speaking()) {
             <button type="button" class="ec-icon" (click)="voice.stop()" aria-label="Arrêter la lecture vocale">■</button>
