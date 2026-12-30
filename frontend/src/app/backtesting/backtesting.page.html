@@ -1,0 +1,116 @@
+<div class="page-shell tr-labShell tr-backtestShell">
+  <header class="tr-pageTop">
+    <div class="tr-pageTopText">
+      <p class="tr-pageEyebrow">{{ nav.groupResearch }}</p>
+      <h1 class="tr-pageTitle">{{ copy.title }}</h1>
+      <p class="tr-pageLede">{{ copy.pageDescription }}</p>
+    </div>
+  </header>
+
+  @if (loadError()) {
+    <p class="form-error-banner" role="alert">{{ loadError() }}</p>
+  }
+
+  <div class="tr-btLab">
+  <section class="tr-btConfig" mtr-panel heading="Configuration" description="Décision après la clôture d'une séance, ordre à la clôture de la suivante.">
+    <form class="tr-formStack" (ngSubmit)="run()">
+      <label>
+        Stratégie
+        <select class="input" name="strategy" [ngModel]="strategy()" (ngModelChange)="strategy.set($event)">
+          @for (s of strategies; track s.id) {
+            <option [value]="s.id">{{ s.label }}</option>
+          }
+        </select>
+      </label>
+      @if (strategy() === 'MA_CROSSOVER') {
+        <label>
+          Règle
+          <select class="input" name="rule" [ngModel]="averages()" (ngModelChange)="averages.set(+$event)">
+            @for (r of averageRules; track $index) {
+              <option [value]="$index">{{ ruleLabel(r) }}</option>
+            }
+          </select>
+        </label>
+      }
+      @if (strategy() === 'PERIODIC_REBALANCE') {
+        <label>
+          Rééquilibrer
+          <select class="input" name="every" [ngModel]="every()" (ngModelChange)="every.set(+$event)">
+            @for (r of rebalancings; track r.every) {
+              <option [value]="r.every">{{ r.label }}</option>
+            }
+          </select>
+        </label>
+      }
+      <label>
+        Marché
+        <select class="input" name="market" [ngModel]="market()" (ngModelChange)="chooseMarket($event)">
+          @for (m of markets; track m.id) {
+            <option [value]="m.id">{{ m.label }}</option>
+          }
+        </select>
+      </label>
+      <fieldset>
+        <legend>Titres</legend>
+        <div class="tr-chipRow">
+          @for (i of shares(); track i.symbol) {
+            <button type="button" class="tr-chip" [attr.aria-label]="'Retirer ' + i.name" (click)="remove(i.symbol)">{{ i.name }} ×</button>
+          }
+        </div>
+        <input class="input" type="search" name="q" aria-label="Chercher un titre" placeholder="Chercher un titre" [ngModel]="query()" (ngModelChange)="query.set($event)" />
+        <div class="tr-chipRow">
+          @for (i of choices(); track i.symbol) {
+            <button type="button" class="tr-chip" (click)="add(i.symbol)">{{ i.name }}</button>
+          }
+        </div>
+      </fieldset>
+      <div class="tr-formRow">
+        <label>Du <input class="input" type="date" name="from" [min]="period()?.from" [max]="period()?.to" [ngModel]="from()" (ngModelChange)="from.set($event)" /></label>
+        <label>Au <input class="input" type="date" name="to" [min]="period()?.from" [max]="period()?.to" [ngModel]="to()" (ngModelChange)="to.set($event)" /></label>
+      </div>
+      <label>Capital de départ <input class="input" type="number" name="cash" min="1000" max="1000000" [ngModel]="cash()" (ngModelChange)="cash.set(+$event)" /></label>
+      <button type="submit" class="btn btn-primary" [disabled]="running() || missing() !== null">{{ running() ? 'Calcul…' : 'Lancer le test historique' }}</button>
+      @if (missing(); as why) {
+        <p class="field-hint">{{ why }}</p>
+      }
+    </form>
+    @if (runError()) {
+      <p class="form-error-banner" role="alert">{{ runError() }}</p>
+    }
+  </section>
+
+  <div class="tr-btResults">
+  @if (result(); as r) {
+    @if (reading(); as v) {
+      <section mtr-panel [heading]="v.label" [description]="v.names + ' · du ' + frDate(r.start) + ' au ' + frDate(r.end)">
+        <figure mtr-line-chart [series]="v.series" [summary]="v.summary" [formatY]="axis" [xLabels]="v.ends" [pointLabels]="v.dates"></figure>
+        <dl class="tr-metricGrid">
+          <div><dt>Rendement total</dt><dd>{{ pct(r.metrics.totalReturn, true) }}</dd></div>
+          @if (r.reference; as ref) {
+            <div><dt>Acheter et conserver</dt><dd>{{ pct(ref.totalReturn, true) }}</dd></div>
+          }
+          <div><dt>Rendement par an</dt><dd>{{ pct(r.metrics.annualizedReturn, true) }}</dd></div>
+          <div><dt>Volatilité par an</dt><dd>{{ pct(r.metrics.volatility) }}</dd></div>
+          <div><dt>Pire baisse</dt><dd>{{ pct(r.metrics.maxDrawdown) }}</dd></div>
+          <div><dt>Ratio de Sharpe</dt><dd>{{ r.metrics.sharpe === null ? '—' : two(r.metrics.sharpe) }}</dd></div>
+          <div><dt>Frais et taxes</dt><dd>{{ money(r.fees, r.currency) }}</dd></div>
+          <div><dt>Ordres</dt><dd>{{ units(r.trades.length) }}</dd></div>
+        </dl>
+      </section>
+    }
+    <section mtr-panel heading="Hypothèses et limites">
+      <ul>
+        @for (a of r.assumptions; track a) {
+          <li>{{ a }}</li>
+        }
+      </ul>
+    </section>
+  } @else {
+    <section class="tr-btIdle" aria-label="Résultats">
+      <h2 class="tr-sectionTitle">Résultats</h2>
+      <p class="tr-railEmpty">Choisissez une stratégie et un titre, puis lancez le test.</p>
+    </section>
+  }
+  </div>
+  </div>
+</div>

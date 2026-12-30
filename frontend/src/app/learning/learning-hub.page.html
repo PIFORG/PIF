@@ -1,0 +1,256 @@
+<div class="page-shell lr-hub">
+  <header class="lr-top">
+    <div class="lr-topText">
+      <h1 class="lr-title">Mon parcours</h1>
+      <p class="lr-lede">Simulez, décidez, mesurez — le profit seul ne note jamais une mission.</p>
+    </div>
+    <nav class="lr-topNav" aria-label="Accès rapide apprentissage">
+      <a routerLink="/stories" class="btn btn-ghost btn-sm"><svg mtrIcon name="stories" [size]="14" /> Histoires</a>
+      <a routerLink="/challenges" class="btn btn-ghost btn-sm"><svg mtrIcon name="challenge" [size]="14" /> Défis</a>
+    </nav>
+  </header>
+
+  @if (error()) {
+    <div mtr-empty-state tone="error" heading="Données d'apprentissage indisponibles" [description]="error()">
+      <button mtrEmptyAction type="button" class="btn btn-secondary" (click)="load()">Réessayer</button>
+    </div>
+  }
+
+  <div class="lr-progress" role="group" aria-label="Progression">
+    <div class="lr-progressItem">
+      <span class="lr-progressLabel">Niveau</span>
+      <span class="lr-progressValue">{{ profile() ? levelLabel[profile()!.unlockedLevel] : '—' }}</span>
+    </div>
+    <div class="lr-progressItem">
+      <span class="lr-progressLabel">Missions réussies</span>
+      <span class="lr-progressValue num">{{ profile() ? profile()!.stats.missionsPassed + ' / ' + profile()!.stats.playableMissions : '—' }}</span>
+    </div>
+    <div class="lr-progressItem">
+      <span class="lr-progressLabel">Tentatives évaluées</span>
+      <span class="lr-progressValue num">{{ profile() ? profile()!.stats.assessedSessions : '—' }}</span>
+    </div>
+    <div class="lr-progressItem">
+      <span class="lr-progressLabel">Calibration</span>
+      <span class="lr-progressValue num" [attr.title]="calibrationHint()">{{ calibrationValue() }}</span>
+    </div>
+    @if (lastActivity(); as last) {
+      <div class="lr-progressItem lr-progressWide">
+        <span class="lr-progressLabel">Dernière activité</span>
+        <span class="lr-progressValue">{{ last }}</span>
+      </div>
+    }
+  </div>
+
+  <section class="lr-continue" aria-labelledby="lr-continue-title">
+    <div class="lr-continueHead">
+      <h2 id="lr-continue-title">Continuer mon apprentissage</h2>
+      @if (continueFocus(); as focus) {
+        <span class="lr-continueLevel">{{ levelLabel[focus.mission.level] }}</span>
+      }
+    </div>
+
+    @if (!data() && !error()) {
+      <div mtr-panel-skeleton [rows]="3"></div>
+    } @else if (continueFocus(); as focus) {
+      <div class="lr-continueBody">
+        <div class="lr-continueCopy">
+          <p class="lr-continueMission">{{ focus.mission.title }}</p>
+          <p class="lr-continueSummary">{{ focus.mission.summary }}</p>
+          @if (focus.reason) {
+            <p class="lr-continueReason">{{ focus.reason }}</p>
+          }
+          <ul class="lr-continueMeta">
+            <li>{{ focus.mission.estimatedMinutes }} min</li>
+            @if (focus.kind === 'resume') {
+              <li>Jour {{ focus.step }}</li>
+            }
+            @if (focus.mission.progress.attempts > 0 && focus.mission.progress.bestScore !== null) {
+              <li>Meilleure note {{ score(focus.mission.progress.bestScore) }}</li>
+            }
+          </ul>
+        </div>
+        <div class="lr-continueActions">
+          @if (focus.kind === 'resume' && focus.sessionId) {
+            <a [routerLink]="'/learn/sessions/' + focus.sessionId" class="btn btn-primary">Reprendre <svg mtrIcon name="arrow-right" [size]="16" /></a>
+          } @else if (focus.mission.playable) {
+            <a [routerLink]="'/learn/missions/' + focus.mission.slug" class="btn btn-primary">
+              {{ focus.mission.progress.attempts > 0 ? 'Rejouer' : 'Commencer' }}
+              <svg mtrIcon name="arrow-right" [size]="16" />
+            </a>
+          }
+        </div>
+      </div>
+    } @else {
+      <p class="lr-muted">Toutes les missions jouables sont réussies. Explorez un rejeu ou une histoire financière.</p>
+    }
+  </section>
+
+  <div class="lr-workspace">
+    <section class="lr-missions" aria-labelledby="lr-missions-title">
+      <header class="lr-sectionHead">
+        <h2 id="lr-missions-title">Carte des missions</h2>
+        <p>Trois niveaux, du plus simple au plus exigeant. Le niveau est un conseil : toutes les missions disponibles se jouent dès maintenant.</p>
+      </header>
+
+      @if (!data()) {
+        <div mtr-panel-skeleton [rows]="6"></div>
+      } @else {
+        <div class="lr-questMap">
+          @for (group of levels(); track group.level) {
+            <section
+              class="lr-levelLane"
+              [attr.aria-label]="levelLabel[group.level]"
+              [attr.data-level]="group.level"
+              [attr.data-lane]="group.index + 1"
+            >
+              <header class="lr-levelGate">
+                <span class="lr-levelOrb" aria-hidden="true">{{ group.index + 1 }}</span>
+                <div>
+                  <h3>{{ levelLabel[group.level] }}</h3>
+                  <span class="lr-muted">{{ group.missions.length }} missions</span>
+                </div>
+              </header>
+              <ol class="lr-questPath">
+                @for (m of group.missions; track m.slug) {
+                  <li
+                    class="lr-questStep"
+                    [attr.data-state]="m.progress.passed ? 'cleared' : m.progress.activeSessionId ? 'active' : m.progress.attempts ? 'tried' : null"
+                  >
+                    @if (!$last) {
+                      <span class="lr-questConnector" aria-hidden="true"></span>
+                    }
+                    <span class="lr-questPin" aria-hidden="true">{{ m.order }}</span>
+                    @if (!m.playable) {
+                      <div class="lr-mission lr-questNode" [attr.data-availability]="m.availability" aria-disabled="true">
+                        <ng-container [ngTemplateOutlet]="missionBody" [ngTemplateOutletContext]="{ $implicit: m }" />
+                        <p class="lr-muted">{{ m.availability === 'DISABLED_BY_ADMIN' ? 'Un administrateur a désactivé cette mission pour le moment.' : "Le scénario n'est pas encore jouable." }}</p>
+                      </div>
+                    } @else {
+                      <a [routerLink]="'/learn/missions/' + m.slug" class="lr-mission lr-questNode" [attr.data-availability]="m.availability">
+                        <ng-container [ngTemplateOutlet]="missionBody" [ngTemplateOutletContext]="{ $implicit: m }" />
+                      </a>
+                    }
+                  </li>
+                }
+              </ol>
+            </section>
+          }
+        </div>
+      }
+    </section>
+
+    <aside class="lr-rail" aria-label="Compléments du parcours">
+      @if (profile()?.activeSessions?.length) {
+        <section class="lr-railBlock" aria-labelledby="lr-sessions-title">
+          <h2 id="lr-sessions-title">Sessions en cours</h2>
+          <ul class="lr-list">
+            @for (s of profile()!.activeSessions; track s.id) {
+              <li class="lr-spread">
+                <span class="lr-small"
+                  ><strong>{{ s.missionTitle }}</strong>{{ s.kind === 'REPLAY' ? ' · rejeu' : '' }} · jour {{ s.currentStep }}</span
+                >
+                <a [routerLink]="'/learn/sessions/' + s.id" class="btn btn-primary btn-sm">Reprendre</a>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      <section class="lr-railBlock" aria-labelledby="lr-comp-title">
+        <h2 id="lr-comp-title">Compétences</h2>
+        <p class="lr-muted">Preuve issue des missions évaluées uniquement.</p>
+        @if (profile(); as p) {
+          <div mtr-competency-list [competencies]="p.competencies"></div>
+        } @else {
+          <div mtr-panel-skeleton [rows]="4"></div>
+        }
+      </section>
+
+      @if (profile()?.recommendations?.length) {
+        <section class="lr-railBlock" aria-labelledby="lr-rec-title">
+          <h2 id="lr-rec-title">Suggestions</h2>
+          <ul class="lr-list">
+            @for (r of profile()!.recommendations; track r.slug) {
+              <li>
+                <a [routerLink]="'/learn/missions/' + r.slug" class="lr-mission">
+                  <div class="lr-spread">
+                    <h4>{{ r.title }}</h4>
+                    <span class="badge badge-muted">{{ levelLabel[r.level] }}</span>
+                  </div>
+                  <p>{{ r.reason }}</p>
+                </a>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      @if (nextStory(); as story) {
+        <section class="lr-railBlock lr-storyPreview" aria-labelledby="lr-story-title">
+          <h2 id="lr-story-title">Histoires financières</h2>
+          <a routerLink="/stories" [queryParams]="{ story: story.slug }" class="lr-storyCard">
+            <div class="lr-spread">
+              <span class="eyebrow">{{ characterName[story.character] }}</span>
+              @if (story.recommended) {
+                <span class="badge badge-info">Compétence faible</span>
+              }
+            </div>
+            <h3>{{ story.title }}</h3>
+            <p>{{ story.summary }}</p>
+            <span class="lr-missionMeta"
+              ><svg mtrIcon name="play" [size]="12" /> {{ storyLength(story) }} · {{ competencyLabel[story.competency] }}</span
+            >
+          </a>
+        </section>
+      }
+
+      <section class="lr-railBlock" aria-labelledby="lr-challenges-title">
+        <h2 id="lr-challenges-title">Défis</h2>
+        <p class="lr-muted">Mettez en pratique vos compétences hors parcours guidé.</p>
+        <a routerLink="/challenges" class="btn btn-secondary btn-sm">Voir les défis</a>
+      </section>
+
+      @if (profile()?.recentAssessments?.length) {
+        <section class="lr-railBlock" aria-labelledby="lr-history-title">
+          <h2 id="lr-history-title">Résultats récents</h2>
+          <ul class="lr-list">
+            @for (a of profile()!.recentAssessments; track a.sessionId) {
+              <li class="lr-spread">
+                <span class="lr-small"
+                  ><strong>{{ a.missionTitle }}</strong><br /><span class="lr-muted">{{ formatDateTime(a.createdAt) }}{{ a.assisted ? ' · avec le mentor' : '' }}</span></span
+                >
+                <span class="lr-row">
+                  <span [class]="a.passed ? 'badge badge-active' : 'badge badge-danger'">{{ a.passed ? 'Réussie' : 'Non réussie' }} · {{ score(a.total) }}</span>
+                  <a [routerLink]="'/learn/sessions/' + a.sessionId + '/review'" class="btn btn-ghost btn-sm">Bilan</a>
+                </span>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    </aside>
+  </div>
+</div>
+
+<ng-template #missionBody let-mission>
+  <div class="lr-spread">
+    <span class="eyebrow">Mission {{ mission.order }}</span>
+    <span mtr-availability-badge [availability]="mission.availability"></span>
+  </div>
+  <h4>{{ mission.title }}</h4>
+  <p>{{ mission.summary }}</p>
+  <div class="lr-missionMeta">
+    <span><svg mtrIcon name="clock" [size]="12" /> {{ mission.estimatedMinutes }} min</span>
+    @if (mission.progress.passed) {
+      <span class="badge badge-active"><svg mtrIcon name="check" [size]="10" /> Réussie · meilleure note {{ mission.progress.bestScore === null ? '—' : score(mission.progress.bestScore) }}</span>
+    } @else if (mission.progress.attempts > 0 && mission.progress.bestScore !== null) {
+      <span class="badge badge-pending">Meilleure note {{ score(mission.progress.bestScore) }}</span>
+    }
+    @if (mission.progress.activeSessionId) {
+      <span class="badge badge-info">En cours</span>
+    }
+    @if (mission.levelLocked && mission.playable) {
+      <span class="badge badge-muted"><svg mtrIcon name="lock" [size]="10" /> Recommandé plus tard</span>
+    }
+  </div>
+</ng-template>

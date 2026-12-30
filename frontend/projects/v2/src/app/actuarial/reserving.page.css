@@ -1,0 +1,85 @@
+.triangle {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 2px;
+}
+
+.triangle th {
+  padding: 4px 8px;
+  color: var(--k-text-3);
+  font-size: 12px;
+  font-weight: 400;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.triangle tbody th,
+.triangle thead th:first-child {
+  text-align: left;
+}
+
+.triangle td {
+  min-width: 62px;
+  padding: 0;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--k-blue) var(--heat, 0%), var(--k-field));
+  text-align: right;
+  white-space: nowrap;
+}
+
+.triangle td:not(:has(button)) {
+  padding: 6px 8px;
+}
+
+.triangle td.estimated {
+  outline: 1px dashed var(--k-cyan);
+  outline-offset: -1px;
+  background: color-mix(in srgb, var(--k-cyan) 12%, var(--k-card));
+}
+
+.triangle button {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: none;
+  text-align: right;
+  cursor: pointer;
+}
+
+.triangle button:hover,
+.triangle button[aria-pressed='true'] {
+  border-color: var(--k-cyan);
+}
+
+.row label {
+  color: var(--k-text-2);
+}
+
+.choices {
+  display: grid;
+  gap: 2px;
+}
+
+.choices .k-switch {
+  text-align: left;
+}
+
+.own {
+  width: 84px;
+  padding: 4px 8px;
+  border: 0.5px solid var(--k-line);
+  border-radius: 6px;
+  background: var(--k-field);
+  text-align: right;
+}
+
+.paste {
+  width: 100%;
+  padding: 8px 12px;
+  border: 0.5px solid var(--k-line);
+  border-radius: 6px;
+  background: var(--k-field);
+  font-size: 12px;
+  white-space: pre;
+}

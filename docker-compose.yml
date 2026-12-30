@@ -1,0 +1,31 @@
+# Optional local services. The backend and the frontend run on the host (see README.md).
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: pif-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+      POSTGRES_DB: pif
+    ports:
+      # Host 5433 -> container 5432 (same port as DATABASE_URL in backend/.env)
+      - "5433:5432"
+    volumes:
+      - pif_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d pif"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: pif-mailpit
+    restart: unless-stopped
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+volumes:
+  pif_pg_data:

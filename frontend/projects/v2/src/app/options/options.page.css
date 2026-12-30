@@ -1,0 +1,24 @@
+/* Chain: calls on the left, puts on the right, strikes in the middle. */
+.chain thead tr:first-child th {
+  color: var(--k-text);
+  font-size: 14px;
+}
+
+.itm {
+  background: color-mix(in srgb, var(--k-blue) 9%, transparent);
+}
+
+.atm td,
+.atm .strike {
+  border-block: 1px solid var(--k-cyan);
+}
+
+.atm .strike {
+  color: var(--k-cyan);
+}
+
+.greeks {
+  padding: 0 24px;
+  font-size: 14px;
+  font-weight: 600;
+}

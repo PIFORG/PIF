@@ -1,0 +1,306 @@
+<header class="k-top">
+  <div class="k-who">
+    <span class="k-avatar" aria-hidden="true">{{ initials() }}</span>
+    <div class="k-account">
+      <h1>Risque</h1>
+    </div>
+  </div>
+  @if (portfolio()) {
+    <a routerLink="/portfolios" class="k-pill go">Voir le portefeuille</a>
+  }
+</header>
+
+@if (error(); as e) {
+  <p class="k-banner notice" data-tone="neg" role="alert">{{ e }}</p>
+}
+
+@if (portfolios(); as list) {
+  @if (list.length > 0) {
+    <div class="accounts" role="group" aria-label="Vos comptes">
+      @for (a of list; track a.id) {
+        <button type="button" class="account" [attr.aria-pressed]="a.id === activeId()" (click)="activeId.set(a.id)">
+          <span class="name">{{ a.name }}</span>
+          <strong class="num">{{ amountIn(a.equity, a.baseCurrency) }}</strong>
+          <span class="faint">{{ accountKind(a) }}</span>
+        </button>
+      }
+    </div>
+  } @else if (!error()) {
+    <p class="k-card k-empty">Aucun compte à analyser. <a routerLink="/portfolios">Ouvrir un compte</a></p>
+  }
+} @else {
+  <p class="k-card k-empty" role="status">Chargement de vos comptes…</p>
+}
+
+@if (detailError(); as e) {
+  <p class="k-banner notice" data-tone="neg" role="alert">
+    <span>{{ e }}</span>
+    <button type="button" class="k-ghost" (click)="retryDetail()">Réessayer</button>
+  </p>
+}
+@if (derivativesNote()) {
+  <p class="k-banner notice" data-tone="amber" role="status">Vos options et turbos ne sont pas comptés dans ces mesures de risque.</p>
+}
+
+@if (portfolio(); as p) {
+  <div class="k-layout">
+    <div class="main">
+      <section class="k-card" aria-labelledby="rk-day">
+        @if (analytics(); as a) {
+          <div class="head">
+            <div>
+              <h2 id="rk-day" class="muted">Perte possible en une séance (VaR à 95 %)</h2>
+              @if (a.risk.valueAtRisk95.value !== null) {
+                <p class="big num">{{ dt(a.risk.valueAtRisk95.value) }}</p>
+                @if (!invested()) {
+                  <p class="faint">Ce compte n'a que du cash : aucun risque de prix.</p>
+                }
+              } @else {
+                <p class="big">—</p>
+                <p class="faint">{{ a.risk.valueAtRisk95.unavailableReason }}</p>
+              }
+            </div>
+            <dl class="returns">
+              <div>
+                <dt>Perte moyenne au-delà (ES)</dt>
+                @if (a.risk.expectedShortfall95.value !== null) {
+                  <dd class="num">{{ dt(a.risk.expectedShortfall95.value) }}</dd>
+                } @else {
+                  <dd class="why">Pas encore calculable</dd>
+                }
+              </div>
+              @if (a.risk.simulatedPnl?.length) {
+                <div>
+                  <dt>Pire séance rejouée</dt>
+                  <dd class="num">{{ signed(a.risk.simulatedPnl![0]) }}</dd>
+                </div>
+              }
+            </dl>
+          </div>
+          @if (bins().length > 0) {
+            <figure class="spread">
+              <figcaption>Gain ou perte de vos positions actuelles sur chacune des {{ a.risk.observations }} dernières séances</figcaption>
+              <div class="bars" (pointerleave)="point(null)" role="img" [attr.aria-label]="reading()">
+                @for (b of bins(); track b.from) {
+                  <span class="slot" (pointerenter)="point(b)"><span class="bar" [class.tail]="b.tail" [style.height.%]="(b.count / tallest()) * 100"></span></span>
+                }
+                <span class="mark" [style.left.%]="varAt()"><span class="num">VaR</span></span>
+              </div>
+              <div class="axis faint num" aria-hidden="true">
+                <span>{{ signed(bins()[0].from) }}</span>
+                @if (zeroAt(); as z) {
+                  <span class="zero" [style.left.%]="z">0</span>
+                }
+                <span>{{ signed(bins()[bins().length - 1].to) }}</span>
+              </div>
+              <p class="k-hint">{{ reading() }}</p>
+            </figure>
+          }
+          <dl class="metrics">
+            <div>
+              <dt>Volatilité des positions, par séance</dt>
+              <dd class="value num">{{ pct(a.risk.holdingsVolatilityDaily.value) }}</dd>
+              @if (a.risk.holdingsVolatilityDaily.unavailableReason; as why) {
+                <dd class="k-hint">{{ why }}</dd>
+              }
+            </div>
+            <div>
+              <dt>Volatilité réalisée, par an</dt>
+              <dd class="value num">{{ pct(a.risk.realizedVolatilityAnnualized.value) }}</dd>
+              @if (a.risk.realizedVolatilityAnnualized.unavailableReason; as why) {
+                <dd class="k-hint">{{ why }}</dd>
+              }
+            </div>
+          </dl>
+        } @else if (!detailError()) {
+          <p id="rk-day" class="k-empty" role="status">Calcul du risque…</p>
+        }
+      </section>
+
+      @if (analytics(); as a) {
+        <section class="k-card" aria-labelledby="rk-stress">
+          <div class="k-cardHead"><h2 id="rk-stress">Et si un krach revenait ?</h2></div>
+          @if (!invested()) {
+            <p class="k-empty">Sans position, une chute du marché ne change rien à ce compte.</p>
+          } @else {
+            <div class="shocks" role="group" aria-label="Scénarios">
+              @for (s of a.stress; track s.id) {
+                <button type="button" class="shock" [attr.aria-pressed]="s.id === shock()?.id" (click)="chooseShock(s.id)">
+                  <span class="label">{{ s.name }} <span class="k-tag" [attr.data-status]="s.status">{{ s.status === 'MEASURED' ? 'Mesuré' : 'Imposé' }}</span></span>
+                  <span class="num" [class.up]="s.impact > 0" [class.down]="s.impact < 0">{{ signed(s.impact) }}</span>
+                  <span class="track" aria-hidden="true"><span [class.gain]="s.impact > 0" [style.width.%]="(abs(s.impact) / deepest()) * 100"></span></span>
+                  <span class="faint num">{{ s.impactPct === null ? '' : signedPct(s.impactPct) }}</span>
+                </button>
+              }
+            </div>
+            @if (shock(); as s) {
+              <div class="shockDetail">
+                <div class="wide">
+                  <table class="k-table">
+                    <thead>
+                      <tr><th scope="col">Titre</th><th scope="col" class="r">Valeur</th><th scope="col" class="r">Variation</th><th scope="col" class="r">Effet</th></tr>
+                    </thead>
+                    <tbody>
+                      @for (l of s.breakdown; track l.symbol) {
+                        <tr>
+                          <th scope="row">
+                            {{ l.symbol | instrumentLabel }}
+                            @if (l.basis && basisNote[l.basis]; as note) {
+                              <span class="faint code">{{ note }}</span>
+                            }
+                          </th>
+                          <td class="r num">{{ dt(l.value) }}</td>
+                          <td class="r num">{{ l.basis === 'UNKNOWN' ? '—' : signedPct(l.shockPct / 100) }}</td>
+                          <td class="r num" [class.up]="l.impact > 0" [class.down]="l.impact < 0">{{ l.basis === 'UNKNOWN' ? '—' : signed(l.impact) }}</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+                <p class="k-hint">Le compte vaudrait {{ dt(s.equityAfter) }}.</p>
+              </div>
+            }
+          }
+        </section>
+
+        <section class="k-card" aria-label="Passé du compte et méthode">
+          <div class="k-tabs" role="group" aria-label="Passé du compte et méthode">
+            <button type="button" class="k-switch" [attr.aria-pressed]="past() === 'fall'" (click)="past.set('fall')">Baisse depuis le plus haut</button>
+            <button type="button" class="k-switch" [attr.aria-pressed]="past() === 'method'" (click)="past.set('method')">Méthode et limites</button>
+          </div>
+          @if (past() === 'fall') {
+            @if (drawdownChart(); as c) {
+              @if (c.enough) {
+                <div class="chart">
+                  <figure mtr-line-chart [series]="c.series" [summary]="c.summary" [formatY]="plainPct" [xLabels]="c.xLabels" [minSpan]="c.minSpan" [yMin]="0" [height]="180"></figure>
+                </div>
+              } @else {
+                <p class="k-empty">La courbe commence après la deuxième journée du compte.</p>
+              }
+            }
+          } @else {
+            <dl class="method">
+              <div>
+                <dt>VaR et ES</dt>
+                <dd>
+                  Les positions d'aujourd'hui sont rejouées sur les {{ a.risk.observations || 250 }} dernières séances réelles, toutes en même temps. La VaR est la perte que
+                  5 % des séances atteignent ou dépassent ; l'ES est la moyenne de ces séances.
+                </dd>
+              </div>
+              <div>
+                <dt>Pires baisses <span class="k-tag" data-status="MEASURED">Mesuré</span></dt>
+                <dd>Pire séance, pires 5 et pires 21 séances du marché du compte dans nos données, jusqu'à la séance d'hier. Chaque titre reprend sa propre variation.</dd>
+              </div>
+              <div>
+                <dt>Chocs réglementaires <span class="k-tag" data-status="IMPOSED">Imposé</span></dt>
+                <dd>Règlement délégué (UE) 2015/35, articles 166, 168 et 169, sans l'ajustement symétrique.</dd>
+              </div>
+              <div>
+                <dt>Réglages <span class="k-tag" data-status="DESIGN">Conception</span></dt>
+                <dd>Confiance de 95 %, horizon d'une séance, 250 séances au plus et {{ a.methodology?.minVarObservations ?? 30 }} au moins ; semaine de 5 séances, mois de 21.</dd>
+              </div>
+              @if (a.methodology; as m) {
+                <div>
+                  <dt>Limites</dt>
+                  <dd>
+                    <ul>
+                      @for (l of m.limitations; track l) {
+                        <li>{{ l }}</li>
+                      }
+                    </ul>
+                  </dd>
+                </div>
+              }
+            </dl>
+          }
+        </section>
+      }
+    </div>
+
+    <aside class="column">
+      <section class="k-card" aria-labelledby="rk-from">
+        <div class="k-cardHead"><h2 id="rk-from">D'où vient le risque</h2></div>
+        @if (analytics(); as a) {
+          @if (!invested()) {
+            <p class="k-empty">Aucune position.</p>
+          } @else {
+            @if (a.riskContributions; as rc) {
+              @if (rc.available) {
+                <ul class="weights">
+                  @for (r of rc.byInstrument; track r.symbol) {
+                    <li>
+                      <span>{{ r.symbol | instrumentLabel }}</span>
+                      <span class="num">{{ pct(r.shareOfTailLoss) }}</span>
+                      <span class="bar" aria-hidden="true"><span class="loss" [style.width.%]="width(r.shareOfTailLoss)"></span></span>
+                      <span class="k-hint">{{ pct(r.weight) }} du compte</span>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="k-empty">{{ rc.unavailableReason }}</p>
+              }
+            }
+            <dl class="k-lines">
+              <div class="rule"><dt>Part investie</dt><dd class="num">{{ pct(a.concentration.exposure.value) }}</dd></div>
+              <div><dt>Concentration (HHI)</dt><dd class="num">{{ a.concentration.hhi.value === null ? '—' : twoDecimals(a.concentration.hhi.value) }}</dd></div>
+              <div><dt>Nombre effectif de positions</dt><dd class="num">{{ a.concentration.effectiveHoldings.value === null ? '—' : twoDecimals(a.concentration.effectiveHoldings.value) }}</dd></div>
+              @if (correlation() !== null) {
+                <div><dt>Corrélation moyenne</dt><dd class="num">{{ twoDecimals(correlation()!) }}</dd></div>
+              }
+            </dl>
+          }
+        } @else if (!detailError()) {
+          <p class="k-empty" role="status">Chargement…</p>
+        }
+      </section>
+
+      <section class="k-card" aria-labelledby="rk-test">
+        <div class="k-cardHead"><h2 id="rk-test">Tester un ordre sans le passer</h2></div>
+        <form (submit)="$event.preventDefault(); runPreTrade()" novalidate aria-labelledby="rk-test">
+          <div class="k-sides" role="group" aria-label="Sens">
+            <button type="button" class="k-side" data-side="BUY" [attr.aria-pressed]="preSide() === 'BUY'" (click)="setPreTrade({ side: 'BUY' })">Achat</button>
+            <button type="button" class="k-side" data-side="SELL" [attr.aria-pressed]="preSide() === 'SELL'" (click)="setPreTrade({ side: 'SELL' })">Vente</button>
+          </div>
+          <div class="inputs">
+            <div class="group">
+              <label class="k-label" for="rk-symbol">Titre</label>
+              <div class="k-field">
+                <select id="rk-symbol" [value]="preSymbol()" (change)="setPreTrade({ symbol: $any($event.target).value })">
+                  @for (c of choices(); track c.symbol) {
+                    <option [value]="c.symbol" [selected]="c.symbol === preSymbol()">{{ c.label }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+            <div class="group">
+              <label class="k-label" for="rk-quantity">Quantité</label>
+              <div class="k-field">
+                <input id="rk-quantity" class="num" type="number" min="1" step="1" [value]="preQuantity()" (input)="setPreTrade({ quantity: $any($event.target).value })" />
+              </div>
+            </div>
+            @if (preTradeError(); as e) {
+              <p class="k-error" role="alert">{{ e }}</p>
+            }
+            <button type="submit" class="k-pill test" [disabled]="preTradeLoading() || !preSymbol()">{{ preTradeLoading() ? 'Calcul…' : "Voir l'effet" }}</button>
+          </div>
+        </form>
+        @if (preTrade(); as r) {
+          <div class="answer" role="status">
+            @if (r.proposed && r.delta) {
+              <dl class="k-lines">
+                <div><dt>Cash après</dt><dd class="num">{{ dt(r.proposed.cash) }} <span class="faint code">{{ signed(r.delta.cash) }}</span></dd></div>
+                <div><dt>Part investie</dt><dd class="num">{{ pct(r.current.exposure) }} → {{ pct(r.proposed.exposure) }}</dd></div>
+                <div><dt>Plus grosse position</dt><dd class="num">{{ pct(r.current.largestWeight) }} → {{ pct(r.proposed.largestWeight) }}</dd></div>
+                @if (limit(); as l) {
+                  <div><dt>Limite par titre</dt><dd class="num" [class.down]="!r.proposed.withinPositionLimit">{{ l }} % · {{ r.proposed.withinPositionLimit ? 'respectée' : 'dépassée' }}</dd></div>
+                }
+              </dl>
+            } @else if (r.evaluation.rejection; as refused) {
+              <p class="k-error foot">Cet ordre serait refusé : {{ refused.message }}</p>
+            }
+          </div>
+        }
+      </section>
+    </aside>
+  </div>
+}

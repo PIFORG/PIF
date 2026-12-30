@@ -1,0 +1,444 @@
+<header class="k-top">
+  <div class="k-who">
+    <span class="k-avatar" aria-hidden="true">{{ initials() }}</span>
+    <div class="k-account">
+      @if (pickable(); as list) {
+        <label class="sr-only" for="desk-portfolio">Portefeuille</label>
+        <select id="desk-portfolio" class="k-pick" (change)="setPortfolio($event)">
+          @for (p of list; track p.id) {
+            <option [value]="p.id" [selected]="p.id === activeId()">{{ p.name }}</option>
+          }
+        </select>
+      } @else {
+        <strong>{{ portfolio()?.name ?? 'Négociation' }}</strong>
+      }
+      <span class="faint">
+        @if (portfolio(); as p) {
+          {{ p.accountType === 'PEA' ? 'PEA' : 'Compte-titres' }} en
+          {{ p.baseCurrency === 'EUR' ? 'euros · France' : p.baseCurrency === 'USD' ? 'dollars · États-Unis' : 'dinars · Tunisie' }}
+        } @else {
+          Desk simulé
+        }
+        @if (market(); as m) {
+          · {{ m.provenance.kind === 'FICTIONAL' ? 'marché fictif' : 'rejeu' }} · {{ shortTime(m.asOf) }}
+        }
+      </span>
+    </div>
+  </div>
+
+  @if (portfolio(); as p) {
+    <dl class="k-balances">
+      <div>
+        <dt>Capitaux</dt>
+        <dd class="num">{{ dt(p.equity) }}</dd>
+      </div>
+      <div>
+        <dt>Cash disponible</dt>
+        <dd class="num">{{ dt(p.availableCash) }}</dd>
+      </div>
+      <div>
+        <dt>P&amp;L</dt>
+        <dd class="num" [class.up]="p.profit > 0" [class.down]="p.profit < 0">{{ signed(p.profit) }}</dd>
+      </div>
+    </dl>
+  }
+
+  <div class="search" (focusout)="onSearchBlur($event)">
+    <label class="sr-only" for="desk-search">Rechercher un instrument</label>
+    <div class="k-field">
+      <svg mtrIcon name="markets" [size]="16" />
+      <input
+        id="desk-search"
+        type="search"
+        placeholder="Rechercher un instrument"
+        autocomplete="off"
+        [value]="query()"
+        (focus)="searchOpen.set(true)"
+        (input)="query.set(value($event)); searchOpen.set(true)"
+        (keydown.escape)="searchOpen.set(false)"
+      />
+    </div>
+    @if (searchOpen()) {
+      <div class="results k-card" role="listbox" aria-label="Instruments">
+        <div class="filters" role="group" aria-label="Filtrer">
+          @for (f of filters; track f.id) {
+            <button type="button" class="k-switch" [attr.aria-pressed]="filter() === f.id" (click)="chooseFilter(f.id)">{{ f.label }}</button>
+          }
+        </div>
+        @if (marketError()) {
+          <p class="k-empty">{{ marketError() }}</p>
+        } @else if (!market()) {
+          <p class="k-empty">Chargement du marché…</p>
+        } @else {
+          <p class="faint count">{{ visible().length }} / {{ market()!.instruments.length }} instruments</p>
+          <ul>
+            @for (i of matches(); track i.symbol) {
+              <li>
+                <button type="button" role="option" class="hit" [attr.aria-selected]="i.symbol === symbol()" (click)="pick(i.symbol)">
+                  <span>
+                    <strong>{{ i.symbol | instrumentLabel: i.name }}</strong>
+                    @if (!(i.symbol | isIsin)) {
+                      <span class="faint"> {{ i.name }}</span>
+                    }
+                    @if (i.status === 'HALTED') {
+                      <span class="halt">Suspendu</span>
+                    }
+                  </span>
+                  <span class="num">
+                    {{ price(i.quote?.mid) }}
+                    @if (i.changePct !== null) {
+                      <span [class.up]="i.changePct > 0" [class.down]="i.changePct < 0">{{ pct(i.changePct / 100, true) }}</span>
+                    }
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  class="star"
+                  [attr.aria-pressed]="watched().has(i.symbol)"
+                  [attr.aria-label]="(watched().has(i.symbol) ? 'Retirer ' : 'Ajouter ') + i.symbol + (watched().has(i.symbol) ? ' de la liste de suivi' : ' à la liste de suivi')"
+                  (click)="toggleWatch(i.symbol)"
+                >
+                  <svg mtrIcon name="star" [size]="16" />
+                </button>
+              </li>
+            } @empty {
+              <li class="k-empty">{{ filter() === 'WATCHLIST' ? "Liste de suivi vide : ajoutez un instrument avec l'étoile." : 'Aucun résultat.' }}</li>
+            }
+          </ul>
+        }
+      </div>
+    }
+  </div>
+</header>
+
+<div class="notices">
+  @if (portfolioError()) {
+    <p class="k-banner" data-tone="neg" role="alert">{{ portfolioError() }}</p>
+  }
+  @for (c of market()?.closedMarkets ?? []; track c.market) {
+    <p class="k-banner" data-tone="neg" role="alert">
+      Avis de l'opérateur : le marché {{ c.market === 'TN' ? 'tunisien' : c.market === 'FR' ? 'français' : 'américain' }}
+      est fermé depuis {{ c.closedAt | date: 'dd/MM/yyyy HH:mm' }} ({{ c.reason }}). Aucun ordre n'est accepté avant sa
+      réouverture ; vos ordres en attente sont gelés et peuvent être annulés.
+    </p>
+  }
+  @if (toast(); as t) {
+    <div class="k-banner" [attr.data-tone]="t.tone" role="status">
+      <span>{{ t.text }}</span>
+      <button type="button" class="k-ghost" (click)="toast.set(null)">Fermer</button>
+    </div>
+  }
+  @if (!loading() && !portfolio() && !portfolioError()) {
+    <p class="k-banner" data-tone="amber">
+      <span>Aucun portefeuille : créez-en un pour activer le ticket d'ordre.</span>
+      <a routerLink="/portfolios">Créer un portefeuille</a>
+    </p>
+  }
+</div>
+
+<div class="k-layout">
+  <section class="k-card main" aria-labelledby="desk-quote-title">
+    <nav class="k-tabs" role="tablist" aria-label="Vues du desk">
+      @for (t of tabs; track t.id) {
+        <button type="button" role="tab" class="k-switch" [attr.aria-selected]="tab() === t.id" (click)="tab.set(t.id)">{{ t.label }}</button>
+      }
+    </nav>
+
+    @switch (tab()) {
+      @case ('chart') {
+        @if (instrument(); as inst) {
+          <div class="quote">
+            <div class="ident">
+              <h1 id="desk-quote-title">
+                {{ inst.symbol | instrumentLabel: inst.name }}
+                @if (!(inst.symbol | isIsin)) {
+                  <span class="name">{{ inst.name }}</span>
+                }
+              </h1>
+              <p class="bigline">
+                <span class="big num" [class.up]="(inst.changePct ?? 0) > 0" [class.down]="(inst.changePct ?? 0) < 0">{{ price(deskQuote()?.mid) }}</span>
+                <span class="faint">{{ unit() }} mid</span>
+                @if (inst.changePct !== null) {
+                  <span class="num" [class.up]="inst.changePct > 0" [class.down]="inst.changePct < 0">{{ pct(inst.changePct / 100, true) }}</span>
+                  <span class="faint">vs clôture</span>
+                }
+              </p>
+              @if (deskQuote(); as q) {
+                <p class="faint">
+                  Cotation : {{ shortTime(q.asOf) }}
+                  @if (q.phase) {
+                    · {{ phaseLabel(q.phase) }}@if (q.opensAt) { · {{ shortTime(q.opensAt) }} }
+                  }
+                  @if (q.replayedSession; as day) {
+                    · séance rejouée du {{ frDate(day) }}
+                  }
+                </p>
+              }
+            </div>
+
+            @if (deskQuote(); as q) {
+              <dl class="stats">
+                <div><dt>Bid</dt><dd class="num up">{{ price(q.bid) }}</dd></div>
+                <div><dt>Ask</dt><dd class="num down">{{ price(q.ask) }}</dd></div>
+                <div><dt>Spread</dt><dd class="num">{{ q.spreadBps.toFixed(1) }} pb</dd></div>
+                <div>
+                  <dt title="Titres négociables maintenant avant que le cours n'atteigne le seuil en vigueur, le plus petit des deux côtés, selon la loi d'impact en racine carrée. Valeur fermée ou réservée : titres que le prochain fixing peut absorber.">Profondeur</dt>
+                  <dd class="num">{{ units(q.depth) }}@if (q.phase === 'CLOSED' || q.phase === 'RESERVED') { <small class="faint">au prochain fixing</small> }</dd>
+                </div>
+                <div><dt>Position</dt><dd class="num">{{ held() ? units(held()!.quantity) : '0' }}</dd></div>
+              </dl>
+              <dl class="stats">
+                @if (q.phase) {
+                  <div><dt title="Seuils en vigueur : dynamiques (±2 % en continu, ±4 % aux fixings), dans le seuil statique de la séance.">Seuils</dt><dd class="num">{{ price(q.thresholdLow!) }} – {{ price(q.thresholdHigh!) }}</dd></div>
+                  @if (q.staticHigh !== undefined) {
+                    <div><dt title="Seuils statiques de la séance.">Statiques</dt><dd class="num">{{ price(q.staticLow!) }} – {{ price(q.staticHigh!) }}</dd></div>
+                  }
+                }
+                <div><dt>Frais</dt><dd class="num">{{ (inst.fees.feeBps / 100).toFixed(2) }} % · min {{ dt(inst.fees.minFee) }}</dd></div>
+                <div>
+                  <dt>P&amp;L latent</dt>
+                  <dd class="num" [class.up]="(held()?.unrealizedPnl ?? 0) > 0" [class.down]="(held()?.unrealizedPnl ?? 0) < 0">{{ held() ? signed(held()!.unrealizedPnl) : dash }}</dd>
+                </div>
+              </dl>
+            }
+          </div>
+
+          <div class="chart">
+            @if (replaying()) {
+              @if (replayError()) {
+                <p class="k-empty">Rejeu indisponible : {{ replayError() }}</p>
+              } @else if (replayData(); as r) {
+                @if (r.symbol === inst.symbol && r.points.length > 1) {
+                  <mtr-pro-terminal-chart
+                    [symbol]="inst.symbol"
+                    [points]="r.points"
+                    [height]="440"
+                    [palette]="kitChart()"
+                    [replay]="true"
+                    [replayRun]="replayRun()"
+                    [replayPaused]="replayPaused()"
+                    [replayIntervalMs]="replayIntervalMs()"
+                    (replayProgress)="replayProgress.set($event)"
+                  />
+                } @else {
+                  <p class="k-empty">Moins de deux séances enregistrées pour cet instrument.</p>
+                }
+              } @else {
+                <p class="k-empty">Chargement du rejeu…</p>
+              }
+            } @else if (historyError()) {
+              <p class="k-empty">Historique indisponible : {{ historyError() }}</p>
+            } @else if (chart(); as c) {
+              @if (c.enough) {
+                <mtr-pro-terminal-chart [symbol]="inst.symbol" [points]="c.points" [height]="440" [palette]="kitChart()" [live]="isReal() === false" />
+                <p class="faint">
+                  {{ c.resolution }}
+                  @if (c.rangeChange !== null) {
+                    · <span [class.up]="c.rangeChange > 0" [class.down]="c.rangeChange < 0">{{ pct(c.rangeChange, true) }}</span> sur la plage
+                  }
+                </p>
+              } @else {
+                <p class="k-empty">Historique insuffisant : choisissez une plage plus longue (marché simulé depuis janvier 2026).</p>
+              }
+            } @else {
+              <p class="k-empty">Chargement de l'historique…</p>
+            }
+          </div>
+
+          <div class="timeframe">
+            @if (isReal()) {
+              <span class="faint">Rejeu :</span>
+              <div role="group" aria-label="Mode du graphique">
+                <button type="button" class="k-switch" [attr.aria-pressed]="chartMode() === 'REPLAY'" (click)="setChartMode('REPLAY')">Rejeu</button>
+                <button type="button" class="k-switch" [attr.aria-pressed]="chartMode() === 'CLOSE'" (click)="setChartMode('CLOSE')">Clôtures</button>
+              </div>
+              @if (replaying()) {
+                <div role="group" aria-label="Vitesse du rejeu">
+                  @for (s of replaySpeeds; track s) {
+                    <button type="button" class="k-switch num" [attr.aria-pressed]="replaySpeed() === s" (click)="setReplaySpeed(s)">×{{ s }}</button>
+                  }
+                </div>
+                <button type="button" class="k-switch" (click)="toggleReplay()">{{ replayPaused() || replayProgress()?.done ? 'Lecture' : 'Pause' }}</button>
+                <button type="button" class="k-switch" (click)="restartReplay()">Rejouer</button>
+              }
+            }
+            @if (!replaying()) {
+              <div role="group" aria-label="Plage du graphique">
+                @for (r of ranges; track r) {
+                  <button type="button" class="k-switch" [attr.aria-pressed]="range() === r" (click)="range.set(r)">{{ rangeLabel[r] }}</button>
+                }
+              </div>
+            }
+          </div>
+        } @else if (market()) {
+          <p class="k-empty">Sélectionnez un instrument avec la recherche.</p>
+        } @else {
+          <p class="k-empty">Chargement du marché…</p>
+        }
+      }
+
+      @case ('book') {
+        @if (deskQuote()?.book; as ob) {
+          <div class="bookSides">
+            <table class="k-table">
+              <caption class="sr-only">Demandes (achat)</caption>
+              <thead><tr><th scope="col" class="r">Cumul</th><th scope="col" class="r">Qté</th><th scope="col" class="r">Achat</th></tr></thead>
+              <tbody>
+                @for (l of ob.bids; track l.price) {
+                  <tr class="bar bid" [style.--fill]="bookFill(l.quantity, ob)">
+                    <td class="num r">{{ units(l.cumulative) }}</td><td class="num r">{{ units(l.quantity) }}</td><td class="num r up">{{ price(l.price) }}</td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="3" class="k-empty">—</td></tr>
+                }
+              </tbody>
+            </table>
+            <table class="k-table">
+              <caption class="sr-only">Offres (vente)</caption>
+              <thead><tr><th scope="col">Vente</th><th scope="col" class="r">Qté</th><th scope="col" class="r">Cumul</th></tr></thead>
+              <tbody>
+                @for (l of ob.asks; track l.price) {
+                  <tr class="bar ask" [style.--fill]="bookFill(l.quantity, ob)">
+                    <td class="num down">{{ price(l.price) }}</td><td class="num r">{{ units(l.quantity) }}</td><td class="num r">{{ units(l.cumulative) }}</td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="3" class="k-empty">—</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="k-empty">Aucun carnet pour cet instrument.</p>
+        }
+      }
+
+      @case ('orders') {
+        @if (openOrders(); as orders) {
+          <table class="k-table">
+            <thead>
+              <tr><th scope="col">Ordre</th><th scope="col" class="r">Exécuté / unités</th><th scope="col">Prix</th><th scope="col">Statut</th><th scope="col">Soumis</th><th scope="col"><span class="sr-only">Actions</span></th></tr>
+            </thead>
+            <tbody>
+              @for (o of orders; track o.id) {
+                <tr>
+                  <th scope="row"><span [class.up]="o.side === 'BUY'" [class.down]="o.side === 'SELL'">{{ o.side === 'BUY' ? 'Achat' : 'Vente' }}</span> {{ o.symbol | instrumentLabel }} <span class="faint">{{ typeLabel[o.type] }}</span></th>
+                  <td class="num r">{{ units(o.filledQuantity) }} / {{ units(o.quantity) }}</td>
+                  <td class="num">{{ orderPrice(o) }}</td>
+                  <td>{{ statusLabel[o.status] ?? o.status }}@if (o.expiresAt) { <span class="faint"> · expire {{ dateTime(o.expiresAt) }}</span> }</td>
+                  <td>{{ dateTime(o.submittedAt) }}</td>
+                  <td class="r"><button type="button" class="k-ghost" [disabled]="cancelling() === o.id" (click)="cancelOrder(o)">{{ cancelling() === o.id ? 'Annulation…' : 'Annuler' }}</button></td>
+                </tr>
+              } @empty {
+                <tr><td colspan="6" class="k-empty">Aucun ordre ouvert. Les ordres limités et stop apparaissent ici.</td></tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <p class="k-empty">{{ portfolio() ? 'Chargement…' : 'Aucun portefeuille.' }}</p>
+        }
+      }
+
+      @case ('trades') {
+        @if (trades(); as list) {
+          <table class="k-table">
+            <thead>
+              <tr><th scope="col">Transaction</th><th scope="col" class="r">Unités</th><th scope="col" class="r">Prix</th><th scope="col" class="r">Frais</th><th scope="col" class="r">P&amp;L réalisé</th><th scope="col" class="r">Impact trésorerie</th><th scope="col">Exécutée</th></tr>
+            </thead>
+            <tbody>
+              @for (e of list; track e.id) {
+                <tr>
+                  <th scope="row"><span [class.up]="e.side === 'BUY'" [class.down]="e.side === 'SELL'">{{ e.side === 'BUY' ? 'Achat' : 'Vente' }}</span> {{ e.symbol | instrumentLabel }}</th>
+                  <td class="num r">{{ units(e.quantity) }}</td>
+                  <td class="num r">{{ price(e.price) }}</td>
+                  <td class="num r">{{ dt(e.fee) }}</td>
+                  <td class="num r" [class.up]="(e.realizedPnl ?? 0) > 0" [class.down]="(e.realizedPnl ?? 0) < 0">{{ e.realizedPnl === null ? dash : signed(e.realizedPnl) }}</td>
+                  <td class="num r" [class.up]="e.cashImpact > 0" [class.down]="e.cashImpact < 0">{{ signed(e.cashImpact) }}</td>
+                  <td>{{ dateTime(e.executedAt) }}</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="7" class="k-empty">Aucune exécution.</td></tr>
+              }
+            </tbody>
+          </table>
+          <p class="pad"><a routerLink="/portfolios">Historique complet</a></p>
+        } @else {
+          <p class="k-empty">{{ portfolio() ? 'Chargement…' : 'Aucun portefeuille.' }}</p>
+        }
+      }
+
+      @case ('positions') {
+        @if (portfolio(); as book) {
+          <table class="k-table">
+            <thead>
+              <tr><th scope="col">Instrument</th><th scope="col" class="r">Unités</th><th scope="col" class="r">Coût moyen</th><th scope="col" class="r">Mid</th><th scope="col" class="r">Valeur</th><th scope="col" class="r">P&amp;L latent</th><th scope="col" class="r">Poids</th><th scope="col"><span class="sr-only">Actions</span></th></tr>
+            </thead>
+            <tbody>
+              @for (p of book.positions; track p.symbol) {
+                <tr>
+                  <th scope="row">{{ p.symbol | instrumentLabel }} <span class="faint">{{ p.name }}</span></th>
+                  <td class="num r">{{ units(p.quantity) }}</td>
+                  <td class="num r">{{ price(p.averageCost) }}</td>
+                  <td class="num r">{{ price(p.price) }}</td>
+                  <td class="num r">{{ dt(p.marketValue) }}</td>
+                  <td class="num r" [class.up]="p.unrealizedPnl > 0" [class.down]="p.unrealizedPnl < 0">{{ signed(p.unrealizedPnl) }}@if (p.unrealizedPct !== null) { <span class="faint"> {{ pct(p.unrealizedPct, true) }}</span> }</td>
+                  <td class="num r">{{ pct(p.weight) }}</td>
+                  <td class="r">
+                    <button type="button" class="k-ghost" (click)="selectSymbol(p.symbol, 'SELL'); tab.set('chart')">Vendre<span class="sr-only"> {{ p.symbol | instrumentLabel }}</span></button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="8" class="k-empty">Aucune position.</td></tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <p class="k-empty">Aucun portefeuille.</p>
+        }
+      }
+    }
+  </section>
+
+  <aside class="column">
+    <section class="k-card" aria-labelledby="desk-ticket-title">
+      <header class="k-cardHead">
+        <h2 id="desk-ticket-title">Ticket d'ordre</h2>
+      </header>
+      @if (loading() || !market()) {
+        <p class="k-empty">Chargement…</p>
+      } @else {
+        <mtr-desk-ticket
+          [portfolio]="portfolio()"
+          [instruments]="tradableInstruments()"
+          [(draft)]="draft"
+          (result)="onResult($event)"
+          (stale)="onStale()"
+        />
+        @if (echoDraft()) {
+          <button type="button" class="k-ghost examine" (click)="examineWithEcho()">Examiner le risque avec Finboursa</button>
+        }
+      }
+    </section>
+
+    <section class="k-card" aria-labelledby="desk-book-title">
+      <header class="k-cardHead">
+        <h2 id="desk-book-title">Carnet d'ordres</h2>
+        <button type="button" class="k-ghost" (click)="tab.set('book')">Tout voir</button>
+      </header>
+      @if (topBook(); as b) {
+        <table class="k-table compact">
+          <thead><tr><th scope="col">Sens</th><th scope="col" class="r">Prix</th><th scope="col" class="r">Qté</th></tr></thead>
+          <tbody>
+            @for (l of b.asks; track l.price) {
+              <tr><td class="down">Vente</td><td class="num r down">{{ price(l.price) }}</td><td class="num r">{{ units(l.quantity) }}</td></tr>
+            }
+            @for (l of b.bids; track l.price) {
+              <tr><td class="up">Achat</td><td class="num r up">{{ price(l.price) }}</td><td class="num r">{{ units(l.quantity) }}</td></tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <p class="k-empty">Aucun carnet pour cet instrument.</p>
+      }
+    </section>
+  </aside>
+</div>

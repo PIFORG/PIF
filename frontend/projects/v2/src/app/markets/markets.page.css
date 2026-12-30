@@ -1,0 +1,182 @@
+.account .board {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  margin-top: 4px;
+  font-size: 12px;
+}
+
+.amber {
+  color: var(--k-amber);
+  font-size: 12px;
+}
+
+.other {
+  color: var(--k-cyan);
+  text-decoration: none;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 260px);
+  gap: 12px;
+  padding: 16px 24px 8px;
+}
+
+/* ---- The list: the whole row opens the share, the star keeps its own click ---- */
+.wide.list {
+  max-height: min(70vh, 720px);
+}
+
+.list tr {
+  position: relative;
+}
+
+.list tbody tr:hover,
+.list tbody tr.on {
+  background: var(--k-head);
+}
+
+.sort,
+.pick,
+.star {
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.sort:hover {
+  color: var(--k-text);
+}
+
+[aria-sort='ascending'] .sort::after {
+  content: ' ↑';
+}
+
+[aria-sort='descending'] .sort::after {
+  content: ' ↓';
+}
+
+.list .pick {
+  overflow: hidden;
+  max-width: 260px;
+  text-overflow: ellipsis;
+}
+
+.list .pick::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.list .code {
+  overflow: hidden;
+  max-width: 260px;
+  text-overflow: ellipsis;
+}
+
+.star {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: var(--k-text-3);
+}
+
+.star:hover {
+  color: var(--k-text);
+}
+
+.star[aria-pressed='true'] {
+  color: var(--k-amber);
+}
+
+.star[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+
+.wide + .foot {
+  padding-top: 12px;
+}
+
+/* ---- The share chosen ---- */
+.sheet {
+  scroll-margin: 16px;
+}
+
+.now {
+  display: grid;
+  gap: 4px;
+  padding: 16px 24px 8px;
+}
+
+.now .value {
+  margin-right: 8px;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 32px;
+}
+
+.periods {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  padding: 0 16px;
+}
+
+.curve {
+  padding: 12px 24px 0;
+}
+
+.wait {
+  min-height: 212px;
+}
+
+.act {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 0 24px 24px;
+}
+
+.k-lines + .foot {
+  padding-top: 0;
+}
+
+/* ---- News ---- */
+.news {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 16px 24px;
+  list-style: none;
+}
+
+.news li {
+  display: grid;
+  gap: 2px;
+}
+
+.news a {
+  color: var(--k-text);
+  text-decoration: none;
+}
+
+.news a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 700px) {
+  .filters {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: 12px;
+  }
+
+  .list .pick,
+  .list .code {
+    max-width: 130px;
+  }
+}

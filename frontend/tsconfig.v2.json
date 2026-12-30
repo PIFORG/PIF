@@ -1,0 +1,12 @@
+/* New front (projects/v2): its own views, sharing the API, session and desk logic of src/app through @pif/*. */
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": [],
+    "paths": {
+      "@pif/*": ["./src/app/*"]
+    }
+  },
+  "include": ["projects/v2/src/**/*.ts", "src/styles/css.d.ts"],
+  "exclude": ["projects/v2/src/**/*.spec.ts"]
+}

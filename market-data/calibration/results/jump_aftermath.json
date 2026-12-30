@@ -1,0 +1,136 @@
+{
+  "sample": {
+    "from": "2022-01-04",
+    "to": "2026-10-30",
+    "sessions": 1214,
+    "stocks": 32,
+    "jumps": 552,
+    "seed": 20261222,
+    "bootstrap": 1000
+  },
+  "frequency": {
+    "per_stock_per_year_median": 3.51
+  },
+  "size": {
+    "abs_mean": 0.0374,
+    "mean": 0.0176,
+    "sd": 0.0354,
+    "negative_share": 0.303,
+    "quantiles_abs": {
+      "0.25": 0.0275,
+      "0.5": 0.0368,
+      "0.75": 0.0486,
+      "0.9": 0.0549
+    },
+    "abs_quantile_grid": [
+      0.0096,
+      0.0179,
+      0.0209,
+      0.0236,
+      0.0254,
+      0.0275,
+      0.0289,
+      0.0304,
+      0.032,
+      0.0343,
+      0.0368,
+      0.0387,
+      0.0406,
+      0.043,
+      0.0461,
+      0.0486,
+      0.0511,
+      0.0535,
+      0.0549,
+      0.0573,
+      0.0658
+    ]
+  },
+  "frequency_per_session": {
+    "jumps_per_session_all_stocks": 0.4547,
+    "per_stock_per_session_median": 0.014
+  },
+  "retention": {
+    "1": 1.033,
+    "2": 1.044,
+    "5": 1.03,
+    "10": 1.079,
+    "20": 1.154,
+    "40": 1.243,
+    "60": 1.3
+  },
+  "fit": {
+    "permanent_share": 1.357,
+    "permanent_share_ci95": [
+      0.985,
+      64.961
+    ],
+    "half_life_sessions": 21.72,
+    "half_life_ci95": [
+      1.224,
+      14040.09
+    ],
+    "retention_20_ci95": [
+      0.991,
+      1.327
+    ]
+  },
+  "fit_up": {
+    "permanent_share": 1.216,
+    "half_life_sessions": 3.27,
+    "jumps": 385
+  },
+  "fit_down": {
+    "permanent_share": 190.322,
+    "half_life_sessions": 15780.77,
+    "jumps": 167
+  },
+  "volatility_after": {
+    "jumps": 552,
+    "excess_over_j2": [
+      0.1877,
+      0.1005,
+      0.0464,
+      0.0145,
+      0.0265,
+      0.0136,
+      0.0069,
+      0.0148,
+      0.0141,
+      0.0097,
+      0.004,
+      0.0114,
+      -0.0029,
+      0.0054,
+      0.0093,
+      0.0035,
+      0.0119,
+      0.0168,
+      0.0078,
+      0.0153
+    ],
+    "c": 0.187,
+    "c_ci95": [
+      0.1522,
+      0.2258
+    ],
+    "phi": 0.5261,
+    "phi_ci95": [
+      0.3714,
+      0.6285
+    ],
+    "half_life_sessions": 1.08,
+    "down": {
+      "c": 0.2309,
+      "phi": 0.4681
+    },
+    "up": {
+      "c": 0.1738,
+      "phi": 0.5455
+    }
+  },
+  "dividend_check": {
+    "jumps_flagged_without_dividend_adjustment": 997,
+    "of_which_on_ex_dividend_days": 25
+  }
+}

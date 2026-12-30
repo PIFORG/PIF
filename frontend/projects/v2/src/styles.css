@@ -1,0 +1,864 @@
+@import '../../../src/styles/charts.css';
+
+/*
+ * New front — look of the "Stock Trading Software UI Kit" (Figma Community, CC BY 4.0):
+ * its layout, Golos Text typography, sizes, radii and shadows; the kit's blacks are replaced by the PIF
+ * night blues. Green and red keep the kit's values for rises and falls.
+ */
+:root {
+  color-scheme: dark;
+  scrollbar-color: var(--k-line) transparent;
+  --k-page: #03060d;
+  --k-rail: #060a14;
+  --k-card: #0c1422;
+  --k-head: #182640;
+  --k-field: #121c30;
+  --k-line: #2a3a58;
+  --k-text: #f0f4fa;
+  --k-text-2: #a0b0c8;
+  --k-text-3: #7f91ae;
+  --k-blue: #1a6dff;
+  --k-cyan: #2dcaff;
+  --k-up: #0fedbe;
+  --k-down: #f63c6b;
+  --k-amber: #ffaa2b;
+  --k-ink: #03060d;
+  --k-sky: #4d9bff;
+  --k-violet: #8085ff;
+  --k-down-soft: #ffc2d1;
+  --k-soft: #101a2b;
+  --k-halo: #1b3b78;
+  --k-halo-2: #21498f;
+  --k-veil: rgba(3, 6, 13, 0.78);
+  --k-shade: rgba(0, 0, 0, 0.5);
+  --k-shade-deep: rgba(0, 0, 0, 0.6);
+  --k-shadow: 0 2px 6px var(--k-shade);
+  --k-font: 'Golos Text', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+/*
+ * Light theme. Same roles, darker accents: every text colour keeps a contrast of 4.5 or more on the page, the cards,
+ * their title bar and the fields (WCAG 2.1, 1.4.3), checked by theme-contrast.spec.ts.
+ */
+html[data-theme='light'] {
+  color-scheme: light;
+  --k-page: #eef2f8;
+  --k-rail: #ffffff;
+  --k-card: #ffffff;
+  --k-head: #e3eaf6;
+  --k-field: #f6f9fd;
+  --k-line: #c5d0e2;
+  --k-text: #0b1733;
+  --k-text-2: #3f506c;
+  --k-text-3: #56657f;
+  --k-blue: #1462e6;
+  --k-cyan: #0b5cc4;
+  --k-up: #00735a;
+  --k-down: #c4183f;
+  --k-amber: #8a5200;
+  --k-ink: #ffffff;
+  --k-sky: #0b6f89;
+  --k-violet: #5a4fd6;
+  --k-down-soft: #97102f;
+  --k-soft: #f4f7fc;
+  --k-halo: #cfe0fb;
+  --k-halo-2: #bcd3f8;
+  --k-veil: rgba(11, 23, 51, 0.5);
+  --k-shade: rgba(15, 35, 70, 0.14);
+  --k-shade-deep: rgba(15, 35, 70, 0.24);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--k-page);
+  color: var(--k-text);
+  font-family: var(--k-font);
+  font-size: 14px;
+  line-height: 18px;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* The dark page shows a market drawn from real sessions (design/fond), under a veil that keeps the text readable.
+   Plain page in the light theme and in high contrast. */
+html[data-theme='dark']:not([data-high-contrast='true']) body {
+  --veil: color-mix(in srgb, var(--k-page) 84%, transparent);
+  --veil-end: var(--veil);
+  background:
+    linear-gradient(90deg, var(--veil), var(--veil-end)) fixed,
+    var(--k-page) url('/backdrop/marches.jpg') center / cover no-repeat fixed;
+}
+
+/* Public page: clearer behind the globe. Forms before signing in: their text is on a card, so clearer still. */
+html[data-theme='dark']:not([data-high-contrast='true']) body:has(.land) {
+  --veil: color-mix(in srgb, var(--k-page) 80%, transparent);
+  --veil-end: color-mix(in srgb, var(--k-page) 55%, transparent);
+}
+
+html[data-theme='dark']:not([data-high-contrast='true']) body:has(.entryCard) {
+  --veil: color-mix(in srgb, var(--k-page) 40%, transparent);
+}
+
+h1,
+h2,
+h3,
+p,
+dl,
+dd {
+  margin: 0;
+}
+
+a {
+  color: var(--k-cyan);
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--k-cyan);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Figures: lining, tabular digits, as in the kit's "text-14/numbers". */
+.num {
+  font-feature-settings: 'lnum' 1, 'tnum' 1;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.up {
+  color: var(--k-up);
+}
+
+.down {
+  color: var(--k-down);
+}
+
+.muted {
+  color: var(--k-text-2);
+}
+
+.faint {
+  color: var(--k-text-3);
+  font-size: 12px;
+}
+
+/* ---- Kit card: dark body, lighter title bar ---- */
+.k-card {
+  background: var(--k-card);
+  border-radius: 4px;
+  overflow: clip;
+}
+
+.k-cardHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 24px;
+  background: var(--k-head);
+}
+
+.k-cardHead h2 {
+  flex: 1;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+/* ---- Fields ---- */
+.k-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--k-text-2);
+  font-weight: 500;
+}
+
+.k-field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  background: var(--k-field);
+  border: 0.5px solid var(--k-text);
+  border-radius: 6px;
+  box-shadow: var(--k-shadow);
+}
+
+.k-field:focus-within {
+  border-color: var(--k-cyan);
+}
+
+.k-field input,
+.k-field select {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  outline: none;
+}
+
+.k-field select {
+  appearance: none;
+  cursor: pointer;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24'%3E%3Cpath d='M12 16l-6-6h12z' fill='%23F0F4FA'/%3E%3C/svg%3E")
+    right center no-repeat;
+  padding-right: 20px;
+}
+
+html[data-theme='light'] .k-field select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24'%3E%3Cpath d='M12 16l-6-6h12z' fill='%230B1733'/%3E%3C/svg%3E");
+}
+
+.k-field select option {
+  background: var(--k-field);
+}
+
+.k-tag {
+  padding: 0 6px;
+  border: 1px solid var(--k-cyan);
+  border-radius: 100px;
+  color: var(--k-cyan);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.k-hint {
+  color: var(--k-text-3);
+  font-size: 12px;
+}
+
+.k-error {
+  color: var(--k-down);
+  font-size: 12px;
+}
+
+/* ---- Pills (quick quantities, secondary actions) ---- */
+.k-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 16px;
+  background: var(--k-head);
+  border: 0.5px solid var(--k-text);
+  border-radius: 1000px;
+  filter: drop-shadow(0 2px 3px var(--k-shade));
+  cursor: pointer;
+}
+
+.k-pill:hover {
+  border-color: var(--k-cyan);
+}
+
+/* ---- Text switches (tabs, time frame): the active one sits in a cyan-ringed pill ---- */
+.k-switch {
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: 100px;
+  background: none;
+  color: var(--k-text-2);
+  cursor: pointer;
+}
+
+.k-switch:hover {
+  color: var(--k-text);
+}
+
+.k-switch[aria-pressed='true'],
+.k-switch[aria-selected='true'] {
+  border-color: color-mix(in srgb, var(--k-cyan) 35%, transparent);
+  color: var(--k-cyan);
+}
+
+/* ---- Call to action with the kit's glow ---- */
+.k-cta {
+  width: 100%;
+  height: 40px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--k-up);
+  color: var(--k-ink);
+  font-weight: 500;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--k-up) 30%, transparent);
+  cursor: pointer;
+}
+
+.k-cta[data-side='SELL'] {
+  background: var(--k-down);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--k-down) 30%, transparent);
+}
+
+.k-cta:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.k-ghost {
+  background: none;
+  border: 0;
+  color: var(--k-text-2);
+  cursor: pointer;
+  padding: 4px 8px;
+}
+
+.k-ghost:hover {
+  color: var(--k-text);
+}
+
+/* ---- Slider: `--at` is how far the thumb is, for the filled part ---- */
+input[type='range'] {
+  appearance: none;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  background: linear-gradient(var(--k-cyan), var(--k-cyan)) left center / var(--at, 50%) 4px no-repeat,
+    linear-gradient(var(--k-line), var(--k-line)) left center / 100% 4px no-repeat;
+  cursor: pointer;
+}
+
+input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border: 3px solid var(--k-cyan);
+  border-radius: 50%;
+  background: var(--k-page);
+}
+
+input[type='range']::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 3px solid var(--k-cyan);
+  border-radius: 50%;
+  background: var(--k-page);
+}
+
+/* ---- Banners ---- */
+.k-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-radius: 4px;
+  border: 1px solid var(--k-line);
+  background: var(--k-card);
+}
+
+.k-banner[data-tone='neg'] {
+  border-color: color-mix(in srgb, var(--k-down) 50%, transparent);
+  color: var(--k-down-soft);
+}
+
+.k-banner[data-tone='pos'] {
+  border-color: color-mix(in srgb, var(--k-up) 45%, transparent);
+}
+
+.k-banner[data-tone='amber'] {
+  border-color: color-mix(in srgb, var(--k-amber) 50%, transparent);
+}
+
+.k-banner > span {
+  flex: 1;
+}
+
+/* ---- Tables ---- */
+.k-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.k-table th,
+.k-table td {
+  padding: 10px 8px;
+  text-align: left;
+  font-weight: 400;
+  border-bottom: 1px dashed var(--k-line);
+  white-space: nowrap;
+}
+
+.k-table thead th {
+  color: var(--k-text-3);
+  font-size: 12px;
+}
+
+.k-table .r {
+  text-align: right;
+}
+
+.k-empty {
+  padding: 24px;
+  color: var(--k-text-2);
+  text-align: center;
+}
+
+/* ---- Shared by the pages where one trades: header, columns, tabs, side switch, figures ---- */
+.k-top {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  padding: 16px 0;
+}
+
+.k-who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-right: auto;
+}
+
+.k-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--k-blue);
+  color: #fff;
+  font-weight: 600;
+}
+
+.k-account {
+  display: grid;
+  gap: 2px;
+}
+
+.k-account strong,
+.k-pick {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.k-pick {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+}
+
+.k-pick option {
+  background: var(--k-field);
+}
+
+.k-balances {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+}
+
+.k-balances dt {
+  color: var(--k-text-2);
+  font-size: 12px;
+}
+
+.k-balances dd {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.k-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 350px;
+  gap: 16px;
+  align-items: start;
+}
+
+.k-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--k-line);
+}
+
+.k-sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.k-side {
+  padding: 16px;
+  border: 0;
+  border-bottom: 1px solid var(--k-text-3);
+  background: none;
+  color: var(--k-text-3);
+  cursor: pointer;
+}
+
+.k-side[data-side='BUY'][aria-pressed='true'] {
+  border-bottom: 2px solid var(--k-up);
+  color: var(--k-up);
+  background: linear-gradient(180deg, transparent 32%, color-mix(in srgb, var(--k-up) 25%, transparent));
+}
+
+.k-side[data-side='SELL'][aria-pressed='true'] {
+  border-bottom: 2px solid var(--k-down);
+  color: var(--k-down);
+  background: linear-gradient(180deg, transparent 32%, color-mix(in srgb, var(--k-down) 25%, transparent));
+}
+
+.k-lines {
+  display: grid;
+  gap: 8px;
+  padding: 0 24px;
+}
+
+.k-lines > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.k-lines dt {
+  color: var(--k-text-2);
+}
+
+.k-lines dd {
+  text-align: right;
+}
+
+.k-lines .total dd {
+  font-weight: 600;
+}
+
+@media (max-width: 1100px) {
+  .k-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .k-top {
+    flex-wrap: wrap;
+    row-gap: 12px;
+  }
+}
+
+@media (max-width: 700px) {
+  .k-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 12px;
+    scrollbar-width: none;
+  }
+
+  .k-tabs > * {
+    flex: none;
+  }
+}
+
+/* ---- Shared desk chart (src/app/trading/pro-terminal-chart): only its frame is styled here ---- */
+.tr-proChartHost {
+  display: block;
+}
+
+.tr-proChart {
+  margin: 0;
+}
+
+.tr-proChartLegend {
+  display: flex;
+  gap: 12px;
+  padding: 0 0 8px;
+  color: var(--k-text-2);
+}
+
+.tr-proChip:first-child {
+  color: var(--k-violet);
+}
+
+.tr-proChartCanvas {
+  width: 100%;
+}
+
+/* ---- Shared line chart (src/app/shared/charts): its own sheet, on the kit's colors; a page recolors a tone with --k-chart-* ---- */
+.ch-figure {
+  --mtr-chart-brand: var(--k-cyan);
+  --mtr-chart-sky: var(--k-chart-sky, var(--k-sky));
+  --mtr-chart-mauve: var(--k-chart-mauve, var(--k-sky));
+  --mtr-chart-violet: var(--k-violet);
+  --mtr-chart-lavender: var(--k-text-2);
+  --mtr-chart-muted: var(--k-text-3);
+  --mtr-chart-grid: color-mix(in srgb, var(--k-text-2) 8%, transparent);
+  --mtr-chart-cross: color-mix(in srgb, var(--k-text-2) 50%, transparent);
+  --mtr-surface: var(--k-card);
+  --mtr-on-brand: var(--k-ink);
+  --mtr-hover: var(--k-head);
+  --mtr-focus: var(--k-cyan);
+  --mtr-text: var(--k-text);
+  --mtr-text-2: var(--k-text-2);
+  --mtr-text-3: var(--k-text-3);
+  --font-mono: var(--k-font);
+  --radius-sm: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+}
+
+/* The dates sit under the two ends of the plot, not next to each other after the legend. */
+.ch-xLabels {
+  flex: 1 0 100%;
+  order: -1;
+  justify-content: space-between;
+}
+
+.ch-tip {
+  position: absolute;
+  z-index: 4;
+  min-width: 180px;
+  padding: 8px 12px;
+  border: 1px solid var(--k-line);
+  border-radius: 6px;
+  background: var(--k-head);
+  font-size: 12px;
+  pointer-events: none;
+  transform: translate(-50%, calc(-100% - 12px));
+}
+
+.ch-tip strong {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--k-text-2);
+}
+
+/* ---- Form fields and dialogs of the current front, in the kit's look (sign-in pages, settings, administration) ---- */
+:is(.entry, .k-forms) .field {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+:is(.entry, .k-forms) .field label {
+  color: var(--k-text-2);
+  font-weight: 500;
+}
+
+:is(.entry, .k-forms) .input {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 0.5px solid var(--k-text);
+  border-radius: 6px;
+  background: var(--k-field);
+  box-shadow: var(--k-shadow);
+  outline: none;
+}
+
+:is(.entry, .k-forms) .input:focus {
+  border-color: var(--k-cyan);
+  box-shadow: 0 0 0 1px var(--k-cyan);
+}
+
+:is(.entry, .k-forms) .input[aria-invalid='true'] {
+  border-color: var(--k-down);
+}
+
+/* The browser paints saved values white otherwise. */
+:is(.entry, .k-forms) .input:-webkit-autofill {
+  -webkit-text-fill-color: var(--k-text);
+  box-shadow: inset 0 0 0 40px var(--k-field);
+}
+
+:is(.entry, .k-forms) .password-wrap {
+  position: relative;
+}
+
+:is(.entry, .k-forms) .password-wrap .input {
+  padding-right: 88px;
+}
+
+:is(.entry, .k-forms) .password-toggle {
+  position: absolute;
+  inset: 0 0 0 auto;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--k-text-2);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+:is(.entry, .k-forms) .password-toggle:hover {
+  color: var(--k-text);
+}
+
+:is(.entry, .k-forms) .field-hint {
+  color: var(--k-text-3);
+  font-size: 12px;
+}
+
+:is(.entry, .k-forms) .field-error {
+  color: var(--k-down);
+  font-size: 12px;
+}
+
+:is(.entry, .k-forms) .form-error-banner,
+:is(.entry, .k-forms) .form-success-banner {
+  padding: 10px 16px;
+  border: 1px solid color-mix(in srgb, var(--k-down) 50%, transparent);
+  border-radius: 4px;
+  color: var(--k-down-soft);
+}
+
+:is(.entry, .k-forms) .form-success-banner {
+  border-color: color-mix(in srgb, var(--k-up) 45%, transparent);
+  color: var(--k-text);
+}
+
+/* Colours of the shared password meter. */
+:is(.entry, .k-forms) mtr-password-strength-hint {
+  --color-border: var(--k-line);
+  --color-danger: var(--k-down);
+  --color-warning: var(--k-amber);
+  --color-success: var(--k-up);
+  --color-text-subtle: var(--k-text-3);
+  --color-text-muted: var(--k-text);
+  --transition: 150ms ease;
+}
+
+:is(.entry, .k-forms) .form-error-banner:empty,
+:is(.entry, .k-forms) .form-success-banner:empty {
+  display: none;
+}
+
+.k-forms mtr-password-strength-hint .wrap {
+  margin: 0;
+}
+
+.k-forms .dialog-backdrop {
+  position: fixed;
+  z-index: 60;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  padding: 16px;
+  background: var(--k-veil);
+}
+
+.k-forms .dialog-panel {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  max-width: 440px;
+  padding: 24px;
+  border: 1px solid var(--k-line);
+  border-radius: 6px;
+  background: var(--k-card);
+  box-shadow: 0 16px 48px var(--k-shade-deep);
+}
+
+.k-forms .dialog-panel h2 {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 26px;
+}
+
+.k-forms .dialog-panel > p {
+  color: var(--k-text-2);
+}
+
+.k-forms .dialog-panel > .form-error-banner {
+  color: var(--k-down-soft);
+}
+
+.k-forms .dialog-panel form {
+  display: grid;
+  gap: 16px;
+}
+
+.k-forms .dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.k-forms .btn {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0.5px solid var(--k-text);
+  border-radius: 4px;
+  background: var(--k-head);
+  cursor: pointer;
+}
+
+.k-forms .btn:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.k-forms .btn-primary {
+  border-color: transparent;
+  background: var(--k-up);
+  color: var(--k-ink);
+  font-weight: 500;
+}
+
+.k-forms .btn-danger {
+  border-color: transparent;
+  background: var(--k-down);
+  color: var(--k-ink);
+  font-weight: 500;
+}
+
+.k-forms .btn-ghost {
+  border-color: transparent;
+  background: none;
+  color: var(--k-cyan);
+}
+
+/* ---- Display choices of the account (Paramètres, Profil) ---- */
+html[data-high-contrast='true'] {
+  --k-page: #000;
+  --k-rail: #000;
+  --k-card: #050912;
+  --k-field: #0a1220;
+  --k-line: #7d92b8;
+  --k-text: #fff;
+  --k-text-2: #dde6f4;
+  --k-text-3: #b9c7dd;
+}
+
+html[data-theme='light'][data-high-contrast='true'] {
+  --k-page: #fff;
+  --k-rail: #fff;
+  --k-card: #fff;
+  --k-field: #fff;
+  --k-line: #56657f;
+  --k-text: #000;
+  --k-text-2: #1b2a44;
+  --k-text-3: #2c3b57;
+}
+
+html[data-reduce-motion='true'] *,
+html[data-reduce-motion='true'] *::before,
+html[data-reduce-motion='true'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}

@@ -1,0 +1,269 @@
+@if (session(); as s) {
+  @if (timeline(); as t) {
+    <header class="k-top">
+      <div class="k-who">
+        <span class="k-avatar" aria-hidden="true">{{ initials() }}</span>
+        <div class="k-account">
+          <a class="back" routerLink="/learn">Toutes les missions</a>
+          <h1>{{ isReplay() ? 'Bilan du rejeu' : 'Bilan' }} : {{ s.mission.title }}</h1>
+          @if (isReplay()) {
+            <span class="faint">Noté pour comparer. Vos compétences ne changent pas.</span>
+          }
+        </div>
+      </div>
+      <div class="tools">
+        @if (isReplay() && s.parentSessionId; as parent) {
+          <button type="button" class="k-pill" (click)="compareWith(parent)" [disabled]="busy() !== null">Comparer à ma tentative</button>
+        }
+        @if (s.status === 'ACTIVE') {
+          <a [routerLink]="'/learn/sessions/' + s.id" class="k-cta cta">Reprendre la mission</a>
+        } @else {
+          <a [routerLink]="'/learn/missions/' + s.missionSlug" class="k-pill go">Refaire la mission</a>
+        }
+      </div>
+    </header>
+
+    @if (actionError(); as e) {
+      <p class="k-banner notice" data-tone="neg" role="alert">{{ e }}</p>
+    }
+    @if (s.status === 'ACTIVE') {
+      <p class="k-banner notice" role="status">Cette mission est encore en cours. La note et le rejeu s'ouvrent quand elle est terminée.</p>
+    } @else if (s.status === 'ABANDONED') {
+      <p class="k-banner notice" role="status">Cette tentative a été abandonnée : elle n'est pas notée, mais vous pouvez la rejouer plus bas.</p>
+    }
+
+    @if (assessment(); as a) {
+      <div class="k-layout">
+        <div class="main">
+          <section class="k-card" aria-labelledby="rv-score">
+            <div class="head">
+              <div>
+                <h2 id="rv-score" class="muted">Votre note</h2>
+                <p class="big num">{{ score(a.total) }} / 100</p>
+                <p [class.up]="a.passed" [class.down]="!a.passed">{{ a.passed ? 'Mission réussie' : 'Mission non réussie' }}</p>
+              </div>
+              <dl class="returns">
+                <div>
+                  <dt>Valeur finale</dt>
+                  <dd class="num">{{ formatDT(a.metrics.equity, 3) }}</dd>
+                  <dd class="why num">{{ a.metrics.totalReturnPct > 0 ? '+' : '' }}{{ pct(a.metrics.totalReturnPct, 2) }}</dd>
+                </div>
+                <div>
+                  <dt>Perte depuis le plus haut</dt>
+                  <dd class="num">{{ pct(a.metrics.maxDrawdownPct, 2) }}</dd>
+                </div>
+                <div>
+                  <dt>Mentor</dt>
+                  <dd>{{ a.assisted ? 'Consulté ' + a.hintsUsed + ' fois' : 'Pas consulté' }}</dd>
+                </div>
+              </dl>
+            </div>
+            <p class="copy">
+              @if (a.failedByRule) {
+                {{ a.failureReason }}
+              } @else if (!a.requiredObjectivesMet) {
+                {{ a.total >= a.passThreshold ? 'La note suffit, mais il manque au moins un objectif obligatoire.' : 'Il manque au moins un objectif obligatoire, et il fallait ' + a.passThreshold + ' / 100.' }}
+              } @else if (!a.passed) {
+                Il fallait {{ a.passThreshold }} / 100 pour réussir.
+              } @else {
+                Tous les objectifs obligatoires sont atteints, et la note dépasse les {{ a.passThreshold }} / 100 demandés.
+              }
+            </p>
+          </section>
+
+          <section class="k-card" aria-labelledby="rv-why">
+            <div class="k-cardHead"><h2 id="rv-why">D'où vient cette note</h2></div>
+            @for (c of a.components; track c.key) {
+              <div class="part">
+                <h3>{{ componentLabel[c.key] }}</h3>
+                <span class="num end">{{ componentScore(c) }}</span>
+                <span class="bar" aria-hidden="true"><span [style.width.%]="c.score ?? 0"></span></span>
+                <ul>
+                  @for (e of c.evidence; track e.label) {
+                    <li>
+                      <span>{{ e.label }}{{ e.score === null ? '' : ', ' + round(e.score) + ' / 100' }}</span>
+                      <span class="faint">{{ e.detail }}</span>
+                    </li>
+                  }
+                </ul>
+              </div>
+            }
+          </section>
+
+          @if (a.strengths.length || a.improvements.length) {
+            <section class="k-card" aria-labelledby="rv-lessons">
+              <div class="k-cardHead"><h2 id="rv-lessons">À retenir</h2></div>
+              @if (a.strengths.length) {
+                <h3 class="sub">Ce qui a bien marché</h3>
+                <ul class="points">
+                  @for (item of a.strengths; track item) {
+                    <li>{{ item }}</li>
+                  }
+                </ul>
+              }
+              @if (a.improvements.length) {
+                <h3 class="sub">À améliorer</h3>
+                <ul class="points">
+                  @for (item of a.improvements; track item) {
+                    <li>{{ item }}</li>
+                  }
+                </ul>
+              }
+            </section>
+          }
+        </div>
+
+        <aside class="column" aria-label="Objectifs et compétences">
+          <section class="k-card" aria-labelledby="rv-goals">
+            <div class="k-cardHead"><h2 id="rv-goals">Objectifs</h2></div>
+            <ul mtr-goals [goals]="a.objectives"></ul>
+          </section>
+
+          <section class="k-card" aria-labelledby="rv-skills">
+            <div class="k-cardHead"><h2 id="rv-skills">Compétences montrées</h2></div>
+            <ul mtr-bars [bars]="skills()"></ul>
+            <p class="foot k-hint">{{ a.countsTowardProfile ? 'Ajoutées à votre progression.' : 'Un rejeu ne change pas votre progression.' }}</p>
+          </section>
+
+          @if (a.calibration.orders > 0) {
+            <section class="k-card" aria-labelledby="rv-confidence">
+              <div class="k-cardHead"><h2 id="rv-confidence">Votre confiance</h2></div>
+              <dl class="k-lines">
+                <div><dt>Ordres où vous l'avez donnée</dt><dd class="num">{{ a.calibration.orders }}</dd></div>
+                <div><dt>Confiance moyenne</dt><dd class="num">{{ pct(a.calibration.meanConfidence, 0) }}</dd></div>
+                <div><dt>{{ marketAdjusted() ? 'Ordres meilleurs que le marché' : 'Ordres gagnants à la fin' }}</dt><dd class="num">{{ pct(a.calibration.hitRate, 0) }}</dd></div>
+                <div><dt>Score de Brier</dt><dd class="num">{{ a.calibration.brierScore === null ? '—' : formatNumber(a.calibration.brierScore, 3) }}</dd></div>
+              </dl>
+              @if (marketAdjusted() && !a.calibration.interpretable) {
+                <p class="foot k-hint">{{ calibrationNote() }}</p>
+              }
+              @for (sig of a.calibration.signals ?? []; track sig.id) {
+                <p class="foot">{{ sig.detail }}</p>
+              }
+            </section>
+          }
+
+          <section class="k-card" aria-labelledby="rv-debrief">
+            <div class="k-cardHead"><h2 id="rv-debrief">Mot du mentor</h2></div>
+            <div class="block">
+              @if (debrief(); as d) {
+                <p>{{ d.message }}</p>
+                @if (d.questions.length) {
+                  <ul class="questions">
+                    @for (q of d.questions; track q) {
+                      <li>{{ q }}</li>
+                    }
+                  </ul>
+                }
+              } @else {
+                <button type="button" class="k-pill" (click)="loadDebrief()" [disabled]="busy() !== null">{{ busy() === 'debrief' ? 'Un instant…' : 'Lire son avis' }}</button>
+              }
+            </div>
+          </section>
+        </aside>
+      </div>
+    }
+
+    <section class="k-card machine" aria-labelledby="rv-machine">
+      <div class="k-cardHead"><h2 id="rv-machine">Et si vous aviez fait autrement ?</h2></div>
+      <div class="sides">
+        <div class="stack">
+          @if (timelineChart(); as c) {
+            <figure mtr-line-chart [series]="c.series" [xCount]="c.xCount" [height]="200" [summary]="c.summary" [formatY]="formatEquityAxis" [xLabels]="c.xLabels"></figure>
+          }
+          @for (n of t.news; track n.id) {
+            <p><span class="faint">{{ stepWord() }} {{ n.step }}</span> {{ n.headline }}</p>
+          }
+        </div>
+        <div class="stack">
+          @if (decisions().length) {
+            <fieldset [disabled]="!t.canBranch || busy() !== null">
+              <legend class="k-label">Vos décisions</legend>
+              <ol>
+                @for (d of decisions(); track d.seq) {
+                  <li>
+                    <label [class.on]="fromSeq() === d.seq">
+                      <input type="radio" name="branch-point" [value]="d.seq" [checked]="fromSeq() === d.seq" (change)="fromSeq.set(d.seq)" />
+                      <span>
+                        <span class="faint">{{ stepWord() }} {{ d.step }}</span>
+                        {{ d.summary }}
+                        @if (d.outcome === 'REJECTED') {
+                          <span class="state" data-tone="neg">refusé</span>
+                        }
+                      </span>
+                    </label>
+                  </li>
+                }
+              </ol>
+            </fieldset>
+            @if (t.canBranch) {
+              <label class="k-label" for="rv-strategy">À partir de cette décision</label>
+              <div class="k-field">
+                <select id="rv-strategy" (change)="setStrategy(value($event))">
+                  <option value="HOLD" [selected]="strategy() === 'HOLD'">Ne plus passer d'ordre jusqu'à la fin</option>
+                  <option value="MANUAL" [selected]="strategy() === 'MANUAL'">Rejouer moi-même la suite</option>
+                </select>
+              </div>
+              <button type="button" class="k-cta" [class.idle]="fromSeq() === null" (click)="branch()" [disabled]="fromSeq() === null || busy() !== null">
+                {{ busy() === 'branch' ? 'Rejeu…' : fromSeq() === null ? 'Choisissez une décision' : 'Rejouer à partir de là' }}
+              </button>
+            }
+          } @else {
+            <p class="muted">Aucune décision n'a été prise dans cette tentative.</p>
+          }
+          @if (t.branches.length) {
+            <h3 class="k-label">Vos rejeux</h3>
+            <ul class="replays">
+              @for (b of t.branches; track b.id) {
+                <li>
+                  <span>Depuis la décision {{ b.branchFromSeq }}, {{ b.assessment ? score(b.assessment.total) + ' / 100' : statusWord(b.status) }}</span>
+                  @if (b.status === 'ACTIVE') {
+                    <a [routerLink]="'/learn/sessions/' + b.id">Continuer</a>
+                  } @else {
+                    <button type="button" class="k-pill" (click)="compareWith(b.id)" [disabled]="busy() !== null">{{ busy() === 'compare-' + b.id ? 'Un instant…' : 'Comparer' }}</button>
+                  }
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      </div>
+    </section>
+
+    @if (sideBySide(); as v) {
+      <section class="k-card machine" aria-labelledby="rv-compare">
+        <div class="k-cardHead"><h2 id="rv-compare">Les deux côte à côte</h2></div>
+        <div class="chart">
+          <figure mtr-line-chart [series]="v.series" [xCount]="s.state.steps + 1" [height]="220" [summary]="v.summary" [formatY]="formatEquityAxis" [xLabels]="ends"></figure>
+        </div>
+        <div class="wide" tabindex="0" role="region" aria-label="Comparaison">
+          <table class="k-table">
+            <thead>
+              <tr>
+                <th scope="col"><span class="sr-only">Mesure</span></th>
+                <th scope="col" class="r">{{ v.nameA }}</th>
+                <th scope="col" class="r">{{ v.nameB }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of v.rows; track r.label) {
+                <tr>
+                  <th scope="row" class="muted">{{ r.label }}</th>
+                  <td class="r num">{{ r.a }}</td>
+                  <td class="r num">{{ r.b }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+  }
+} @else if (error(); as e) {
+  <section class="k-card lost">
+    <p class="k-empty" role="alert">{{ e }}</p>
+    <a class="k-pill go" routerLink="/learn">Toutes les missions</a>
+  </section>
+} @else {
+  <p class="k-card k-empty wait" role="status">Chargement du bilan…</p>
+}

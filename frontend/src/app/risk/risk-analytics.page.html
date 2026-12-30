@@ -1,0 +1,343 @@
+<div class="page-shell tr-labShell tr-riskShell tr-riskLab">
+  <header class="tr-pageTop">
+    <div class="tr-pageTopText">
+      <p class="tr-pageEyebrow">Laboratoire</p>
+      <h1 class="tr-pageTitle">Risques</h1>
+      <p class="tr-pageLede">Exposition · VaR · ES · concentration · scénarios — calculs serveur</p>
+    </div>
+    <div class="tr-picker">
+      @if (hasPortfolios()) {
+        <mtr-portfolio-picker [portfolios]="portfolios() ?? []" [activeId]="activeId()" (changed)="activeId.set($event)" />
+        <a routerLink="/portfolios" class="btn btn-ghost btn-sm">Portefeuilles</a>
+      }
+    </div>
+  </header>
+
+  @if (error()) {
+    <p class="form-error-banner" role="alert">{{ error() }}</p>
+  }
+
+  @if (portfolios() === null) {
+    <section mtr-panel heading="Analyse des risques">
+      <div mtr-panel-skeleton [rows]="4"></div>
+    </section>
+  } @else if (!hasPortfolios()) {
+    <div mtr-empty-state icon="portfolio" heading="Aucun portefeuille à analyser" description="Créez d'abord un portefeuille virtuel, puis revenez ici pour examiner le risque.">
+      <a mtrEmptyAction routerLink="/portfolios" class="btn btn-primary">Ouvrir les portefeuilles</a>
+    </div>
+  }
+
+  @if (portfolio(); as p) {
+    @if (analytics(); as a) {
+      <p mtr-provenance-note [provenance]="a.provenance" [asOf]="a.asOf"></p>
+    }
+
+    <div class="tr-tapeStrip" role="group" aria-label="Indicateurs de risque">
+      <div class="tr-tapeCell">
+        <span class="tr-tapeLabel">Capitaux propres</span>
+        <span class="tr-tapeValue num" [attr.title]="'Trésorerie ' + dt(p.cash) + ' · investi ' + pct(p.positionsValue / p.equity)">{{ dt(p.equity) }}</span>
+      </div>
+      <div class="tr-tapeCell">
+        <span class="tr-tapeLabel">VaR 1 jour (95 %)</span>
+        <span class="tr-tapeValue" [attr.title]="analytics()?.risk.valueAtRisk95.requirement">
+          @if (analytics(); as a) {
+            <mtr-metric-value [metric]="a.risk.valueAtRisk95" [format]="dt" />
+          } @else {
+            …
+          }
+        </span>
+      </div>
+      <div class="tr-tapeCell">
+        <span class="tr-tapeLabel">Perte attendue (95 %)</span>
+        <span class="tr-tapeValue" [attr.title]="analytics()?.risk.expectedShortfall95.requirement">
+          @if (analytics(); as a) {
+            <mtr-metric-value [metric]="a.risk.expectedShortfall95" [format]="dt" />
+          } @else {
+            …
+          }
+        </span>
+      </div>
+      <div class="tr-tapeCell">
+        <span class="tr-tapeLabel">Drawdown maximal</span>
+        <span class="tr-tapeValue" [attr.title]="analytics()?.risk.maxDrawdown.requirement">
+          @if (analytics(); as a) {
+            <mtr-metric-value [metric]="a.risk.maxDrawdown" [format]="plainPct" />
+          } @else {
+            …
+          }
+        </span>
+      </div>
+    </div>
+
+    @if (detailError()) {
+      <div mtr-empty-state tone="error" heading="Données de risque indisponibles" [description]="detailError()">
+        <button mtrEmptyAction type="button" class="btn btn-secondary btn-sm" (click)="retryDetail()">Réessayer</button>
+      </div>
+    }
+
+    <div class="tr-twoUp">
+      <section mtr-panel heading="Historique de valeur" [description]="detail()?.history?.convention">
+        @if (!detail()) {
+          <div mtr-panel-skeleton [rows]="4"></div>
+        } @else if (equityChart(); as c) {
+          @if (c.enough) {
+            <figure mtr-line-chart [series]="c.series" [summary]="c.summary" [formatY]="twoDecimals" [xLabels]="c.xLabels" [minSpan]="c.minSpan"></figure>
+            <p class="tr-muted">Trait plein : valeur. Trait pointillé : argent apporté. Les indicateurs de drawdown utilisent un indice ajusté des flux, fourni par le serveur.</p>
+          } @else {
+            <div mtr-empty-state icon="clock" heading="L'historique se construit chaque jour" [description]="c.description"></div>
+          }
+        }
+      </section>
+
+      <section mtr-panel heading="Baisse depuis le plus haut" description="Dépôts et retraits retirés : le sommet de la courbe est le drawdown maximal.">
+        @if (!detail()) {
+          <div mtr-panel-skeleton [rows]="4"></div>
+        } @else if (drawdownChart(); as d) {
+          @if (d.enough) {
+            <figure mtr-line-chart [series]="d.series" [summary]="d.summary" [formatY]="plainPct" [xLabels]="d.xLabels" [minSpan]="d.minSpan"></figure>
+          } @else {
+            <div mtr-empty-state icon="clock" heading="L'historique se construit chaque jour" description="Il faut plus de deux points quotidiens."></div>
+          }
+        }
+      </section>
+    </div>
+
+    <div class="tr-twoUp">
+      <section mtr-panel heading="Allocation" description="Part de la valeur aux cours médians — là où le risque se concentre aujourd'hui.">
+        @if (analytics(); as a) {
+          <div mtr-allocation-bar label="Allocation par instrument et espèces" [items]="allocationItems()"></div>
+          <div class="table-wrap tr-rows">
+            <table class="data-table">
+              <caption class="sr-only">Allocation par instrument</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Instrument</th>
+                  <th scope="col" class="num">Valeur</th>
+                  <th scope="col" class="num">Poids</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (line of a.allocation.byInstrument; track line.name) {
+                  <tr>
+                    <th scope="row">{{ line.name | instrumentLabel: line.label }}</th>
+                    <td class="num">{{ dt(line.value) }}</td>
+                    <td class="num">{{ pct(line.weight) }}</td>
+                  </tr>
+                }
+                <tr>
+                  <th scope="row">Espèces</th>
+                  <td class="num">{{ dt(a.allocation.cash.value) }}</td>
+                  <td class="num">{{ pct(a.allocation.cash.weight) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          @if (assetClassItems().length > 0) {
+            <div mtr-allocation-bar label="Allocation par classe d'actifs" [items]="assetClassItems()"></div>
+          }
+        } @else {
+          <div mtr-panel-skeleton [rows]="4"></div>
+        }
+      </section>
+
+      <section mtr-panel heading="Concentration" description="Quelle part de la valeur est concentrée sur quelques lignes.">
+        @if (analytics(); as a) {
+          <dl class="tr-metricGrid">
+            <div mtr-risk-metric-row label="Plus grosse ligne" [metric]="a.concentration.largestWeight" [format]="plainPct"></div>
+            <div mtr-risk-metric-row label="Part investie" [metric]="a.concentration.exposure" [format]="plainPct"></div>
+            <div mtr-risk-metric-row label="Indice de Herfindahl (HHI)" [metric]="a.concentration.hhi" [format]="twoDecimals"></div>
+            <div mtr-risk-metric-row label="Nombre effectif de lignes" [metric]="a.concentration.effectiveHoldings" [format]="twoDecimals"></div>
+          </dl>
+        } @else {
+          <div mtr-panel-skeleton [rows]="4"></div>
+        }
+      </section>
+    </div>
+
+    @if (analytics()?.riskContributions; as rc) {
+      <section mtr-panel heading="Contributions au risque" description="Part de la perte de queue par ligne, lorsqu'il y a assez d'historique.">
+        @if (rc.available && rc.byInstrument.length > 0) {
+          <div class="table-wrap tr-rows">
+            <table class="data-table">
+              <caption class="sr-only">Contributions au risque par instrument</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Symbole</th>
+                  <th scope="col" class="num">Part de la perte de queue</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of rc.byInstrument; track row.symbol) {
+                  <tr>
+                    <th scope="row">{{ row.symbol | instrumentLabel }}</th>
+                    <td class="num">{{ pct(row.shareOfTailLoss) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <div mtr-empty-state heading="Contributions indisponibles" [description]="rc.unavailableReason ?? 'Pas encore assez d\'historique aligné.'"></div>
+        }
+      </section>
+    }
+
+    <div class="tr-twoUp">
+      <section
+        mtr-panel
+        heading="Indicateurs de risque"
+        [description]="analytics() ? 'Simulation historique sur les positions actuelles · ' + analytics()!.risk.observations + ' fenêtres de rendement quotidien' : undefined"
+      >
+        @if (analytics(); as a) {
+          <dl class="tr-metricGrid">
+            <div mtr-risk-metric-row label="VaR 1 jour (95 %)" [metric]="a.risk.valueAtRisk95" [format]="dt"></div>
+            <div mtr-risk-metric-row label="Perte attendue 1 jour (95 %)" [metric]="a.risk.expectedShortfall95" [format]="dt"></div>
+            <div mtr-risk-metric-row label="Volatilité des positions (quotidienne)" [metric]="a.risk.holdingsVolatilityDaily" [format]="plainPct"></div>
+            <div mtr-risk-metric-row label="Volatilité réalisée (quotidienne)" [metric]="a.risk.realizedVolatilityDaily" [format]="plainPct"></div>
+            <div mtr-risk-metric-row label="Volatilité réalisée (annualisée)" [metric]="a.risk.realizedVolatilityAnnualized" [format]="plainPct"></div>
+            <div mtr-risk-metric-row label="Drawdown maximal" [metric]="a.risk.maxDrawdown" [format]="plainPct"></div>
+          </dl>
+        } @else {
+          <div mtr-panel-skeleton [rows]="6"></div>
+        }
+      </section>
+
+      <section mtr-panel heading="Tests de résistance" description="Pires baisses déjà vécues par le marché du compte, et chocs réglementaires, appliqués aux positions actuelles. Ce ne sont pas des prévisions.">
+        @if (analytics(); as a) {
+          @if (a.stress.length === 0) {
+            <div mtr-empty-state heading="Aucun scénario de résistance" description="Le serveur n'a renvoyé aucun choc hypothétique pour ce portefeuille."></div>
+          } @else {
+            <div class="table-wrap tr-rows">
+              <table class="data-table">
+                <caption class="sr-only">Scénarios de résistance hypothétiques</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Scénario</th>
+                    <th scope="col" class="num">Impact</th>
+                    <th scope="col" class="num">Valeur après</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (scenario of a.stress; track scenario.id) {
+                    <tr class="tr-stressRow">
+                      <th scope="row">
+                        <strong>{{ scenario.name }}</strong>
+                        <div class="field-hint">{{ scenario.description }}</div>
+                      </th>
+                      <td class="num">
+                        <span>{{ signed(scenario.impact) }}</span>
+                        @if (scenario.impactPct !== null) {
+                          <div class="field-hint">{{ pct(scenario.impactPct, true) }}</div>
+                        }
+                      </td>
+                      <td class="num">{{ dt(scenario.equityAfter) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        } @else {
+          <div mtr-panel-skeleton [rows]="4"></div>
+        }
+      </section>
+    </div>
+
+    <div class="tr-twoUp">
+      <section mtr-panel heading="Méthode et hypothèses" description="Aligné sur le moteur d'analyse du serveur.">
+        <dl class="tr-reviewRows">
+          <div>
+            <dt>Horizon et confiance</dt>
+            <dd>Horizon d'un jour, niveau de confiance de 95 %.</dd>
+          </div>
+          <div>
+            <dt>VaR et perte attendue</dt>
+            <dd>
+              Simulation historique sur les positions actuelles : chaque jour rejoue les rendements simultanés des instruments (jusqu'à 250 jours). Il faut au moins {{ analytics()?.methodology?.minVarObservations ?? 30 }} rendements
+              quotidiens alignés par instrument détenu. Un portefeuille uniquement en espèces indique un risque de prix nul.
+            </dd>
+          </div>
+          <div>
+            <dt>Volatilité des positions</dt>
+            <dd>Écart-type du résultat quotidien simulé des positions actuelles, en part de la valeur.</dd>
+          </div>
+          <div>
+            <dt>Volatilité réalisée</dt>
+            <dd>Écart-type empirique des rendements quotidiens du portefeuille, dépôts et retraits retirés ; annualisé avec √252 séances.</dd>
+          </div>
+          <div>
+            <dt>Drawdown maximal</dt>
+            <dd>Plus forte baisse du pic au creux de l'indice de valeur pondéré dans le temps (flux retirés).</dd>
+          </div>
+          <div>
+            <dt>Données</dt>
+            <dd>Cours réels des séances rejouées (BVMT, Euronext Paris, New York), déplacés par les ordres des joueurs ; argent virtuel. Rien ici n'est un conseil en investissement.</dd>
+          </div>
+          @if (analytics()?.methodology; as m) {
+            <div>
+              <dt>Méthode (serveur)</dt>
+              <dd>{{ m.calculationMethod }} · {{ m.horizon }} · {{ m.confidenceLevel * 100 }}% · {{ m.dataPeriod }}</dd>
+            </div>
+            @for (item of m.limitations; track item) {
+              <div>
+                <dt>Limite</dt>
+                <dd>{{ item }}</dd>
+              </div>
+            }
+          }
+        </dl>
+      </section>
+
+      <section mtr-panel heading="Risque avant négociation" description="Ordre au marché hypothétique — aperçu serveur ; le desk reste la référence d'exécution.">
+        <p class="tr-muted">
+          Estimez l'impact cash et exposition avant d'envoyer. Pour frais, hypothèses et ticket, ouvrez le desk.
+        </p>
+        <a routerLink="/trading" class="btn btn-primary">Ouvrir le desk</a>
+        <form class="tr-ticket tr-formRow" (submit)="runPreTrade(); $event.preventDefault()" novalidate aria-label="Contrôle de risque avant négociation">
+          <div class="field">
+            <label class="field-label" for="pre-symbol">Titre</label>
+            <select id="pre-symbol" class="input" [ngModel]="preSymbol()" (ngModelChange)="setPreTrade({ symbol: $event })" name="preSymbol">
+              @for (c of choices(); track c.symbol) {
+                <option [value]="c.symbol">{{ c.label }}</option>
+              }
+            </select>
+          </div>
+          <div class="tr-segmented" role="group" aria-label="Sens">
+            <button type="button" [attr.aria-pressed]="preSide() === 'BUY'" (click)="setPreTrade({ side: 'BUY' })">Achat</button>
+            <button type="button" [attr.aria-pressed]="preSide() === 'SELL'" (click)="setPreTrade({ side: 'SELL' })">Vente</button>
+          </div>
+          <div class="field">
+            <label class="field-label" for="pre-qty">Quantité</label>
+            <input id="pre-qty" class="input num" inputmode="numeric" [ngModel]="preQuantity()" (ngModelChange)="setPreTrade({ quantity: $event })" name="preQuantity" />
+          </div>
+          @if (preTradeError()) {
+            <p class="form-error-banner" role="alert">{{ preTradeError() }}</p>
+          }
+          <button type="submit" class="btn btn-secondary" [disabled]="preTradeLoading()">{{ preTradeLoading() ? 'Évaluation…' : 'Évaluer l\'impact' }}</button>
+        </form>
+        @if (preTrade(); as r) {
+          <p class="field-hint">{{ r.note }}</p>
+          @if (r.evaluation.rejection; as refused) {
+            <p class="form-error-banner" role="alert">{{ refused.message }}</p>
+          }
+          @if (r.proposed && r.delta) {
+            <dl class="tr-reviewRows">
+              <div>
+                <dt>Espèces après</dt>
+                <dd>{{ dt(r.proposed.cash) }} ({{ signed(r.delta.cash) }} par rapport à maintenant)</dd>
+              </div>
+              <div>
+                <dt>Exposition après</dt>
+                <dd>{{ plainPct(r.proposed.exposure) }} ({{ signedPct(r.delta.exposure) }})</dd>
+              </div>
+              <div>
+                <dt>Poids le plus élevé</dt>
+                <dd>{{ plainPct(r.proposed.largestWeight) }} après l'opération</dd>
+              </div>
+            </dl>
+          }
+        }
+      </section>
+    </div>
+  }
+</div>

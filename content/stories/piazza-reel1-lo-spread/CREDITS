@@ -1,0 +1,25 @@
+Lo spread — Saison 1, Histoire 3 « Piazza Affari », Reel 1 (PIF MarketLab) · sources et licences des éléments du film
+
+Musique      Partition originale en ré majeur, synthétisée en code (music/score.py, numpy + numba) : mandoline (pincée et en trémolo),
+             accordéon musette, contrebasse pincée, tambourin, claquements de doigts, cuivres, cymbale ; tarentelle en 6/8 sur
+             l'écran du choix. Aucun échantillon, aucun air existant.
+Bruitages    Synthétisés en code (mix.py + core/audio/sfx.py de la librairie Lemo-Opuscar). Aucun échantillon.
+Voix         Microsoft Edge TTS (service en ligne, voix neuronales), via edge-tts (https://github.com/rany2/edge-tts) :
+               Inès : fr-FR-DeniseNeural · Karim (au téléphone) : fr-FR-HenriNeural
+               Lorenzo : it-IT-GiuseppeMultilingualNeural (français avec l'accent italien, et répliques en italien)
+               Giulia : fr-FR-VivienneMultilingualNeural pour le français (les voix italiennes rendaient son français incompréhensible) ;
+                        it-IT-IsabellaNeural pour le tableau du duel, lu en italien
+               (« Commente A ou B » : même texte, même voix et mêmes réglages que dans les Histoires 1 et 2)
+             Ce sont des voix de synthèse d'un service de Microsoft, soumises aux conditions de Microsoft.
+             Vérifiez ces conditions avant tout usage commercial (promotion de PIF MarketLab comprise).
+             Les répliques en italien sont à faire relire par une personne qui parle italien.
+Faits réels  29 mai 2018 : le spread entre les taux à 10 ans italien et allemand passe d'environ 115 points (fin avril) à plus de 300 ;
+             sources dans le brief (histoire-03-piazza-affari.md, section 9). Aucun responsable politique n'est montré ni nommé.
+Polices      Baloo 2 (Ek Type), Bungee (David Jonathan Ross), VT323 (Peter Hull) : Google Fonts, SIL Open Font License 1.1
+             (textes de licence dans fonts/). Les fichiers de fonts/ sont ceux de Google Fonts, non modifiés.
+Dessins      Personnages, décors, Piazza Affari, la moka, les espressos, le thermomètre et la balançoire dessinés en code
+             (toon.js, chars.js, chars3.js, worlds.js, worlds3.js, main.js). Palazzo Mezzanotte est évoqué, pas reproduit.
+Code         toon.js (moteur de trait et de bouillonnement), les fonctions eye/mouth/hand de chars.js, les instruments
+             de music/score.py et le principe de voice.py sont adaptés du code de démo du style « Sci-Fi Sitcom Toon »
+             de la librairie Lemo-Opuscar, © 2026 Lemomo (LemoLab), licence MIT (texte dans LICENSE).
+Style        Inspiré des sitcoms animées en général, et des jeux de soirée en micro-jeux pour le seul mot d'ordre « MISSION 1 ».

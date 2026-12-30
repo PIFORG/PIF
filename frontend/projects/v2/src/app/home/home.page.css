@@ -1,0 +1,214 @@
+.account .who {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.account .who .faint {
+  flex: none;
+}
+
+.account .gain {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  font-size: 12px;
+}
+
+.start {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  margin-bottom: 16px;
+  padding: 24px;
+}
+
+.start h2 {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.chart h3 {
+  margin-bottom: 12px;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+
+/* ---- One line per market: its session, how its shares stand, its extremes ---- */
+.markets,
+.todos,
+.watch {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.markets li {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr) minmax(0, 200px) 80px;
+  align-items: center;
+  gap: 8px 24px;
+  padding: 16px 24px;
+  border-bottom: 1px dashed var(--k-line);
+}
+
+.place {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+}
+
+.place strong {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.shut {
+  border-color: var(--k-amber);
+  color: var(--k-amber);
+}
+
+.split {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+  margin-bottom: 8px;
+}
+
+.split span {
+  min-width: 4px;
+  flex-basis: 0;
+  border-radius: 2px;
+}
+
+.split .rise {
+  background: var(--k-up);
+}
+
+.split .still {
+  background: var(--k-text-3);
+}
+
+.split .fall {
+  background: var(--k-down);
+}
+
+.breadth p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+
+.extremes {
+  display: grid;
+  gap: 4px;
+}
+
+.extremes > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.extremes dt {
+  overflow: hidden;
+  color: var(--k-text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.open {
+  justify-self: end;
+}
+
+.markets + .foot {
+  padding-top: 16px;
+}
+
+/* ---- Right column ---- */
+.todos li {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  padding: 16px 24px;
+}
+
+.todos li + li {
+  border-top: 1px dashed var(--k-line);
+}
+
+.todos strong,
+.mission strong {
+  font-weight: 600;
+}
+
+.learn {
+  display: grid;
+  gap: 12px;
+  padding: 16px 24px;
+}
+
+.learn .track {
+  height: 4px;
+  border-radius: 4px;
+  background: var(--k-field);
+}
+
+.learn .track span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--k-blue);
+}
+
+.mission {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+
+.mission .go {
+  margin-top: 8px;
+}
+
+.watch {
+  padding: 8px 24px;
+}
+
+.watch li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+@media (max-width: 700px) {
+  .markets li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-inline: 12px;
+  }
+
+  .markets .breadth,
+  .markets .extremes {
+    grid-column: 1 / -1;
+  }
+
+  .markets .open {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  .todos li,
+  .learn,
+  .watch {
+    padding-inline: 12px;
+  }
+}

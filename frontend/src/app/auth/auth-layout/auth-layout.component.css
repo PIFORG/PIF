@@ -1,0 +1,185 @@
+/* Layout shell styles. Projected page content is styled via .mtr-auth-shell
+   descendants so encapsulation does not block form/button rules. */
+
+.mtr-auth-shell {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  background: var(--mtr-canvas);
+}
+
+.mtr-auth-shell .top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--mtr-border);
+  background: var(--mtr-surface);
+}
+
+.mtr-auth-shell .brand {
+  display: inline-flex;
+  align-items: center;
+  color: inherit;
+  text-decoration: none;
+}
+
+.mtr-auth-shell .brand:hover {
+  text-decoration: none;
+}
+
+.mtr-auth-shell .stage {
+  display: grid;
+  place-items: center;
+  padding: 1.5rem 1rem 2rem;
+}
+
+.mtr-auth-shell .card {
+  width: min(100%, 22.5rem);
+  padding: 1.5rem 1.35rem 1.35rem;
+  border: 1px solid color-mix(in srgb, var(--mtr-border) 70%, transparent);
+  border-radius: var(--radius-sm);
+  background: var(--mtr-surface);
+  box-shadow: none;
+}
+
+.mtr-auth-shell .title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  color: var(--mtr-text);
+}
+
+.mtr-auth-shell .lead {
+  margin: 0.35rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--mtr-text-3);
+}
+
+.mtr-auth-shell .body {
+  margin-top: 1.35rem;
+  display: grid;
+  gap: 0.95rem;
+}
+
+.mtr-auth-shell .body form {
+  display: grid;
+  gap: 0.95rem;
+}
+
+.mtr-auth-shell .body form .field {
+  margin-bottom: 0;
+}
+
+.mtr-auth-shell .auth-name-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+@media (max-width: 420px) {
+  .mtr-auth-shell .auth-name-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.mtr-auth-shell .field-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.mtr-auth-shell .field-label-row label {
+  margin: 0;
+  flex: 1 1 auto;
+}
+
+.mtr-auth-shell .field-aux-link {
+  flex: 0 0 auto;
+  font-size: 0.75rem;
+  font-weight: 550;
+  color: var(--mtr-brand-text);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.mtr-auth-shell .field-aux-link:hover {
+  text-decoration: underline;
+}
+
+.mtr-auth-shell .auth-inline-link {
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+.mtr-auth-shell .body .btn-primary,
+.mtr-auth-shell .body .btn-secondary {
+  width: 100%;
+  justify-content: center;
+  margin-top: 0.15rem;
+  min-height: 2.65rem;
+}
+
+.mtr-auth-shell .footer {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--mtr-border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  font-size: 0.8125rem;
+  color: var(--mtr-text-2);
+}
+
+.mtr-auth-shell .footer a {
+  color: var(--mtr-brand-text);
+  font-weight: 550;
+}
+
+.mtr-auth-shell .legal {
+  padding: 0.85rem 1.25rem 1.1rem;
+  text-align: center;
+}
+
+.mtr-auth-shell .legal p {
+  margin: 0;
+  font-size: 0.6875rem;
+  color: var(--mtr-text-3);
+}
+
+@media (min-width: 720px) {
+  .mtr-auth-shell .top {
+    padding: 1rem 1.75rem;
+  }
+
+  .mtr-auth-shell .card {
+    width: min(100%, 24rem);
+    padding: 2rem 1.75rem 1.65rem;
+  }
+
+  .mtr-auth-shell .stage {
+    padding: 2.5rem 1.5rem 3rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .mtr-auth-shell .card {
+    border: 0;
+    border-top: 0;
+    border-radius: 0;
+    padding: 1.25rem 0.15rem 1rem;
+    background: transparent;
+  }
+
+  .mtr-auth-shell .top {
+    padding: 0.85rem 1rem;
+  }
+}

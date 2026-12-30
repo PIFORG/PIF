@@ -1,0 +1,238 @@
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "cli": {
+    "packageManager": "npm",
+    "analytics": "4e45c526-baee-4cda-aa84-25a008bb27c4"
+  },
+  "newProjectRoot": "projects",
+  "projects": {
+    "web-angular": {
+      "projectType": "application",
+      "schematics": {},
+      "root": "",
+      "sourceRoot": "src",
+      "prefix": "mtr",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "src/main.ts",
+            "tsConfig": "tsconfig.app.json",
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "public"
+              }
+            ],
+            "styles": [
+              "src/styles/globals.css",
+              "src/styles/workspace.css",
+              "src/styles/charts.css",
+              "src/styles/interactions.css",
+              "src/styles/market-tape.css",
+              "src/styles/dashboard.css",
+              "src/styles/trading.css",
+              {
+                "input": "src/styles/learning.css",
+                "bundleName": "page-learning",
+                "inject": false
+              },
+              {
+                "input": "src/styles/stories.css",
+                "bundleName": "page-stories",
+                "inject": false
+              },
+              {
+                "input": "src/styles/actuarial.css",
+                "bundleName": "page-actuarial",
+                "inject": false
+              },
+              "src/styles/admin.css",
+              {
+                "input": "src/styles/stress.css",
+                "bundleName": "page-stress",
+                "inject": false
+              },
+              {
+                "input": "src/styles/module-preview.css",
+                "bundleName": "page-module-preview",
+                "inject": false
+              },
+              {
+                "input": "src/styles/marketing.css",
+                "bundleName": "page-marketing",
+                "inject": false
+              },
+              "src/styles.css"
+            ]
+          },
+          "configurations": {
+            "production": {
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "500kB",
+                  "maximumError": "1MB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "12kB",
+                  "maximumError": "16kB"
+                }
+              ],
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.production.ts"
+                }
+              ],
+              "outputHashing": "all"
+            },
+            "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": {
+            "headers": {
+              "X-Content-Type-Options": "nosniff",
+              "X-Frame-Options": "DENY",
+              "Referrer-Policy": "strict-origin-when-cross-origin",
+              "Permissions-Policy": "camera=(), microphone=(self), geolocation=()"
+            }
+          },
+          "configurations": {
+            "production": {
+              "buildTarget": "web-angular:build:production"
+            },
+            "development": {
+              "buildTarget": "web-angular:build:development"
+            }
+          },
+          "defaultConfiguration": "development"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test"
+        },
+        "lint": {
+          "builder": "@angular-eslint/builder:lint",
+          "options": {
+            "lintFilePatterns": [
+              "src/**/*.ts",
+              "src/**/*.html"
+            ]
+          }
+        }
+      }
+    },
+    "v2": {
+      "projectType": "application",
+      "schematics": {},
+      "root": "projects/v2",
+      "sourceRoot": "projects/v2/src",
+      "prefix": "mtr",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "projects/v2/src/main.ts",
+            "index": "projects/v2/src/index.html",
+            "tsConfig": "tsconfig.v2.json",
+            "outputPath": "dist/v2",
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "public"
+              },
+              {
+                "glob": "**/*",
+                "input": "projects/v2/public"
+              }
+            ],
+            "styles": [
+              "projects/v2/src/styles.css",
+              {
+                "input": "src/styles/stories.css",
+                "bundleName": "page-stories",
+                "inject": false
+              }
+            ],
+            "fileReplacements": [
+              {
+                "replace": "src/environments/environment.ts",
+                "with": "projects/v2/src/environments/environment.ts"
+              }
+            ]
+          },
+          "configurations": {
+            "production": {
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "500kB",
+                  "maximumError": "1MB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "12kB",
+                  "maximumError": "16kB"
+                }
+              ],
+              "outputHashing": "all"
+            },
+            "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": {
+            "port": 4201,
+            "proxyConfig": "projects/v2/proxy.conf.json",
+            "headers": {
+              "X-Content-Type-Options": "nosniff",
+              "X-Frame-Options": "DENY",
+              "Referrer-Policy": "strict-origin-when-cross-origin",
+              "Permissions-Policy": "camera=(), microphone=(self), geolocation=()"
+            }
+          },
+          "configurations": {
+            "production": {
+              "buildTarget": "v2:build:production"
+            },
+            "development": {
+              "buildTarget": "v2:build:development"
+            }
+          },
+          "defaultConfiguration": "development"
+        },
+        "lint": {
+          "builder": "@angular-eslint/builder:lint",
+          "options": {
+            "lintFilePatterns": [
+              "projects/v2/src/**/*.ts",
+              "projects/v2/src/**/*.html"
+            ]
+          }
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "buildTarget": "v2:build:development",
+            "tsConfig": "tsconfig.v2.spec.json"
+          }
+        }
+      }
+    }
+  }
+}

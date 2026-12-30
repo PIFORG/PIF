@@ -1,0 +1,178 @@
+/* ---- The page of a room ---- */
+.ident {
+  display: grid;
+  gap: 2px;
+}
+
+.head .k-field {
+  min-width: 240px;
+}
+
+.quotes {
+  max-height: 360px;
+  overflow: auto;
+}
+
+.quotes .k-table td,
+.quotes .k-table th {
+  padding: 8px;
+}
+
+.quotes .k-table td:first-child,
+.quotes .k-table th:first-child {
+  max-width: 130px;
+  padding-left: 24px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.quotes .k-table td:last-child,
+.quotes .k-table th:last-child {
+  padding-right: 16px;
+}
+
+.quotes thead {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  background: var(--k-card);
+}
+
+.ticket form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding-bottom: 16px;
+}
+
+.ticket .k-lines {
+  padding-block: 0;
+}
+
+.inputs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 0 24px 16px;
+  border-bottom: 1px dashed var(--k-head);
+}
+
+.actions {
+  display: grid;
+  gap: 8px;
+  padding: 0 24px;
+}
+
+.actions .k-ghost {
+  justify-self: center;
+}
+
+.ticket .k-banner {
+  margin: 0 24px;
+}
+
+.marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.marks .k-pill {
+  padding: 6px 12px;
+  font-size: 12px;
+}
+
+.marks .k-pill[aria-pressed='true'] {
+  border-color: var(--k-cyan);
+  color: var(--k-cyan);
+}
+
+.check {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.targets {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.targets legend {
+  margin-bottom: 4px;
+}
+
+.chat {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  max-height: 280px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+
+.feed {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0 24px 16px;
+  color: var(--k-text-2);
+  list-style: none;
+}
+
+@media (max-width: 700px) {
+  .feed {
+    padding-inline: 12px;
+  }
+
+  .head .k-field {
+    min-width: 0;
+    width: 100%;
+  }
+}
+
+/* the latest news of the room: opens the feed */
+.wire {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-bottom: 16px;
+  padding: 10px 24px;
+  border: 1px solid var(--k-line);
+  border-radius: 6px;
+  background: var(--k-card);
+  color: var(--k-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.wire .k-tag {
+  flex: none;
+}
+
+.wire .line {
+  min-width: 0;
+}
+
+.wire:hover {
+  border-color: var(--k-cyan);
+}
+
+.ranges {
+  padding: 0 24px 8px;
+}
+
+@media (max-width: 700px) {
+  .wire {
+    padding-inline: 12px;
+  }
+
+  .ranges {
+    padding-inline: 12px;
+  }
+}

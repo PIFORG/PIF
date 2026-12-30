@@ -1,0 +1,226 @@
+<div class="page-shell ac-labShell">
+  <mtr-page-heading
+    [eyebrow]="copy.eyebrow"
+    [title]="copy.labTitle"
+    [description]="copy.labDescription"
+  >
+    <a mtrHeadingActions routerLink="/actuarial/pricing" class="btn btn-primary">{{ copy.openPricing }}</a>
+  </mtr-page-heading>
+  <nav mtr-actuarial-tabs></nav>
+  <p mtr-estimate-note></p>
+
+  @if (error()) {
+    <div mtr-empty-state tone="error" icon="alert" heading="La synthèse actuarielle n'a pas pu se charger" [description]="error()"></div>
+  } @else if (data(); as d) {
+    @let r = d.reference.pricing;
+    <div class="ac-researchHero" aria-hidden="true"></div>
+    <div class="ac-kpis ac-researchKpis">
+      <div mtr-kpi label="Polices" icon="actuarial" [hint]="decimal(r.frequency.exposure, 2) + ' années-polices'">
+        <span class="num">{{ count(r.frequency.policies) }}</span>
+      </div>
+      <div mtr-kpi label="Sinistres attendus" [hint]="'Sévérité ' + tnd(r.severity.mean) + ' chacun'">
+        <span class="num">{{ decimal(r.frequency.mean, 2) }}</span>
+      </div>
+      <div mtr-kpi label="Coût attendu des sinistres E[S]" [hint]="'écart-type ' + tndShort(r.aggregate.sd)">
+        <span class="num">{{ tndShort(r.aggregate.mean) }}</span>
+      </div>
+      <div mtr-kpi label="Prime brute" [hint]="tnd(r.premium.perPolicy.grossPremium) + ' par police'">
+        <span class="num">{{ tndShort(r.premium.totals.grossPremium) }}</span>
+      </div>
+      <div
+        mtr-kpi
+        label="P(perte de souscription)"
+        [hint]="'Résultat attendu ' + tndShort(r.premium.totals.expectedUnderwritingResult)"
+        [tone]="(r.probabilities.underwritingLoss ?? 0) > 0.25 ? 'warning' : 'default'"
+      >
+        <span class="num">{{ probability(r.probabilities.underwritingLoss) }}</span>
+      </div>
+    </div>
+
+    <div class="ac-twoUp" style="margin-bottom: var(--space-4)">
+      <section mtr-panel panelId="reference" [heading]="d.reference.name" [description]="d.reference.description">
+        <span mtrPanelBadge class="badge badge-info">Fictif</span>
+        @if (r.aggregate.histogram; as h) {
+          <figure
+            mtr-column-chart
+            [from]="h.from"
+            [binWidth]="h.binWidth"
+            [values]="h.probabilities"
+            [markers]="markers()"
+            [formatX]="tndShort"
+            [formatY]="ratio1"
+            seriesLabel="Probabilité du total des sinistres dans l'intervalle"
+            [summary]="chartSummary()"
+          ></figure>
+        }
+        <dl class="ac-stats" style="margin-top: var(--space-4); margin-bottom: 0">
+          <div>
+            <dt>Ratio de sinistralité</dt>
+            <dd>{{ ratio(r.premium.ratios.loss, 1) }}</dd>
+          </div>
+          <div>
+            <dt>Ratio combiné</dt>
+            <dd>{{ ratio(r.premium.ratios.combined, 1) }}</dd>
+          </div>
+          <div>
+            <dt>Quantile 99,5 % des sinistres</dt>
+            <dd>{{ quantile995() }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section mtr-panel panelId="data-kinds" heading="Nature des chiffres">
+        <ul class="ac-legendList">
+          <li><strong>Observé :</strong> rien. Ce laboratoire ne contient aucun sinistre ni aucune police réels ; le studio de provisionnement utilise des triangles fictifs ou ceux que vous saisissez.</li>
+          <li><strong>Estimé :</strong> tous les chiffres ici. Formules exactes et lois exactes ou de Panjer, calculées sur le serveur à partir d'hypothèses fictives.</li>
+          <li>
+            <strong>Simulé :</strong> résultats du laboratoire Monte Carlo. Estimations reproductibles, avec graine, affichées avec des intervalles de confiance à 95 % et comparées aux valeurs exactes.
+          </li>
+        </ul>
+        <p class="ac-note">Version du modèle {{ d.modelVersion }}. Montants en {{ d.currency }} (DT).</p>
+      </section>
+    </div>
+
+    <section mtr-panel panelId="workspaces" heading="Espaces de recherche" description="Construits par étapes. Seuls les espaces terminés sont ouverts.">
+      <ul class="ac-workspaces ac-researchPods">
+        @for (w of d.workspaces; track w.id) {
+          <li>
+            <div class="ac-workspace" [attr.data-status]="w.status">
+              <h3>{{ w.title }}</h3>
+              <p>{{ workspaceText(w.id) }}</p>
+              @if (w.status === 'AVAILABLE' && workspaceHref(w.id); as href) {
+                <a [routerLink]="href" class="btn btn-secondary btn-sm">Ouvrir<span class="sr-only"> {{ w.title }}</span></a>
+              } @else {
+                <span class="badge badge-muted">Prévu</span>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <div class="ac-stack" style="margin-top: var(--space-4)">
+      <section
+        mtr-panel
+        panelId="recent"
+        heading="Vos scénarios récents"
+        [description]="d.scenarios.available ? d.scenarios.count + ' sur ' + d.scenarios.limit + ' enregistrés.' : undefined"
+      >
+        @if (!d.scenarios.available) {
+          <div mtr-empty-state icon="info" heading="Scénarios enregistrés indisponibles" [description]="d.scenarios.reason"></div>
+        } @else if (d.scenarios.recent.length === 0) {
+          <div mtr-empty-state icon="info" heading="Aucun scénario enregistré" description="Tarifez un portefeuille dans le studio et enregistrez-le pour le voir ici.">
+            <a mtrEmptyAction routerLink="/actuarial/pricing" class="btn btn-secondary btn-sm">Aller au studio de tarification</a>
+          </div>
+        } @else {
+          <div class="table-wrap ac-rows">
+            <table class="data-table">
+              <caption class="sr-only">Vos scénarios mis à jour le plus récemment</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Nom</th>
+                  <th scope="col" class="num">Prime par police</th>
+                  <th scope="col" class="num">Sinistres attendus</th>
+                  <th scope="col" class="num">Ratio combiné</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (s of d.scenarios.recent; track s.id) {
+                  <tr>
+                    <th scope="row">{{ s.name }}</th>
+                    <td class="num">{{ tnd(s.headline.grossPremiumPerPolicy) }}</td>
+                    <td class="num">{{ tnd(s.headline.expectedClaims) }}</td>
+                    <td class="num">{{ ratio(s.headline.combinedRatio, 1) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+
+      <section
+        mtr-panel
+        panelId="recent-runs"
+        heading="Vos simulations récentes"
+        [description]="d.simulations.available ? d.simulations.count + ' conservées (les ' + d.simulations.kept + ' plus récentes).' : undefined"
+      >
+        @if (!d.simulations.available) {
+          <div mtr-empty-state icon="info" heading="Historique des simulations indisponible" [description]="d.simulations.reason"></div>
+        } @else if (d.simulations.recent.length === 0) {
+          <div mtr-empty-state icon="info" heading="Aucune simulation" description="Lancez une simulation Monte Carlo avec graine pour voir le risque de queue ici.">
+            <a mtrEmptyAction routerLink="/actuarial/monte-carlo" class="btn btn-secondary btn-sm">Aller au laboratoire Monte Carlo</a>
+          </div>
+        } @else {
+          <div class="table-wrap ac-rows">
+            <table class="data-table">
+              <caption class="sr-only">Vos simulations les plus récentes</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Exécution</th>
+                  <th scope="col" class="num">Moyenne simulée</th>
+                  <th scope="col" class="num">VaR 99,5 %</th>
+                  <th scope="col" class="num">P(capital insuffisant)</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (s of d.simulations.recent; track s.id) {
+                  <tr>
+                    <th scope="row">
+                      {{ s.label ?? 'Exécution sans nom' }}
+                      <span class="ac-hint">{{ count(s.simulations) }} périodes, graine {{ s.seed }}</span>
+                    </th>
+                    <td class="num">{{ tndShort(s.headline.mean) }}</td>
+                    <td class="num">{{ s.headline.valueAtRisk995 === null ? dash : tndShort(s.headline.valueAtRisk995) }}</td>
+                    <td class="num">{{ probability(s.headline.probabilityCapitalInsufficient) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+
+      <section
+        mtr-panel
+        panelId="recent-reserving"
+        heading="Vos calculs de provisionnement récents"
+        [description]="d.reserving.available ? d.reserving.count + ' conservés (les ' + d.reserving.kept + ' plus récents).' : undefined"
+      >
+        @if (!d.reserving.available) {
+          <div mtr-empty-state icon="info" heading="Historique de provisionnement indisponible" [description]="d.reserving.reason"></div>
+        } @else if (d.reserving.recent.length === 0) {
+          <div mtr-empty-state icon="info" heading="Aucun calcul de provisionnement" description="Analysez un triangle de développement et enregistrez le calcul pour le voir ici.">
+            <a mtrEmptyAction routerLink="/actuarial/reserving" class="btn btn-secondary btn-sm">Aller au studio de provisionnement</a>
+          </div>
+        } @else {
+          <div class="table-wrap ac-rows">
+            <table class="data-table">
+              <caption class="sr-only">Vos calculs de provisionnement les plus récents</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Calcul</th>
+                  <th scope="col" class="num">Année de valorisation</th>
+                  <th scope="col" class="num">Enregistré</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (run of d.reserving.recent; track run.id) {
+                  <tr>
+                    <th scope="row">{{ run.label }}</th>
+                    <td class="num">{{ run.valuationYear }}</td>
+                    <td class="num">{{ savedDate(run.createdAt) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    </div>
+  } @else {
+    <section mtr-panel heading="Portefeuille de référence">
+      <div mtr-panel-skeleton [rows]="5"></div>
+    </section>
+  }
+</div>

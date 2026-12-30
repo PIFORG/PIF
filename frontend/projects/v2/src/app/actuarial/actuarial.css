@@ -1,0 +1,169 @@
+/* Shared by the actuarial pages, on top of shared/accounts.css and lab/lab.css. */
+.k-layout {
+  align-items: stretch;
+}
+
+.main,
+.column {
+  align-content: start;
+}
+
+.head {
+  align-items: center;
+}
+
+.head > div:first-child {
+  flex: 1 1 320px;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 16px 24px 20px;
+}
+
+/* What is moved stays in view next to what it changes. */
+.stay {
+  position: sticky;
+  top: 16px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}
+
+.lineTable {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lineTable li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) minmax(96px, auto);
+  align-items: center;
+  gap: 4px 16px;
+}
+
+.lineTable .num {
+  text-align: right;
+}
+
+.lineTable .total {
+  padding-top: 10px;
+  border-top: 1px dashed var(--k-line);
+  font-weight: 600;
+}
+
+.bar {
+  position: relative;
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--k-field);
+}
+
+.bar i {
+  position: absolute;
+  inset-block: 0;
+  min-width: 2px;
+  border-radius: 4px;
+  background: var(--k-blue);
+  transition:
+    left 0.25s,
+    width 0.25s;
+}
+
+.bar i.cyan {
+  background: var(--k-cyan);
+}
+
+.bar i.amber {
+  background: var(--k-amber);
+}
+
+.saved {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.saved li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.saved .k-pill {
+  padding: 4px 12px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.row > .k-field {
+  flex: 1 1 200px;
+  width: auto;
+}
+
+.go {
+  width: fit-content;
+}
+
+.formula {
+  overflow-x: auto;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--k-field);
+  color: var(--k-text);
+}
+
+@media (max-width: 1100px) {
+  .stay {
+    position: static;
+    max-height: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .fields {
+    padding-inline: 12px;
+  }
+
+  .lineTable li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .lineTable .bar,
+  .lineTable mtr-gap-bar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar i {
+    transition: none;
+  }
+}
+
+.free {
+  display: block;
+}
+
+.say {
+  padding: 16px 24px 0;
+}
+
+.row > .grow {
+  flex: 1 1 200px;
+  width: auto;
+}

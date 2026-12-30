@@ -1,0 +1,147 @@
+<header class="k-top">
+  @if (user(); as u) {
+    <div class="k-who">
+      <span class="k-avatar" aria-hidden="true">{{ initials() }}</span>
+      <div class="k-account">
+        <h1>{{ u.firstName }} {{ u.lastName }}</h1>
+        <span class="faint">{{ statusName() }}, {{ roleLabels[u.role].toLowerCase() }}, inscrit le {{ onDay(u.createdAt) }}</span>
+      </div>
+    </div>
+  }
+  <a class="back" routerLink="/admin/users">← Tous les comptes</a>
+</header>
+
+<mtr-admin-messages [error]="error()" [success]="success()" />
+
+@if (user(); as u) {
+  <div class="k-layout">
+    <div class="main">
+      @if (isSelf()) {
+        <p class="k-banner" data-tone="amber" role="note"><span>C'est votre propre compte : un autre administrateur doit en changer le statut ou le rôle.</span></p>
+      }
+      <section class="k-card" aria-labelledby="status-title">
+        <header class="k-cardHead"><h2 id="status-title">Statut</h2></header>
+        <form class="body" (submit)="openStatusDialog($event)" novalidate>
+          @if (u.status === 'PENDING_VERIFICATION') {
+            <p class="muted">Ce compte attend encore la vérification de son adresse.</p>
+          }
+          <fieldset [disabled]="isSelf() || busy()">
+            <legend class="sr-only">Statut du compte</legend>
+            <div class="levels">
+              @for (c of choices; track c.id) {
+                <label>
+                  <input type="radio" name="status" [value]="c.id" [checked]="status() === c.id" (change)="status.set(c.id)" />
+                  <strong>{{ c.label }}</strong>
+                </label>
+              }
+            </div>
+          </fieldset>
+          @if (!statusUnchanged()) {
+            <mtr-form-field fieldId="reason" label="Motif, noté au journal d'audit" [maxlength]="200" [value]="reason()" (valueChange)="reason.set($event)" [required]="true" />
+          }
+          <button type="submit" class="k-cta" [disabled]="statusUnchanged() || isSelf() || busy()">Changer le statut</button>
+        </form>
+      </section>
+
+      <section class="k-card" aria-labelledby="role-title">
+        <header class="k-cardHead"><h2 id="role-title">Rôle</h2></header>
+        <form class="body" (submit)="openRoleDialog($event)" novalidate>
+          <fieldset [disabled]="isSelf() || busy()">
+            <legend class="sr-only">Rôle du compte</legend>
+            <div class="levels four">
+              @for (r of roles; track r) {
+                <label>
+                  <input type="radio" name="role" [value]="r" [checked]="role() === r" (change)="role.set(r)" />
+                  <strong>{{ roleLabels[r] }}</strong>
+                  <span class="faint">{{ roleScopes[r] }}</span>
+                </label>
+              }
+            </div>
+          </fieldset>
+          <span class="k-hint">Votre mot de passe sera demandé. Le dernier administrateur actif ne peut pas perdre son rôle.</span>
+          <button type="submit" class="k-cta" [disabled]="roleUnchanged() || isSelf() || busy()">Changer le rôle</button>
+        </form>
+      </section>
+    </div>
+
+    <aside class="column">
+      <section class="k-card" aria-labelledby="contact-title">
+        <header class="k-cardHead"><h2 id="contact-title">Adresse</h2></header>
+        <div class="body">
+          <p><strong>{{ revealedEmail() ?? u.email }}</strong></p>
+          @if (revealedEmail()) {
+            <p class="faint">Consultation notée au journal d'audit.</p>
+          } @else if (revealOpen()) {
+            <form (submit)="$event.preventDefault(); revealEmail()" novalidate>
+              <mtr-form-field fieldId="reveal" label="Pourquoi la lire ?" hint="Ce motif est noté au journal d'audit." [maxlength]="300" [value]="revealReason()" (valueChange)="revealReason.set($event)" [required]="true" />
+              <div class="row">
+                <button type="submit" class="k-pill" [disabled]="busy()">Lire l'adresse</button>
+                <button type="button" class="k-switch" (click)="revealOpen.set(false)">Annuler</button>
+              </div>
+            </form>
+          } @else {
+            <button type="button" class="k-pill" (click)="revealOpen.set(true)">Lire l'adresse entière</button>
+          }
+        </div>
+      </section>
+
+      <section class="k-card" aria-labelledby="safety-title">
+        <header class="k-cardHead"><h2 id="safety-title">Sécurité</h2></header>
+        <dl class="k-lines">
+          <div><dt>Adresse</dt><dd>{{ u.emailVerified ? 'vérifiée' : 'non vérifiée' }}</dd></div>
+          <div><dt>Deux étapes</dt><dd>{{ u.mfaEnabled ? 'activées' : 'désactivées' }}</dd></div>
+          <div><dt>Sessions ouvertes</dt><dd class="num">{{ data()?.security?.activeSessions }}</dd></div>
+          <div><dt>Connexion</dt><dd [class.down]="data()?.security?.locked">{{ data()?.security?.locked ? 'verrouillée un moment' : 'libre' }}</dd></div>
+          <div><dt>Dernière connexion</dt><dd [title]="atTime(u.lastLoginAt)">{{ ago(u.lastLoginAt) }}</dd></div>
+        </dl>
+      </section>
+
+      <section class="k-card" aria-labelledby="history-title">
+        <header class="k-cardHead"><h2 id="history-title">Derniers événements</h2></header>
+        <dl class="k-lines tall">
+          @for (e of data()?.auditSummary; track e.id) {
+            <div>
+              <dt [class.down]="isRefusal(e.outcome)">{{ eventLabel(e.eventType) }}@if (e.byAdministrator) { <span class="k-tag">administration</span> }</dt>
+              <dd class="faint" [title]="atTime(e.createdAt)">{{ ago(e.createdAt) }}</dd>
+            </div>
+          } @empty {
+            <div><dt>Rien pour ce compte.</dt></div>
+          }
+        </dl>
+        <p class="foot"><a class="k-pill go" routerLink="/admin/audit" [queryParams]="{ compte: u.id }">Tout son journal</a></p>
+      </section>
+    </aside>
+  </div>
+} @else if (loading()) {
+  <p class="waiting" role="status">Lecture du compte…</p>
+}
+
+<mtr-confirm-dialog
+  [open]="dialog() === 'status'"
+  [heading]="'Passer ce compte en « ' + statusLabels[status()] + ' » ?'"
+  [description]="
+    status() === 'ACTIVE'
+      ? 'La personne retrouve son accès, ou l\'attente de vérification si son adresse ne l\'est pas. Un e-mail la prévient.'
+      : 'Toutes ses sessions se ferment aussitôt et ses liens en cours ne marchent plus. Un e-mail la prévient.'
+  "
+  confirmLabel="Changer le statut"
+  [danger]="status() !== 'ACTIVE'"
+  [busy]="busy()"
+  [error]="dialogError()"
+  (cancelled)="!busy() && dialog.set(null)"
+  (confirmed)="confirmStatus()"
+/>
+<mtr-confirm-dialog
+  [open]="dialog() === 'role'"
+  [heading]="'Donner le rôle « ' + roleLabels[role()] + ' » à ce compte ?'"
+  [description]="roleScopes[role()]"
+  confirmLabel="Changer le rôle"
+  [danger]="role() !== 'INVESTOR'"
+  [busy]="busy()"
+  [error]="dialogError()"
+  [hasFields]="true"
+  (cancelled)="cancelRoleDialog()"
+  (confirmed)="confirmRole()"
+>
+  <mtr-step-up-fields idPrefix="role-change" [mfaEnabled]="mfaEnabled()" [values]="stepUp.values()" (changed)="stepUp.patch($event)" />
+</mtr-confirm-dialog>

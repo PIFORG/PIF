@@ -1,0 +1,155 @@
+/* ---- Shared by the four pages of a mission: list, presentation, play, result ---- */
+.back {
+  color: var(--k-text-2);
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.back:hover {
+  color: var(--k-text);
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-width: 160px;
+  padding: 0 24px;
+  text-decoration: none;
+}
+
+.cta.full {
+  width: 100%;
+}
+
+.cta:disabled {
+  cursor: not-allowed;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 12px;
+}
+
+.copy {
+  display: grid;
+  gap: 8px;
+  max-width: 74ch;
+  padding: 16px 24px;
+}
+
+.title {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 30px;
+}
+
+.points {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 16px 24px 16px 40px;
+}
+
+.points::marker,
+.points li::marker {
+  color: var(--k-text-3);
+}
+
+.state {
+  display: inline-block;
+  color: var(--k-text-2);
+  font-size: 12px;
+}
+
+.state::first-letter {
+  text-transform: uppercase;
+}
+
+.state[data-tone='pos'] {
+  color: var(--k-up);
+}
+
+.state[data-tone='neg'] {
+  color: var(--k-down);
+}
+
+.state[data-tone='blue'] {
+  color: var(--k-cyan);
+}
+
+.state[data-tone='amber'] {
+  color: var(--k-amber);
+}
+
+.sub {
+  padding: 16px 24px 0;
+  color: var(--k-text-2);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.block {
+  display: grid;
+  gap: 12px;
+  padding: 16px 24px;
+}
+
+.list {
+  display: grid;
+  margin: 0;
+  padding: 8px 24px;
+  list-style: none;
+}
+
+.list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px dashed var(--k-line);
+}
+
+.list li:last-child {
+  border-bottom: 0;
+}
+
+.list .what {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.list .end {
+  display: grid;
+  flex: none;
+  justify-items: end;
+  gap: 2px;
+}
+
+@media (max-width: 700px) {
+  .copy,
+  .block,
+  .list,
+  .sub {
+    padding-inline: 12px;
+  }
+
+  .points {
+    padding: 12px 12px 12px 28px;
+  }
+
+  .tools {
+    justify-content: flex-start;
+    width: 100%;
+  }
+
+  .tools .cta {
+    flex: 1;
+  }
+}

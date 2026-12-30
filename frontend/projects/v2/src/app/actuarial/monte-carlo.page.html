@@ -1,0 +1,190 @@
+<header class="k-top">
+  <div class="k-who">
+    <div class="k-account">
+      <h1>Simuler les pertes</h1>
+    </div>
+  </div>
+</header>
+<mtr-actuarial-nav />
+
+@if (loadError(); as e) {
+  <p class="k-banner notice" data-tone="neg" role="alert">{{ e }}</p>
+}
+
+<div class="k-layout">
+  <div class="main">
+    <section class="k-card" aria-labelledby="mc-head" [class.old]="running()">
+      @if (error(); as e) {
+        <p class="k-error say" role="alert">{{ e }}</p>
+      }
+      @if (results(); as r) {
+        <div class="head">
+          <div aria-live="polite">
+            <h2 id="mc-head" class="muted">L'assureur perd de l'argent</h2>
+            <p class="big num">{{ oneIn(r.probabilities.claimsExceedBudget.simulated, 'année') }}</p>
+            <p class="faint">{{ decimal(r.probabilities.claimsExceedBudget.count, 0) }} années mauvaises sur {{ decimal(r.simulations, 0) }} tirées, graine {{ r.seed }}</p>
+          </div>
+          <dl class="returns">
+            <div><dt>Coût moyen</dt><dd class="num">{{ dt(r.statistics.mean) }}</dd></div>
+            <div><dt>Pire année tirée</dt><dd class="num">{{ dt(r.statistics.max) }}</dd></div>
+            <div><dt>Capital épuisé</dt><dd class="num">{{ chance(r.probabilities.capitalInsufficient.simulated) }}</dd></div>
+          </dl>
+        </div>
+        @if (outdated()) {
+          <p class="k-banner notice" data-tone="amber">Les réglages ont changé depuis ce tirage. Relancez pour les prendre en compte.</p>
+        }
+        <div class="k-tabs" role="group" aria-label="Ce qui est montré">
+          @for (v of views; track v.id) {
+            <button type="button" class="k-switch" [attr.aria-pressed]="view() === v.id" (click)="view.set(v.id)">{{ v.label }}</button>
+          }
+        </div>
+        @switch (view()) {
+          @case ('losses') {
+            <div class="chart">
+              <mtr-histogram [from]="r.histogram.from" [binWidth]="r.histogram.binWidth" [values]="shares()" [markers]="markers()" [tailFrom]="r.thresholds.claimsBudget" share="Part des années" [summary]="'Coût des sinistres sur ' + decimal(r.simulations, 0) + ' années tirées : ' + dt(r.statistics.mean) + ' en moyenne'" />
+            </div>
+            <dl class="k-lines">
+              <div><dt>Coût médian</dt><dd class="num">{{ dt(r.statistics.median) }}</dd></div>
+              <div><dt>Écart-type, tirage et calcul exact</dt><dd class="num">{{ dt(r.statistics.sd) }} et {{ dt(r.analytic.sd) }}</dd></div>
+              @if (r.statistics.skewness !== null) {
+                <div><dt>Asymétrie (0 : autant de mauvaises que de bonnes surprises)</dt><dd class="num">{{ decimal(r.statistics.skewness, 3) }}</dd></div>
+              }
+              <div><dt>Meilleure année tirée</dt><dd class="num">{{ dt(r.statistics.min) }}</dd></div>
+              <div><dt>Sinistres par année, tirage et calcul exact</dt><dd class="num">{{ decimal(r.claimCount.mean, 2) }} et {{ decimal(r.claimCount.analyticMean, 2) }}, au plus {{ decimal(r.claimCount.max, 0) }}</dd></div>
+            </dl>
+          }
+          @case ('replay') {
+            @if (replay(); as c) {
+              <p class="verdict">Après <strong class="num">{{ decimal(c.now.simulations, 0) }}</strong> années, la moyenne est de <strong class="num">{{ dt(c.now.mean) }}</strong>, à <span class="num">{{ dt((c.now.upper - c.now.lower) / 2) }}</span> près.</p>
+              <div class="chart">
+                <figure mtr-line-chart [series]="c.series" [summary]="'La moyenne des tirages se rapproche de la valeur exacte, ' + dt(r.analytic.mean)" [formatY]="dtShort" [xCount]="c.count" [pointLabels]="c.labels" [xLabels]="[c.labels[0], c.labels[c.count - 1]]" [height]="260"></figure>
+              </div>
+              <div class="body">
+                <div class="row">
+                  <button type="button" class="k-pill" (click)="play()">{{ playing() ? 'Pause' : 'Rejouer' }}</button>
+                  <input class="grow" type="range" min="2" [max]="c.count" step="1" aria-label="Avancement du tirage" [value]="step()" [style.--at.%]="((step() - 2) / (c.count - 2 || 1)) * 100" (input)="rewind(+$any($event.target).value)" />
+                </div>
+              </div>
+            }
+          }
+          @case ('exact') {
+            <div class="body">
+              <div class="tableBox" tabindex="0" role="region" aria-label="Tirage et calcul exact">
+                <table class="k-table">
+                  <thead><tr><th scope="col">Mesure</th><th scope="col" class="r">Tirage</th><th scope="col" class="r">Marge à 95 %</th><th scope="col" class="r">Exact</th><th scope="col" class="r">Dans la marge</th></tr></thead>
+                  <tbody>
+                    @for (x of comparisons(); track x.label) {
+                      <tr><th scope="row">{{ x.label }}</th><td class="r num">{{ x.simulated }}</td><td class="r num muted">{{ x.interval }}</td><td class="r num">{{ x.exact }}</td><td class="r" [class.up]="x.inside === true">{{ x.inside === null ? '—' : x.inside ? 'oui' : 'non' }}</td></tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              @if (!r.analytic.distribution.available) {
+                <p class="k-hint">{{ r.analytic.distribution.reason }}.</p>
+              }
+            </div>
+          }
+          @case ('beyond') {
+            @if (beyond(); as b) {
+              <p class="verdict">Déplacez le curseur sur la courbe : elle donne la chance que les sinistres coûtent plus que ce montant.</p>
+              <div class="chart">
+                <figure mtr-line-chart [series]="b.series" summary="Probabilité de dépasser chaque montant" [formatY]="chanceAxis" [yMin]="0" [xLabels]="b.ends" [pointLabels]="b.labels" [height]="260"></figure>
+              </div>
+            }
+          }
+          @case ('method') {
+            <div class="body">
+              <ul class="list">
+                <li>Pour chaque année, le serveur tire le nombre de sinistres, puis leur coût, et fait le total.</li>
+                <li>La même graine redonne exactement le même tirage : le résultat est vérifiable.</li>
+                <li>Quand le capital ne suffit pas, il manque {{ dt(r.expectedShortfall) }} en moyenne sur l'ensemble des années.</li>
+                <li>Le tirage ne corrige pas les hypothèses : si elles sont fausses, des millions d'années n'y changent rien.</li>
+              </ul>
+              <h3>De la prime au capital</h3>
+              <dl class="k-lines flat">
+                <div><dt>Prime encaissée, {{ r.thresholds.premiumSource === 'MODEL' ? 'celle du modèle' : 'la vôtre ; le modèle donne ' + dt(r.thresholds.modelGrossPremium) }}</dt><dd class="num">{{ dt(r.thresholds.premiumCharged) }}</dd></div>
+                <div><dt>Frais fixes</dt><dd class="num">{{ dt(-r.thresholds.fixedExpenses) }}</dd></div>
+                <div><dt>Frais variables</dt><dd class="num">{{ dt(-r.thresholds.variableExpenses) }}</dd></div>
+                <div class="total"><dt>Budget pour payer les sinistres</dt><dd class="num">{{ dt(r.thresholds.claimsBudget) }}</dd></div>
+                <div><dt>Capital de départ</dt><dd class="num">{{ dt(r.thresholds.initialCapital) }}</dd></div>
+                <div class="total"><dt>Au-delà, le capital est épuisé</dt><dd class="num">{{ dt(r.thresholds.capitalThreshold) }}</dd></div>
+              </dl>
+            </div>
+          }
+        }
+      } @else {
+        <div class="waiting">
+          <h2 id="mc-head">{{ running() ? 'Tirage de ' + runningPeriods() + ' années…' : 'Aucun tirage pour le moment' }}</h2>
+          <p>Choisissez un portefeuille et lancez le tirage : le serveur fait vivre l'assureur des milliers de fois.</p>
+        </div>
+      }
+    </section>
+
+    <section class="k-card" aria-labelledby="mc-runs">
+      <div class="k-cardHead"><h2 id="mc-runs">Vos tirages</h2></div>
+      <div class="body">
+        @if (historyMessage(); as m) {
+          <p [class.k-error]="m.tone === 'error'" [class.up]="m.tone === 'ok'" role="status">{{ m.text }}</p>
+        }
+        <ul class="saved">
+          @for (x of history()?.runs ?? []; track x.id) {
+            <li>
+              <span>{{ x.label ?? 'Graine ' + x.seed }}<span class="faint free">{{ decimal(x.simulations, 0) }} années, {{ chance(x.headline.probabilityClaimsExceedBudget) }} de pertes, le {{ shortDate(x.createdAt) }}</span></span>
+              <button type="button" class="k-pill" [disabled]="run()?.id === x.id" (click)="loadRun(x)">{{ run()?.id === x.id ? 'Affiché' : 'Ouvrir' }}</button>
+              <button type="button" class="k-pill" [attr.aria-label]="'Supprimer ' + (x.label ?? 'graine ' + x.seed)" (click)="deleteRun(x)">Supprimer</button>
+            </li>
+          } @empty {
+            <li class="muted">Aucun tirage enregistré. Les plus récents sont gardés, pour vous seul.</li>
+          }
+        </ul>
+      </div>
+    </section>
+  </div>
+
+  <aside class="column">
+    <section class="k-card stay" aria-labelledby="mc-form">
+      <div class="k-cardHead"><h2 id="mc-form">Le tirage</h2></div>
+      <form class="fields" novalidate (submit)="submit($event)">
+        @let s = settings();
+        @let e = settingErrors();
+        <label class="k-label" for="mc-portfolio">Portefeuille</label>
+        <span class="k-field">
+          <select id="mc-portfolio" (change)="choose($any($event.target).value)">
+            @if (!presetId()) {
+              <option value="" selected disabled>Le vôtre</option>
+            }
+            @for (p of presets() ?? []; track p.id) {
+              <option [value]="p.id" [selected]="presetId() === p.id">{{ p.name }}</option>
+            }
+          </select>
+        </span>
+        <mtr-slider-field fieldId="mc-simulations" label="Années tirées" [value]="s.simulations" [min]="1000" [max]="200000" [step]="1000" log [error]="e.simulations" (changed)="setSetting('simulations', $event)" />
+        <mtr-slider-field fieldId="mc-capital" label="Capital de départ" unit="DT" [value]="s.initialCapital" [min]="0" [max]="500000" [step]="1000" [error]="e.initialCapital" (changed)="setSetting('initialCapital', $event)" />
+        <label class="k-label" for="mc-seed">Graine du hasard</label>
+        <div class="row">
+          <span class="k-field"><input id="mc-seed" class="num" inputmode="numeric" [value]="s.seed" (input)="setSetting('seed', $any($event.target).value)" /></span>
+          <button type="button" class="k-pill" (click)="newSeed()">Autre hasard</button>
+        </div>
+        @if (e.seed) {
+          <p class="k-error">{{ e.seed }}</p>
+        }
+        <span class="k-field"><input aria-label="Prime encaissée, en dinars" inputmode="decimal" placeholder="Prime encaissée : celle du modèle" [value]="s.premiumCharged" (input)="setSetting('premiumCharged', $any($event.target).value.replace(',', '.'))" /></span>
+        @if (e.premiumCharged) {
+          <p class="k-error">{{ e.premiumCharged }}</p>
+        }
+        <span class="k-field"><input aria-label="Nom du tirage" placeholder="Nom du tirage (facultatif)" maxlength="80" autocomplete="off" [value]="s.label" (input)="setSetting('label', $any($event.target).value)" /></span>
+        @if (e.label) {
+          <p class="k-error">{{ e.label }}</p>
+        }
+        <button type="submit" class="k-cta" [disabled]="running() || invalid()">{{ running() ? 'Tirage…' : 'Lancer le tirage' }}</button>
+        <p class="k-hint" role="status">{{ invalid() ? 'Une valeur est à corriger.' : 'Le résultat est gardé dans vos tirages.' }}</p>
+      </form>
+      @if (form(); as f) {
+        <details>
+          <summary>Changer le portefeuille</summary>
+          <div class="fields"><mtr-assumptions [form]="f" [errors]="assumptionErrors()" (changed)="update($event)" /></div>
+        </details>
+      }
+    </section>
+  </aside>
+</div>

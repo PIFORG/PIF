@@ -1,0 +1,219 @@
+<header class="k-top">
+  <div class="k-who">
+    <span class="k-avatar" aria-hidden="true">{{ initials() }}</span>
+    <div class="k-account">
+      <h1>Marchés</h1>
+    </div>
+  </div>
+</header>
+
+@if (error(); as e) {
+  <p class="k-banner notice" data-tone="neg" role="alert">
+    <span>{{ e }}</span>
+    <button type="button" class="k-ghost" (click)="load()">Réessayer</button>
+  </p>
+}
+
+<div class="accounts" role="group" aria-label="Marché affiché">
+  @for (m of cards(); track m.id) {
+    <button type="button" class="account" [attr.aria-pressed]="m.id === marketId() && tab() !== 'watched'" (click)="chooseMarket(m.id)">
+      <strong>{{ m.country }}</strong>
+      <span class="faint">{{ m.session ? 'Séance du ' + frDate(m.session) : 'Lecture…' }} · en {{ m.currency }}</span>
+      @if (m.closure) {
+        <span class="amber">Fermé par l'opérateur</span>
+      } @else if (m.session) {
+        <span class="board num"><span class="up">{{ m.up }} en hausse</span> <span class="down">{{ m.down }} en baisse</span></span>
+      }
+    </button>
+  }
+</div>
+
+@if (closure(); as c) {
+  <p class="k-banner notice" data-tone="amber" role="status">Ce marché est fermé par l'opérateur : aucun ordre n'est accepté.{{ c.reason ? ' Motif : ' + c.reason : '' }}</p>
+}
+@if (watchError(); as e) {
+  <p class="k-banner notice" data-tone="neg" role="alert">{{ e }}</p>
+}
+
+<div class="k-layout">
+  <div class="main">
+    <section class="k-card" aria-label="Cotes">
+      <div class="k-tabs" role="group" aria-label="Que montrer">
+        <button type="button" class="k-switch" [attr.aria-pressed]="tab() === 'shares'" (click)="chooseTab('shares')">Actions {{ place().at }} ({{ counts().shares }})</button>
+        @if (counts().funds > 0) {
+          <button type="button" class="k-switch" [attr.aria-pressed]="tab() === 'funds'" (click)="chooseTab('funds')">Fonds ({{ counts().funds }})</button>
+        }
+        <button type="button" class="k-switch" [attr.aria-pressed]="tab() === 'watched'" (click)="chooseTab('watched')">Titres suivis ({{ counts().watched }})</button>
+        <a class="k-switch other" [routerLink]="place().extra.href">{{ place().extra.label }}</a>
+      </div>
+
+      <div class="filters" role="search">
+        <div class="k-field">
+          <input type="search" aria-label="Chercher un titre" placeholder="Chercher un nom, un code ou un secteur" [value]="query()" (input)="query.set($any($event.target).value)" />
+        </div>
+        @if (sectors().length > 1) {
+          <div class="k-field">
+            <select aria-label="Secteur" (change)="sector.set($any($event.target).value || null)">
+              <option value="" [selected]="sector() === null">Tous les secteurs</option>
+              @for (s of sectors(); track s) {
+                <option [value]="s" [selected]="s === sector()">{{ s }}</option>
+              }
+            </select>
+          </div>
+        }
+      </div>
+
+      @if (!snapshot()) {
+        @if (!error()) {
+          <p class="k-empty" role="status">Lecture des cours…</p>
+        }
+      } @else if (rows().length === 0) {
+        <p class="k-empty">{{ tab() === 'watched' && counts().watched === 0 ? "Vous ne suivez encore aucun titre. L'étoile, à gauche d'un titre, l'ajoute ici et sur l'Accueil." : 'Aucun titre ne correspond.' }}</p>
+      } @else {
+        <div class="wide list" tabindex="0" role="region" aria-label="Liste des cours">
+          <table class="k-table">
+            <thead>
+              <tr>
+                <th scope="col"><span class="sr-only">Suivre</span></th>
+                <th scope="col" [attr.aria-sort]="order('name')"><button type="button" class="sort" (click)="sortOn('name')">Titre</button></th>
+                <th scope="col" class="r">Cours</th>
+                <th scope="col" class="r" [attr.aria-sort]="order('change')"><button type="button" class="sort" (click)="sortOn('change')">Sur la séance</button></th>
+                <th scope="col" class="r">Vendre à</th>
+                <th scope="col" class="r">Acheter à</th>
+                <th scope="col" class="r" [attr.aria-sort]="order('spread')"><button type="button" class="sort" (click)="sortOn('spread')">Écart</button></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (i of rows(); track i.symbol) {
+                <tr [class.on]="i.symbol === share()?.symbol">
+                  <td>
+                    <button type="button" class="star" [attr.aria-pressed]="watched().has(i.symbol)" [attr.aria-label]="'Suivre ' + i.name" (click)="toggleWatch(i.symbol)"><svg mtrIcon name="star" [size]="16" /></button>
+                  </td>
+                  <th scope="row">
+                    <button type="button" class="pick" [attr.aria-pressed]="i.symbol === share()?.symbol" (click)="choose(i.symbol)">{{ i.name }}</button>
+                    <span class="faint code">{{ code(i) }}{{ i.sector }}</span>
+                  </th>
+                  <td class="r num">{{ i.quote ? money(i.quote.mid, i.currency) : '—' }}</td>
+                  <td class="r num" [class.up]="(i.changePct ?? 0) > 0" [class.down]="(i.changePct ?? 0) < 0">{{ change(i.changePct) }}</td>
+                  <td class="r num">{{ i.quote ? money(i.quote.bid, i.currency) : '—' }}</td>
+                  <td class="r num">{{ i.quote ? money(i.quote.ask, i.currency) : '—' }}</td>
+                  <td class="r num">{{ gap(i.quote?.spreadBps) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  </div>
+
+  <aside class="column">
+    @if (share(); as s) {
+      <section #sheet class="k-card sheet" aria-labelledby="mk-share">
+        <div class="k-cardHead">
+          <h2 id="mk-share">{{ s.name }}</h2>
+          <button type="button" class="star" [attr.aria-pressed]="watched().has(s.symbol)" [attr.aria-label]="'Suivre ' + s.name" (click)="toggleWatch(s.symbol)"><svg mtrIcon name="star" [size]="20" /></button>
+        </div>
+        <div class="now">
+          <p class="faint">{{ code(s) }}{{ s.sector }} · {{ sharePlace().country }}</p>
+          @if (s.quote; as q) {
+            <p><strong class="value num">{{ money(q.mid, s.currency) }}</strong> <span class="num" [class.up]="(s.changePct ?? 0) > 0" [class.down]="(s.changePct ?? 0) < 0">{{ change(s.changePct) }}</span></p>
+          } @else {
+            <p class="muted">Pas de cours pour cette séance.</p>
+          }
+          @if (s.quote?.phase === 'CLOSED') {
+            <p class="k-hint">Titre peu échangé : il cote seulement au fixing{{ s.quote?.opensAt ? ', le prochain à ' + shortTime(s.quote!.opensAt!) : '' }}.</p>
+          }
+        </div>
+        <div class="periods" role="group" aria-label="Période de la courbe">
+          @for (r of ranges; track r.id) {
+            <button type="button" class="k-switch" [attr.aria-pressed]="r.id === range()" [attr.aria-label]="r.name" (click)="range.set(r.id)">{{ r.label }}</button>
+          }
+          <span class="faint" aria-hidden="true">séances</span>
+        </div>
+        @if (chart(); as c) {
+          <div class="curve">
+            <figure mtr-line-chart [series]="c.series" [summary]="c.summary" [formatY]="axis" [xLabels]="c.ends" [pointLabels]="c.labels" [height]="180"></figure>
+            <p class="k-hint">Sur la période : <span class="num" [class.up]="c.move > 0" [class.down]="c.move < 0">{{ pct(c.move, true) }}</span>, hors dividendes.</p>
+          </div>
+        } @else if (historyError(); as e) {
+          <p class="k-empty" role="alert">{{ e }}</p>
+        } @else {
+          <p class="k-empty wait" role="status">Lecture de la courbe…</p>
+        }
+        @if (s.quote; as q) {
+          <dl class="k-lines">
+            <div><dt>Vendre à</dt><dd class="num">{{ money(q.bid, s.currency) }}</dd></div>
+            <div><dt>Acheter à</dt><dd class="num">{{ money(q.ask, s.currency) }}</dd></div>
+            <div><dt>Clôture de la veille</dt><dd class="num">{{ s.previousClose === null ? '—' : money(s.previousClose, s.currency) }}</dd></div>
+            @if (q.staticLow && q.staticHigh) {
+              <div><dt>Limites de la séance</dt><dd class="num">{{ money(q.staticLow, s.currency) }}<br />{{ money(q.staticHigh, s.currency) }}</dd></div>
+            }
+            <div><dt>Frais d'un ordre</dt><dd class="num">{{ gap(s.fees.feeBps) }}, minimum {{ money(s.fees.minFee, s.currency) }}</dd></div>
+          </dl>
+        }
+        <div class="act">
+          @if (account(); as a) {
+            <button type="button" class="k-cta" (click)="trade(s.symbol, a)">Négocier avec « {{ a.name }} »</button>
+          } @else if (accountsKnown()) {
+            <p class="k-hint">Pour négocier ce titre, il faut un compte en {{ sharePlace().currency }}.</p>
+            <a class="k-pill go" routerLink="/portfolios" [queryParams]="{ compte: sharePlace().account }">Ouvrir un compte</a>
+          }
+        </div>
+      </section>
+
+      @if (accounts(); as f) {
+        <section class="k-card" aria-labelledby="mk-accounts">
+          <div class="k-cardHead"><h2 id="mk-accounts">Comptes publiés {{ f.fiscalYear }}</h2></div>
+          <dl class="k-lines">
+            @if (f.statements['revenue']; as v) { <div><dt>Chiffre d'affaires</dt><dd class="num">{{ millions(v) }}</dd></div> }
+            @if (f.statements['earnings']; as v) { <div><dt>{{ v < 0 ? 'Perte nette' : 'Bénéfice net' }}</dt><dd class="num">{{ millions(v) }}</dd></div> }
+            @if (f.statements['equity']; as v) { <div><dt>Fonds propres</dt><dd class="num">{{ millions(v) }}</dd></div> }
+            @if (f.statements['marketCap']; as v) { <div><dt>Valeur en bourse</dt><dd class="num">{{ millions(v) }}</dd></div> }
+            @if (f.ratios['priceToEarnings']; as v) { <div><dt>Prix sur bénéfice (PER)</dt><dd class="num">{{ times(v) }}</dd></div> }
+            @if (f.ratios['priceToBook']; as v) { <div><dt>Prix sur fonds propres</dt><dd class="num">{{ times(v) }}</dd></div> }
+            @if (f.ratios['returnOnEquity']; as v) { <div><dt>Rentabilité des fonds propres</dt><dd class="num">{{ pct(v) }}</dd></div> }
+            @if (f.ratios['netProfitMargin']; as v) { <div><dt>Marge nette</dt><dd class="num">{{ pct(v) }}</dd></div> }
+            @if (f.ratios['dividendYield']; as v) { <div><dt>Dividende sur prix</dt><dd class="num">{{ pct(v) }}</dd></div> }
+          </dl>
+        </section>
+      }
+    }
+
+    @if (source(); as s) {
+      <section class="k-card" aria-labelledby="mk-source">
+        <div class="k-cardHead"><h2 id="mk-source">D'où viennent ces cours</h2></div>
+        <dl class="k-lines">
+          <div><dt>Séance rejouée</dt><dd>{{ frDate(s.session) }}</dd></div>
+          <div><dt>Rang dans nos données</dt><dd class="num">{{ s.position }} sur {{ s.sessions }}</dd></div>
+          <div><dt>Passage</dt><dd class="num">{{ s.loop === 1 ? 'premier' : s.loop + 'e' }}</dd></div>
+        </dl>
+      </section>
+    }
+    <section class="k-card" aria-labelledby="mk-news">
+      <div class="k-cardHead"><h2 id="mk-news">Nouvelles du monde réel</h2><a class="k-ghost" routerLink="/markets/news">Tout voir</a></div>
+      @if (news(); as feed) {
+        @if (feed.availability === 'PAUSED_BY_ADMIN') {
+          <p class="k-empty">Le fil est en pause, à la demande de l'administrateur.</p>
+        } @else if (headlines().length === 0) {
+          <p class="k-empty">Aucune nouvelle récente.</p>
+        } @else {
+          <ul class="news">
+            @for (n of headlines().slice(0, 5); track n.id) {
+              <li>
+                @if (n.originalUrl) {
+                  <a [href]="n.originalUrl" target="_blank" rel="noopener noreferrer">{{ n.title }}</a>
+                } @else {
+                  <span>{{ n.title }}</span>
+                }
+                <span class="faint">{{ n.sector }} · {{ dateTime(n.publishedAt) }}</span>
+              </li>
+            }
+          </ul>
+        }
+      } @else {
+        <p class="k-empty" role="status">Lecture des nouvelles…</p>
+      }
+    </section>
+  </aside>
+</div>

@@ -1,0 +1,189 @@
+<div class="page-shell lr-briefingShell">
+  <nav aria-label="Breadcrumb" class="lr-crumb"><a routerLink="/learn">Parcours d'apprentissage</a> / Briefing de mission</nav>
+
+  @if (error()) {
+    <div class="notice form-error-banner" role="alert">{{ error() }}</div>
+  }
+
+  @if (mission(); as m) {
+    <header class="lr-briefTop">
+      <div class="lr-briefTopText">
+        <p class="eyebrow">{{ levelLabel[m.level] }}</p>
+        <h1 class="lr-briefTitle">{{ m.title }}</h1>
+        <p class="lr-briefLede">{{ m.summary }}</p>
+        <div class="lr-briefMeta">
+          <span mtr-availability-badge [availability]="m.availability"></span>
+          <span>{{ m.estimatedMinutes }} min</span>
+          <span>{{ durationLabel() }}</span>
+          <span>{{ formatDT(m.initialCash, 0) }} d'espèces au départ</span>
+        </div>
+      </div>
+      <div class="lr-briefCta">
+        @if (activeId()) {
+          <a [routerLink]="'/learn/sessions/' + activeId()" class="btn btn-primary">
+            Reprendre la mission <svg mtrIcon name="arrow-right" [size]="16" />
+          </a>
+        } @else {
+          <button
+            type="button"
+            class="btn btn-primary"
+            (click)="start()"
+            [disabled]="starting() || !playable()"
+          >
+            {{ starting() ? 'Démarrage…' : playable() ? 'Commencer la mission' : 'Pas encore jouable' }}
+            @if (playable() && !starting()) {
+              <svg mtrIcon name="arrow-right" [size]="16" />
+            }
+          </button>
+        }
+        @if (m.relatedStorySlug) {
+          <a routerLink="/stories" [queryParams]="{ story: m.relatedStorySlug }" class="btn btn-ghost btn-sm">
+            <svg mtrIcon name="play" [size]="14" /> Ouvrir l'histoire
+          </a>
+        }
+      </div>
+    </header>
+
+    <div class="lr-briefBoard">
+      <div class="lr-briefMain">
+        <section
+          mtr-panel
+          panelId="objectives"
+          heading="Objectifs"
+          description="Les objectifs obligatoires doivent être atteints pour réussir. Les facultatifs améliorent le score."
+        >
+          <ul class="lr-list">
+            @for (o of m.objectives; track o.id) {
+              <li class="lr-objective" [attr.data-required]="o.required ? 'true' : 'false'">
+                <span class="lr-objectiveIcon" aria-hidden="true">
+                  <svg mtrIcon [name]="o.required ? 'check' : 'info'" [size]="12" />
+                </span>
+                <div>
+                  <strong>{{ o.label }}</strong>
+                  <span>{{ o.required ? 'Obligatoire' : 'Facultatif' }}</span>
+                </div>
+              </li>
+            }
+          </ul>
+        </section>
+
+        <section mtr-panel panelId="context" heading="Contexte de marché">
+          <p class="lr-briefProse">{{ m.briefing.context }}</p>
+        </section>
+
+        <div class="lr-briefSplit">
+          <section mtr-panel panelId="start" heading="Portefeuille de départ">
+            <dl class="lr-metricGrid">
+              <div>
+                <dt>Espèces</dt>
+                <dd>{{ formatDT(m.initialCash, 0) }}</dd>
+              </div>
+              <div>
+                <dt>Durée</dt>
+                <dd>{{ durationLabel() }}</dd>
+              </div>
+              @for (p of positions(); track p.symbol) {
+                <div>
+                  <dt>{{ p.name }}</dt>
+                  <dd>{{ p.quantity }} × {{ p.symbol }}</dd>
+                </div>
+              }
+            </dl>
+            <p class="lr-muted" style="margin-top: var(--space-3)">Négociables : {{ tradable() }}.</p>
+          </section>
+
+          <section mtr-panel panelId="rules" heading="Règles">
+            <ul class="lr-bullets">
+              @for (r of m.briefing.rules; track r) {
+                <li>{{ r }}</li>
+              }
+              <li>Types d'ordre : {{ orderTypes() }}.</li>
+              <li>Commission {{ pct(m.rules.feeBps / 100, 2) }} par exécution, minimum {{ formatDT(m.rules.minFee) }}.</li>
+              @if (m.rules.maxPositionWeightPct) {
+                <li>Les achats au-dessus de {{ m.rules.maxPositionWeightPct }} % de la valeur dans un seul actif sont rejetés.</li>
+              }
+              @if (maxLoss()) {
+                <li>
+                  <strong>La mission s'arrête immédiatement si vous perdez {{ maxLoss() }} % de votre valeur de départ.</strong>
+                </li>
+              }
+            </ul>
+          </section>
+        </div>
+
+        <section mtr-panel panelId="outcomes" heading="Ce que vous allez pratiquer">
+          <ul class="lr-bullets">
+            @for (o of m.learningOutcomes; track o) {
+              <li>{{ o }}</li>
+            }
+          </ul>
+          @if (m.briefing.tips.length) {
+            <h3 class="eyebrow" style="margin: var(--space-4) 0 var(--space-2)">Conseils</h3>
+            <ul class="lr-bullets">
+              @for (t of m.briefing.tips; track t) {
+                <li>{{ t }}</li>
+              }
+            </ul>
+          }
+        </section>
+      </div>
+
+      <aside class="lr-briefRail" aria-label="Évaluation et mentor">
+        <section mtr-panel panelId="scoring" heading="Comment vous êtes évalué" [description]="scoringDescription()">
+          <div class="lr-stack">
+            @for (key of weightKeys; track key) {
+              <div class="lr-competency">
+                <div class="lr-competencyHead">
+                  <strong>{{ weightLabel[key] }}</strong>
+                  <span class="num">{{ m.scoring.weights[key] }} %</span>
+                </div>
+                <div mtr-meter [value]="m.scoring.weights[key]" [label]="weightLabel[key] + ' · poids'"></div>
+              </div>
+            }
+          </div>
+          <p class="lr-muted" style="margin-top: var(--space-3)">Compétences : {{ competencies() }}.</p>
+        </section>
+
+        <section
+          mtr-panel
+          panelId="mentor"
+          heading="Style du mentor"
+          description="Le mentor repose sur des règles fixes (ce n'est pas une IA). Lui demander de l'aide marque la tentative comme assistée, ce qui compte moins dans votre profil."
+        >
+          <fieldset class="lr-mentorFieldset" [disabled]="!!activeId()">
+            <legend class="sr-only">Style du mentor</legend>
+            <div class="lr-stack">
+              @for (mm of mentorModes; track mm.value) {
+                <label class="lr-mentorOption" [for]="'mentor-mode-' + mm.value">
+                  <input
+                    [id]="'mentor-mode-' + mm.value"
+                    type="radio"
+                    name="mentor-mode"
+                    [value]="mm.value"
+                    [checked]="selectedMode() === mm.value"
+                    (change)="mode.set(mm.value)"
+                  />
+                  <span>
+                    <strong>{{ mm.label }}{{ mm.value === m.mentorMode ? ' (par défaut pour cette mission)' : '' }}</strong>
+                    <span>{{ mm.detail }}</span>
+                  </span>
+                </label>
+              }
+            </div>
+          </fieldset>
+          @if (activeId()) {
+            <p class="lr-muted">La tentative en cours conserve le style choisi au démarrage.</p>
+          }
+        </section>
+
+        <p class="lr-muted lr-briefProvenance">{{ m.provenance }}</p>
+      </aside>
+    </div>
+  } @else if (error()) {
+    <div mtr-empty-state tone="error" heading="Mission indisponible" description="Vérifiez le lien ou retournez à la liste des missions.">
+      <a mtrEmptyAction routerLink="/learn" class="btn btn-secondary">Retour au parcours d'apprentissage</a>
+    </div>
+  } @else {
+    <div mtr-panel-skeleton [rows]="8"></div>
+  }
+</div>

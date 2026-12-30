@@ -1,0 +1,360 @@
+<header class="k-top">
+  <div class="k-who">
+    <span class="k-avatar" aria-hidden="true">{{ initials() }}</span>
+    <div class="k-account">
+      @if (dollarPortfolios().length > 0) {
+        <label class="sr-only" for="op-portfolio">Compte en dollars</label>
+        <select id="op-portfolio" class="k-pick" (change)="selectPortfolio($any($event.target).value)">
+          @for (p of dollarPortfolios(); track p.id) {
+            <option [value]="p.id" [selected]="p.id === portfolioId()">{{ p.name }}</option>
+          }
+        </select>
+      } @else {
+        <strong>Options sur SPY</strong>
+      }
+    </div>
+  </div>
+
+  @if (chain(); as c) {
+    <dl class="k-balances">
+      <div>
+        <dt>Capitaux</dt>
+        <dd class="num">{{ usd(c.portfolio.equity) }}</dd>
+      </div>
+      <div>
+        <dt>Cash disponible</dt>
+        <dd class="num">{{ usd(c.portfolio.availableCash) }}</dd>
+      </div>
+      <div>
+        <dt>Valeur des options</dt>
+        <dd class="num">{{ usd(c.portfolio.optionsValue ?? 0) }}</dd>
+      </div>
+      <div>
+        <dt>Cash réservé</dt>
+        <dd class="num">{{ usd(c.portfolio.optionCollateral ?? 0) }}</dd>
+      </div>
+      <div>
+        <dt>Actions bloquées</dt>
+        <dd class="num">{{ formatNumber(c.portfolio.lockedShares ?? 0, 0) }}</dd>
+      </div>
+    </dl>
+  }
+</header>
+
+@if (error(); as e) {
+  <p class="k-banner error" data-tone="neg" role="alert">{{ e }}</p>
+}
+
+@if (loaded() && dollarPortfolios().length === 0 && !error()) {
+  <section class="k-card" aria-labelledby="op-none">
+    <div class="k-cardHead"><h2 id="op-none">Il faut un compte en dollars</h2></div>
+    <p class="k-empty">
+      Les options sur SPY se négocient sur le marché américain.
+      <a routerLink="/portfolios" [queryParams]="{ compte: 'USD-CTO' }">Créer un portefeuille en dollars</a>
+    </p>
+  </section>
+}
+
+@if (chain(); as c) {
+  <div class="k-layout">
+    <div class="main">
+      <section class="k-card" aria-labelledby="op-chain">
+        <div class="head">
+          <div>
+            <h1 id="op-chain">SPY <span class="muted">Chaîne d'options</span></h1>
+            <p class="spot">
+              <strong class="num">{{ usd(c.spot.price) }}</strong>
+              <span class="faint">Séance rejouée du {{ frDate(c.session) }}</span>
+            </p>
+          </div>
+          <div class="expiries" role="group" aria-label="Échéance">
+            <span class="faint">Échéance</span>
+            @for (e of c.expiries; track e.expiry; let i = $index) {
+              <button type="button" class="k-switch num" [attr.aria-pressed]="expiryIndex() === i" (click)="expiryIndex.set(i)">
+                {{ frDate(e.expiry) }} <span class="faint">{{ formatNumber(e.days, 1) }} j</span>
+              </button>
+            }
+          </div>
+        </div>
+
+        @if (closedReason(); as why) {
+          <p class="k-banner inset" data-tone="amber" role="status">{{ why }}</p>
+        }
+
+        @if (expiry(); as e) {
+          <div class="rows" #rows tabindex="0" role="region" aria-label="Prix par prix d'exercice">
+            <table class="chain num">
+              <caption class="sr-only">Calls et puts de l'échéance du {{ frDate(e.expiry) }}</caption>
+              <thead>
+                <tr>
+                  <th scope="colgroup" colspan="3">Calls <span class="faint">droit d'acheter</span></th>
+                  <th scope="col" rowspan="2" class="strike">Prix d'exercice</th>
+                  <th scope="colgroup" colspan="3">Puts <span class="faint">droit de vendre</span></th>
+                </tr>
+                <tr>
+                  <th scope="col">Delta</th>
+                  <th scope="col">Vendre</th>
+                  <th scope="col">Acheter</th>
+                  <th scope="col">Vendre</th>
+                  <th scope="col">Acheter</th>
+                  <th scope="col">Delta</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (r of e.rows; track r.strike) {
+                  <tr [class.atm]="r.strike === atmStrike()">
+                    <td class="muted" [class.itm]="r.strike < c.spot.price">{{ formatNumber(r.call.delta, 3) }}</td>
+                    <td [class.itm]="r.strike < c.spot.price">
+                      <button type="button" class="px sell" [attr.aria-pressed]="isSelected(r.call, 'SELL')" (click)="pick(r.call, 'SELL')" [attr.aria-label]="'Vendre le call ' + r.strike + ' à ' + usd(r.call.bid)">
+                        {{ formatNumber(r.call.bid, 2) }}
+                      </button>
+                    </td>
+                    <td [class.itm]="r.strike < c.spot.price">
+                      <button type="button" class="px buy" [attr.aria-pressed]="isSelected(r.call, 'BUY')" (click)="pick(r.call, 'BUY')" [attr.aria-label]="'Acheter le call ' + r.strike + ' à ' + usd(r.call.ask)">
+                        {{ formatNumber(r.call.ask, 2) }}
+                      </button>
+                    </td>
+                    <th scope="row" class="strike">{{ formatNumber(r.strike, 0) }}</th>
+                    <td [class.itm]="r.strike > c.spot.price">
+                      <button type="button" class="px sell" [attr.aria-pressed]="isSelected(r.put, 'SELL')" (click)="pick(r.put, 'SELL')" [attr.aria-label]="'Vendre le put ' + r.strike + ' à ' + usd(r.put.bid)">
+                        {{ formatNumber(r.put.bid, 2) }}
+                      </button>
+                    </td>
+                    <td [class.itm]="r.strike > c.spot.price">
+                      <button type="button" class="px buy" [attr.aria-pressed]="isSelected(r.put, 'BUY')" (click)="pick(r.put, 'BUY')" [attr.aria-label]="'Acheter le put ' + r.strike + ' à ' + usd(r.put.ask)">
+                        {{ formatNumber(r.put.ask, 2) }}
+                      </button>
+                    </td>
+                    <td class="muted" [class.itm]="r.strike > c.spot.price">{{ formatNumber(r.put.delta, 3) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+
+      <section class="k-card" aria-label="Mes options">
+        <div class="k-tabs" role="group" aria-label="Mes options">
+          <button type="button" class="k-switch" [attr.aria-pressed]="tab() === 'positions'" (click)="tab.set('positions')">Positions ({{ c.positions.length }})</button>
+          <button type="button" class="k-switch" [attr.aria-pressed]="tab() === 'trades'" (click)="tab.set('trades')">Opérations ({{ trades().length }})</button>
+        </div>
+
+        @if (tab() === 'positions') {
+          @if (c.positions.length === 0) {
+            <p class="k-empty">Aucune option en portefeuille.</p>
+          } @else {
+            <div class="wide">
+              <table class="k-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Option</th>
+                    <th scope="col" class="r">Contrats</th>
+                    <th scope="col" class="r">Prix moyen</th>
+                    <th scope="col" class="r">Valeur</th>
+                    <th scope="col" class="r">Latent</th>
+                    <th scope="col">Couverture</th>
+                    <th scope="col"><span class="sr-only">Action</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (p of c.positions; track p.contract) {
+                    <tr>
+                      <th scope="row">
+                        {{ p.right === 'CALL' ? 'Call' : 'Put' }} {{ formatNumber(p.strike, 0) }} · {{ frDate(p.expiry) }}
+                        <span class="faint code">{{ p.contract }}</span>
+                      </th>
+                      <td class="r num">{{ p.quantity > 0 ? '+' : '' }}{{ p.quantity }}</td>
+                      <td class="r num">{{ usd(p.averagePrice) }}</td>
+                      <td class="r num">{{ usd(p.marketValue) }}</td>
+                      <td class="r num" [class.up]="p.unrealizedPnl > 0" [class.down]="p.unrealizedPnl < 0">{{ usd(p.unrealizedPnl) }}</td>
+                      <td>{{ coverText(p) }}</td>
+                      <td class="r">
+                        @if (p.quote) {
+                          <button type="button" class="k-pill small" (click)="close(p.quote, p.quantity)">Fermer</button>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        } @else if (trades().length === 0) {
+          <p class="k-empty">Aucune opération sur options.</p>
+        } @else {
+          <div class="wide">
+            <table class="k-table">
+              <thead>
+                <tr>
+                  <th scope="col">Date (jeu)</th>
+                  <th scope="col">Opération</th>
+                  <th scope="col">Contrat</th>
+                  <th scope="col" class="r">Contrats</th>
+                  <th scope="col" class="r">Prix</th>
+                  <th scope="col" class="r">Frais</th>
+                  <th scope="col" class="r">Réalisé</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (t of trades(); track t.id) {
+                  <tr>
+                    <td class="num">{{ shortDateTime(t.executedAt) }}</td>
+                    <td>{{ kindLabel(t) }}</td>
+                    <td class="num">{{ t.contract }}</td>
+                    <td class="r num">{{ t.quantity > 0 ? '+' : '' }}{{ t.quantity }}</td>
+                    <td class="r num">{{ usd(t.price) }}</td>
+                    <td class="r num">{{ usd(t.fee + t.secFee) }}</td>
+                    <td class="r num" [class.up]="t.realizedPnl > 0" [class.down]="t.realizedPnl < 0">
+                      {{ t.kind === 'SETTLEMENT' || t.realizedPnl !== 0 ? usd(t.realizedPnl) : '—' }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    </div>
+
+    <aside class="column">
+      <section class="k-card" aria-labelledby="op-ticket">
+        <div class="k-cardHead"><h2 id="op-ticket">Ticket d'option</h2></div>
+        @if (ticket(); as t) {
+          <form class="ticket" #order (submit)="$event.preventDefault(); submit()" novalidate aria-labelledby="op-ticket">
+            <div class="k-sides" role="group" aria-label="Sens">
+              @for (side of sides; track side) {
+                <button type="button" class="k-side" [attr.data-side]="side" [attr.aria-pressed]="t.side === side" (click)="pick(t.quote, side)">
+                  {{ side === 'BUY' ? 'Achat' : 'Vente' }}
+                </button>
+              }
+            </div>
+
+            <div class="inputs">
+              <p>
+                <strong>{{ t.quote.right === 'CALL' ? 'Call' : 'Put' }} SPY {{ formatNumber(t.quote.strike, 0) }}</strong>
+                <span class="muted"> · {{ frDate(t.quote.expiry) }}</span>
+                <span class="faint code">{{ t.quote.contract }}</span>
+              </p>
+              <div class="group">
+                <label class="k-label" for="op-quantity">Quantité <span class="k-tag">Contrats</span></label>
+                <div class="k-field">
+                  <input id="op-quantity" class="num" type="number" min="1" max="100" step="1" [value]="quantity()" (input)="setQuantity($any($event.target).value)" (change)="showQuantity($event)" aria-describedby="op-quantity-hint" />
+                </div>
+                <p id="op-quantity-hint" class="k-hint">1 contrat = 100 parts de SPY ; 100 contrats au plus.</p>
+              </div>
+            </div>
+
+            <dl class="k-lines">
+              <div>
+                <dt>Prix par part</dt>
+                <dd class="num">{{ usd(tradePrice()) }}</dd>
+              </div>
+              <div>
+                <dt>{{ t.side === 'BUY' ? 'Prime à payer' : 'Prime reçue' }}</dt>
+                <dd class="num">{{ usd(premium()) }}</dd>
+              </div>
+              <div>
+                <dt>Commission ({{ usd(c.inputs.commissionPerContract) }} par contrat)</dt>
+                <dd class="num">{{ usd(commission()) }}</dd>
+              </div>
+              @if (t.side === 'SELL') {
+                <div>
+                  <dt>Frais SEC</dt>
+                  <dd>au taux de la séance</dd>
+                </div>
+              }
+            </dl>
+
+            @if (coverNote(); as note) {
+              <p class="k-banner inset" data-tone="amber">{{ note }}</p>
+            }
+            @if (result(); as r) {
+              <p class="k-banner inset" data-tone="pos" role="status">{{ r }}</p>
+            }
+            @if (tradeError(); as e) {
+              <p class="k-banner inset" data-tone="neg" role="alert">{{ e }}</p>
+            }
+
+            <div class="actions">
+              <button type="submit" class="k-cta" [attr.data-side]="t.side" [disabled]="busy() || !t.quote.tradable">
+                {{ busy() ? "Passage de l'ordre…" : (t.side === 'BUY' ? 'Acheter ' : 'Vendre ') + quantity() + (quantity() > 1 ? ' contrats' : ' contrat') }}
+              </button>
+            </div>
+          </form>
+        } @else {
+          <p class="k-empty">Cliquez un prix dans la chaîne pour préparer un ordre.</p>
+        }
+      </section>
+
+      @if (ticket(); as t) {
+        <section class="k-card" aria-labelledby="op-why">
+          <div class="k-cardHead"><h2 id="op-why">Pourquoi ce prix ?</h2></div>
+          <dl class="k-lines why">
+            <div>
+              <dt>S, cours de SPY</dt>
+              <dd class="num">{{ usd(c.spot.price) }}</dd>
+            </div>
+            <div>
+              <dt>K, prix d'exercice</dt>
+              <dd class="num">{{ usd(t.quote.strike) }}</dd>
+            </div>
+            <div>
+              <dt>T, jours restants / 365</dt>
+              <dd class="num">{{ formatNumber(t.quote.days, 2) }} j</dd>
+            </div>
+            <div>
+              <dt>σ = {{ formatNumber(c.inputs.ivToVix, 3) }} × VIX interpolé</dt>
+              <dd class="num">{{ pctOf(t.quote.sigma) }}</dd>
+            </div>
+            <div>
+              <dt>r, bon du Trésor 3 mois ({{ formatNumber(c.inputs.dtb3, 2) }} % escompte)</dt>
+              <dd class="num">{{ pctOf(c.inputs.rate, 3) }}</dd>
+            </div>
+            <div>
+              <dt>q, dividendes sur 12 mois ({{ usd(c.inputs.dividends12m) }} / {{ usd(c.inputs.eveClose) }})</dt>
+              <dd class="num">{{ pctOf(c.inputs.dividendYield, 3) }}</dd>
+            </div>
+            <div class="total rule">
+              <dt>Prix de Black-Scholes</dt>
+              <dd class="num">{{ usd(t.quote.mid) }}</dd>
+            </div>
+            <div>
+              <dt>Demi-fourchette mesurée</dt>
+              <dd class="num">± {{ usd(t.quote.halfSpread) }}</dd>
+            </div>
+            <div>
+              <dt>Vendre / Acheter (au cent)</dt>
+              <dd class="num">{{ usd(t.quote.bid) }} / {{ usd(t.quote.ask) }}</dd>
+            </div>
+          </dl>
+          <h3 class="greeks">Grecques <span class="faint">par part</span></h3>
+          <dl class="k-lines why">
+            <div>
+              <dt>Delta</dt>
+              <dd class="num">{{ formatNumber(t.quote.delta, 3) }}</dd>
+            </div>
+            <div>
+              <dt>Gamma, par $ de SPY</dt>
+              <dd class="num">{{ formatNumber(t.quote.gamma, 4) }}</dd>
+            </div>
+            <div>
+              <dt>Vega, par point de volatilité</dt>
+              <dd class="num">{{ usd(t.quote.vega) }}</dd>
+            </div>
+            <div>
+              <dt>Theta, par jour</dt>
+              <dd class="num">{{ usd(t.quote.theta) }}</dd>
+            </div>
+            <div>
+              <dt>Rho, par point de taux</dt>
+              <dd class="num">{{ usd(t.quote.rho) }}</dd>
+            </div>
+          </dl>
+        </section>
+      }
+    </aside>
+  </div>
+} @else if (!error() && (!loaded() || portfolioId())) {
+  <p class="k-card k-empty" role="status">Chargement de la chaîne d'options…</p>
+}

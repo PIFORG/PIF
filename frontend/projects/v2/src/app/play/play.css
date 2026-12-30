@@ -1,0 +1,124 @@
+/* ---- Shared by the lobby, the room and the challenges ---- */
+.door,
+.choice .tile {
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.door:hover,
+.choice .tile:hover {
+  border-color: var(--k-text-3);
+}
+
+.tile[aria-pressed='true'] {
+  border-color: var(--k-cyan);
+  background: var(--k-head);
+}
+
+/* four rooms, two by two */
+.tiles.doors {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+}
+
+.setup {
+  display: grid;
+  gap: 16px;
+  margin: 8px 24px 0;
+  padding: 16px 0 24px;
+  border-top: 1px dashed var(--k-line);
+}
+
+.setup > p {
+  max-width: 74ch;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.fields:empty {
+  display: none;
+}
+
+.group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 4px;
+}
+
+.choice {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice legend {
+  padding: 0;
+  margin-bottom: 4px;
+}
+
+.choice .tile {
+  grid-template-rows: auto 1fr;
+}
+
+.k-field textarea {
+  width: 100%;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+}
+
+tr.me td {
+  background: var(--k-head);
+}
+
+.wide .k-pill {
+  padding: 4px 14px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.row .k-field {
+  flex: 1;
+  min-width: 120px;
+}
+
+@media (max-width: 700px) {
+  .setup {
+    margin-inline: 12px;
+  }
+}
+
+.dates summary {
+  color: var(--k-cyan);
+  cursor: pointer;
+}
+
+.dates .k-lines {
+  padding: 8px 0 0;
+}
+
+.notes {
+  display: grid;
+  gap: 4px;
+  max-width: 74ch;
+  margin: 0;
+  padding-left: 18px;
+  color: var(--k-text-2);
+}

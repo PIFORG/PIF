@@ -1,0 +1,53 @@
+@let f = form();
+@let e = errors();
+<fieldset>
+  <legend>Combien de sinistres ?</legend>
+  <mtr-slider-field fieldId="ac-policies" label="Contrats" [value]="f.policies" [min]="100" [max]="20000" log [error]="e.policies" (changed)="set('policies', $event)" />
+  <div class="kinds" role="group" aria-label="Loi du nombre de sinistres">
+    <button type="button" class="k-switch" [attr.aria-pressed]="f.frequencyFamily === 'BINOMIAL'" (click)="set('frequencyFamily', 'BINOMIAL')">Au plus un par contrat</button>
+    <button type="button" class="k-switch" [attr.aria-pressed]="f.frequencyFamily === 'POISSON'" (click)="set('frequencyFamily', 'POISSON')">Plusieurs possibles</button>
+  </div>
+  @if (f.frequencyFamily === 'BINOMIAL') {
+    <mtr-slider-field fieldId="ac-probability" label="Probabilité de sinistre par an" unit="%" [value]="f.probabilityPct" [min]="0.1" [max]="30" [step]="0.1" log hint="Loi binomiale." [error]="e.probabilityPct" (changed)="set('probabilityPct', $event)" />
+  } @else {
+    <mtr-slider-field fieldId="ac-intensity" label="Sinistres par contrat et par an" [value]="f.intensity" [min]="0.005" [max]="1" [step]="0.001" log hint="Loi de Poisson." [error]="e.intensity" (changed)="set('intensity', $event)" />
+  }
+  <mtr-slider-field fieldId="ac-years" label="Durée de couverture" unit="ans" [value]="f.years" [min]="0.25" [max]="5" [step]="0.25" [error]="e.years" (changed)="set('years', $event)" />
+</fieldset>
+
+<fieldset>
+  <legend>Combien coûte un sinistre ?</legend>
+  <mtr-slider-field fieldId="ac-mean" label="Coût moyen" unit="DT" [value]="f.meanCost" [min]="100" [max]="50000" log [error]="e.meanCost" (changed)="set('meanCost', $event)" />
+  <div class="kinds" role="group" aria-label="Loi du coût d'un sinistre">
+    <button type="button" class="k-switch" [attr.aria-pressed]="f.severityFamily === 'DETERMINISTIC'" (click)="set('severityFamily', 'DETERMINISTIC')">Fixe</button>
+    <button type="button" class="k-switch" [attr.aria-pressed]="f.severityFamily === 'GAMMA'" (click)="set('severityFamily', 'GAMMA')">Gamma</button>
+    <button type="button" class="k-switch" [attr.aria-pressed]="f.severityFamily === 'LOGNORMAL'" (click)="set('severityFamily', 'LOGNORMAL')">Log-normale</button>
+  </div>
+  @if (f.severityFamily !== 'DETERMINISTIC') {
+    <mtr-slider-field fieldId="ac-cv" label="Dispersion du coût" [value]="f.cv" [min]="0.1" [max]="3" [step]="0.05" hint="Écart-type divisé par la moyenne." [error]="e.cv" (changed)="set('cv', $event)" />
+  }
+  <mtr-slider-field fieldId="ac-inflation" label="Hausse des coûts par an" unit="%" [value]="f.inflationPct" [min]="-5" [max]="15" [step]="0.5" [error]="e.inflationPct" (changed)="set('inflationPct', $event)" />
+  <mtr-slider-field fieldId="ac-inflation-years" label="Pendant" unit="ans" [value]="f.inflationYears" [min]="0" [max]="5" [step]="0.5" [error]="e.inflationYears" (changed)="set('inflationYears', $event)" />
+</fieldset>
+
+<fieldset>
+  <legend>Frais et marge</legend>
+  <mtr-slider-field fieldId="ac-fixed" label="Frais fixes" unit="DT" [value]="f.fixedExpenses" [min]="0" [max]="500000" [step]="5000" [error]="e.fixedExpenses" (changed)="set('fixedExpenses', $event)" />
+  <mtr-slider-field fieldId="ac-per-policy" label="Frais par contrat" unit="DT" [value]="f.perPolicyExpenses" [min]="0" [max]="100" [step]="1" [error]="e.perPolicyExpenses" (changed)="set('perPolicyExpenses', $event)" />
+  <mtr-slider-field fieldId="ac-variable" label="Frais variables" unit="%" [value]="f.variablePct" [min]="0" [max]="40" [step]="0.5" hint="En part de la prime : commissions, taxes." [error]="e.variablePct" (changed)="set('variablePct', $event)" />
+  <mtr-slider-field fieldId="ac-margin" label="Marge" unit="%" [value]="f.marginPct" [min]="0" [max]="20" [step]="0.5" hint="En part de la prime." [error]="e.marginPct" (changed)="set('marginPct', $event)" />
+</fieldset>
+
+<fieldset>
+  <legend>Prudence</legend>
+  <div class="kinds" role="group" aria-label="Chargement de risque">
+    <button type="button" class="k-switch" [attr.aria-pressed]="f.loadingMethod === 'NONE'" (click)="loading('NONE')">Aucune</button>
+    <button type="button" class="k-switch" [attr.aria-pressed]="f.loadingMethod === 'EXPECTED_VALUE'" (click)="loading('EXPECTED_VALUE')">Selon la moyenne</button>
+    <button type="button" class="k-switch" [attr.aria-pressed]="f.loadingMethod === 'STANDARD_DEVIATION'" (click)="loading('STANDARD_DEVIATION')">Selon l'écart-type</button>
+  </div>
+  @if (f.loadingMethod === 'EXPECTED_VALUE') {
+    <mtr-slider-field fieldId="ac-loading" label="Chargement θ" unit="%" [value]="f.loadingParameter" [min]="0" [max]="50" [step]="1" hint="Part ajoutée aux sinistres attendus." [error]="e.loadingParameter" (changed)="set('loadingParameter', $event)" />
+  } @else if (f.loadingMethod === 'STANDARD_DEVIATION') {
+    <mtr-slider-field fieldId="ac-loading" label="Chargement k" [value]="f.loadingParameter" [min]="0" [max]="2" [step]="0.05" hint="Nombre d'écarts-types ajoutés aux sinistres attendus." [error]="e.loadingParameter" (changed)="set('loadingParameter', $event)" />
+  }
+</fieldset>

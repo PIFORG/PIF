@@ -1,0 +1,65 @@
+# Dependencies
+node_modules/
+
+# Builds
+dist/
+build/
+out/
+*.tsbuildinfo
+backend/target/
+backend/target-*/
+*.jar
+!**/maven-wrapper.jar
+frontend/.angular/
+
+# Env / secrets
+.env
+.env.local
+.env.*.local
+.env.bak
+!.env.example
+
+# Logs / coverage
+logs/
+*.log
+coverage/
+
+# IDE / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Temp
+tmp/
+temp/
+
+# Local mail previews (contain live single-use links)
+.mail-preview/
+
+# Local Java toolchain
+.tools/
+
+# Sauvegardes locales des bases
+backups/
+
+# Données marché brutes importées localement
+/data/
+
+# Python
+__pycache__/
+
+# Validation du simulateur : données exportées et séries des 100 parties (plusieurs centaines de Mo, régénérables par validate-games.py)
+market-data/calibration/results/validation/
+market-data/calibration/results/validate-games.log
+
+# Pump-and-dump log (unlicensed repository) and derived Binance bars: local use only
+market-data/crypto/data/
+
+# Service vocal local (environnement Python)
+voice-service/.venv/
+__pycache__/
+
+# FinStories : pistes de travail audio (1,5 Go) ; les vidéos finies, elles, sont dans le dépôt
+content/stories/**/*.wav

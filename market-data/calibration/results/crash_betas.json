@@ -1,0 +1,56 @@
+{
+  "sample": {
+    "from": "2022-01-01",
+    "sessions_market": 1214,
+    "shares": 85,
+    "measured": 85,
+    "rho_market_lag1": 0.3131012657875702
+  },
+  "beta_sw": {
+    "median": 0.4891208075000845,
+    "q10": -0.00017337777816741435,
+    "q90": 1.0389802364280385,
+    "median_by_group": {
+      "11": 0.6752822912772265,
+      "12": 0.2185419949607437,
+      "13": -0.0018792491394543538,
+      "99": 0.19930323124439936
+    },
+    "median_continuous": 0.6752822912772265
+  },
+  "index_response": {
+    "mean_beta_group11": 0.7340294863888712,
+    "members": 49
+  },
+  "beta_ols_median": 0.4073588461172403,
+  "beta_dimson_median": 0.521596973561036,
+  "markers": {
+    "market_sample": {
+      "from": "2018-01-01",
+      "sessions": 2209
+    },
+    "market_worst_session": {
+      "value": -0.03539930325142564,
+      "date": "2020-03-16"
+    },
+    "market_worst_drawdown": {
+      "value": -0.1454493310686486,
+      "peak": "2020-02-20",
+      "trough": "2020-03-23",
+      "window": "octobre-avril"
+    },
+    "market_drawdown_2022_2026": {
+      "value": -0.11761459176915139,
+      "peak": "2026-07-17",
+      "trough": "2026-10-27"
+    },
+    "share_worst_drawdown": {
+      "value": -0.874125874125874,
+      "isin": "TN0007340011",
+      "name": "TN0007340011",
+      "peak": "2022-02-08",
+      "trough": "2022-12-19"
+    },
+    "share_drawdown_median": -0.3037151638912021
+  }
+}

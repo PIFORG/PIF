@@ -1,0 +1,27 @@
+{
+  "name": "pif-platform",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Market Trading Room — plateforme de simulation de marché : PostgreSQL (database) → Spring Boot (backend) → Angular (frontend).",
+  "workspaces": [
+    "frontend"
+  ],
+  "scripts": {
+    "dev:api": "cd backend && .\\mvnw.cmd spring-boot:run",
+    "dev:web": "npm run start:v2 -w @mtrs/web",
+    "dev:web:ancien": "npm start -w @mtrs/web",
+    "dev:voix": "powershell -NoProfile -ExecutionPolicy Bypass -File voice-service\\start.ps1",
+    "build:api": "cd backend && .\\mvnw.cmd -q -DskipTests package",
+    "build:web": "npm run build -w @mtrs/web",
+    "build": "npm run build:api && npm run build:web",
+    "test:api": "cd backend && .\\mvnw.cmd -q test",
+    "test:web": "npm run test -w @mtrs/web",
+    "test": "npm run test:api && npm run test:web",
+    "lint": "npm run lint -w @mtrs/web",
+    "typecheck": "npm run typecheck -w @mtrs/web",
+    "verify": "npm run typecheck && npm run lint && npm run test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,108 @@
+<div class="k-sides" role="group" aria-label="Sens">
+  @for (side of sides; track side) {
+    <button
+      type="button"
+      class="k-side"
+      [attr.data-side]="side"
+      [attr.aria-pressed]="draft().side === side"
+      [disabled]="disabled() || (draft().type === 'STOP' && side === 'BUY')"
+      (click)="update({ side })"
+    >
+      {{ side === 'BUY' ? 'Achat' : 'Vente' }}
+    </button>
+  }
+</div>
+
+<div class="inputs">
+  <div class="group">
+    <label class="k-label" for="lt-symbol">Titre</label>
+    <div class="k-field">
+      <select id="lt-symbol" [disabled]="disabled()" (change)="update({ symbol: value($event) })">
+        @for (q of session().state.quotes; track q.symbol) {
+          <option [value]="q.symbol" [selected]="q.symbol === draft().symbol">{{ q.symbol }} · {{ q.name }}</option>
+        }
+      </select>
+    </div>
+  </div>
+  <div class="group">
+    <label class="k-label" for="lt-type">Type d'ordre</label>
+    <div class="k-field">
+      <select id="lt-type" [disabled]="disabled()" (change)="changeType($any(value($event)))">
+        @for (t of rules().allowedOrderTypes; track t) {
+          <option [value]="t" [selected]="t === draft().type">{{ typeLabel[t] }}</option>
+        }
+      </select>
+    </div>
+  </div>
+  <div class="group">
+    <label class="k-label" for="lt-quantity">Quantité <span class="k-tag">Titres</span></label>
+    <div class="k-field">
+      <input id="lt-quantity" class="num" inputmode="numeric" autocomplete="off" [value]="draft().quantity" [disabled]="disabled()" (input)="update({ quantity: trimmed($event) })" />
+    </div>
+  </div>
+  @if (draft().type !== 'MARKET') {
+    <div class="group">
+      <label class="k-label" for="lt-price">{{ draft().type === 'LIMIT' ? 'Cours limite' : 'Cours stop' }} <span class="k-tag">DT</span></label>
+      <div class="k-field">
+        <input id="lt-price" class="num" inputmode="decimal" autocomplete="off" [value]="draft().price" [disabled]="disabled()" (input)="update({ price: trimmed($event) })" />
+      </div>
+    </div>
+  }
+  <div class="group">
+    <label class="k-label" for="lt-reason">Pourquoi cet ordre ?</label>
+    <div class="k-field">
+      <select id="lt-reason" [disabled]="disabled()" [attr.aria-invalid]="touched() && !draft().rationale ? 'true' : null" (change)="update({ rationale: $any(value($event)) })">
+        <option value="" [selected]="draft().rationale === ''">Choisir une raison</option>
+        @for (r of rationales; track r) {
+          <option [value]="r" [selected]="draft().rationale === r">{{ rationaleLabel[r] }}</option>
+        }
+      </select>
+    </div>
+  </div>
+  <div class="group">
+    <label class="k-label" for="lt-confidence">Votre confiance{{ rules().requireConfidence ? '' : ' (facultatif)' }}</label>
+    <div class="k-field">
+      <select
+        id="lt-confidence"
+        [disabled]="disabled()"
+        [attr.aria-invalid]="touched() && rules().requireConfidence && !draft().confidence ? 'true' : null"
+        (change)="update({ confidence: value($event) })"
+      >
+        <option value="" [selected]="draft().confidence === ''">Non indiquée</option>
+        @for (c of confidenceOptions; track c) {
+          <option [value]="c" [selected]="draft().confidence === c">{{ c }} %</option>
+        }
+      </select>
+    </div>
+  </div>
+</div>
+
+<dl class="k-lines" aria-live="polite" [attr.aria-busy]="checking() || null">
+  <div><dt>Espèces disponibles</dt><dd class="num">{{ formatDT(session().state.portfolio.availableCash, 3) }}</dd></div>
+  @if (estimate(); as e) {
+    <div><dt>Cours estimé</dt><dd class="num">{{ price(e.price) }}</dd></div>
+    <div><dt>Commission</dt><dd class="num">{{ formatDT(e.fee, 3) }}</dd></div>
+    <div class="total"><dt>{{ draft().side === 'BUY' ? 'Coût total estimé' : 'Produit estimé' }}</dt><dd class="num">{{ formatDT(e.total, 3) }}</dd></div>
+  }
+</dl>
+
+@if (refusal(); as why) {
+  <p class="k-banner" data-tone="neg" role="status">Cet ordre serait refusé. {{ why }}</p>
+}
+@if (unavailable()) {
+  <p class="say k-hint">Le coût ne peut pas être estimé pour le moment. L'ordre sera vérifié quand vous le passerez.</p>
+}
+@for (w of preview()?.warnings ?? []; track w) {
+  <p class="say warn">{{ w }}</p>
+}
+@if (touched() && formErrors().length) {
+  <ul class="say missing" role="alert">
+    @for (e of formErrors(); track e) {
+      <li>{{ e }}</li>
+    }
+  </ul>
+}
+
+<div class="actions">
+  <button type="submit" class="k-cta" [attr.data-side]="draft().side" [disabled]="disabled()">{{ draft().side === 'BUY' ? 'Acheter' : 'Vendre' }} {{ draft().symbol }}</button>
+</div>

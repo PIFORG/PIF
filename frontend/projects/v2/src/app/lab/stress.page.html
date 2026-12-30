@@ -1,0 +1,409 @@
+<header class="k-top">
+  <div class="k-who">
+    <div class="k-account">
+      <h1>Stress test bancaire</h1>
+      <span class="faint">Exercice pédagogique, pas une évaluation officielle</span>
+    </div>
+  </div>
+</header>
+
+@if (loadError(); as e) {
+  <p class="k-banner notice" data-tone="neg" role="alert">{{ e }}</p>
+}
+
+@if (catalog(); as cat) {
+  <div class="k-layout">
+    <div class="main">
+      <section class="k-card" aria-labelledby="st-head">
+        <div class="k-tabs" role="group" aria-label="Scénario">
+          @for (p of cat.presets; track p.id) {
+            <button type="button" class="k-switch" [attr.aria-pressed]="presetId() === p.id" (click)="selectPreset(p.id)">{{ p.name }}</button>
+          }
+        </div>
+        <div class="head">
+          <div aria-live="polite">
+            <h2 id="st-head" class="muted">{{ presetText() ?? 'Votre propre scénario' }}</h2>
+            @if (headline(); as h) {
+              <p class="big" [class.up]="h.ok" [class.down]="!h.ok">{{ h.text }}</p>
+            } @else {
+              <p class="big muted">Calcul…</p>
+            }
+            <p class="faint">
+              @if (livePreview()) {
+                Estimation de l'IA pendant que vous réglez
+              } @else if (stale() || running()) {
+                Calcul exact en cours…@if (!result()) { L'IA apprend aussi ses scénarios au premier calcul : quelques secondes. }
+              } @else if (result()) {
+                Résultat exact, à un an
+              }
+            </p>
+          </div>
+          <div class="force">
+            <label for="st-force">Force du scénario <strong class="num">× {{ num(intensity(), 2) }}</strong></label>
+            <input id="st-force" type="range" min="0" [max]="cat.maxIntensity" step="0.05" [value]="intensity()" [style.--at.%]="(intensity() / cat.maxIntensity) * 100" (input)="slideIntensity($any($event.target).value)" (change)="settleScenario()" />
+          </div>
+        </div>
+        @if (runError(); as e) {
+          <p class="k-error say" role="alert">{{ e }}</p>
+        }
+        @if (result(); as r) {
+          <div class="accounts banks" role="group" aria-label="Banque détaillée plus bas">
+            @for (b of r.banks; track b.id) {
+              @let g = gauges()[b.id];
+              <button type="button" class="account" [attr.aria-pressed]="selectedBank() === b.id" (click)="selectedBank.set(b.id)">
+                <span class="name">{{ b.shortName }}</span>
+                <span class="faint">{{ b.kind === 'PARTICIPATIVE' ? 'Participative' : 'Conventionnelle' }}</span>
+                <strong class="num" [class.down]="g.zone === 'negative'">{{ ratio(g.stressedValue) }}</strong>
+                <span class="faint">Capital Tier 1, contre {{ ratio(b.projections.baseline.cet1Ratio) }} sans crise</span>
+                <span class="gauge" aria-hidden="true">
+                  <i class="fill" [class.neg]="g.zone === 'negative'" [style.width.%]="g.stressed"></i>
+                  <i class="mark" [style.left.%]="g.minimum"></i>
+                  <i class="mark soft" [style.left.%]="g.baseline"></i>
+                </span>
+                <span class="num" [class.down]="g.lcrValue < r.thresholds.lcrMinimum">Liquidité {{ ratio(g.lcrValue, 0) }}</span>
+                @if (!g.isPreview && b.resilience.capitalShortfall > 0) {
+                  <span class="down">Il manque {{ mdt(b.resilience.capitalShortfall) }} de capital</span>
+                }
+                @if (!g.isPreview && b.resilience.liquidityShortfall > 0) {
+                  <span class="down">Il manque {{ mdt(b.resilience.liquidityShortfall) }} de liquidités</span>
+                }
+                @if (previewCheck(b); as pc) {
+                  <span class="faint">L'IA annonçait {{ ratio(pc.value) }}</span>
+                }
+              </button>
+            }
+          </div>
+          <p class="k-hint foot">Trait blanc : minimum de la BCT, {{ ratio(r.thresholds.cet1Minimum, 0) }} de capital. Trait gris : la banque dans un an sans crise. La liquidité doit rester au-dessus de {{ ratio(r.thresholds.lcrMinimum, 0) }}.</p>
+        }
+      </section>
+
+      @if (selected(); as b) {
+        <section class="k-card" aria-labelledby="st-detail" [class.old]="stale()">
+          <div class="k-cardHead"><h2 id="st-detail">{{ b.name }}</h2></div>
+          <div class="k-tabs" role="group" aria-label="Ce qui est montré">
+            @for (v of views; track v.id) {
+              <button type="button" class="k-switch" [attr.aria-pressed]="view() === v.id" (click)="view.set(v.id)">{{ v.label }}</button>
+            }
+          </div>
+
+          @switch (view()) {
+            @case ('why') {
+              <div class="body">
+                @if (waterfall(); as w) {
+                  <dl class="fall">
+                    <div class="end"><dt>Sans crise, dans un an</dt><dd class="num">{{ ratio(w.start.value) }}</dd></div>
+                    @for (row of w.rows; track row.factor) {
+                      <div>
+                        <dt>{{ row.label }}</dt>
+                        <dd class="num" [class.up]="row.value > 0" [class.down]="row.value < 0">{{ pp(row.value) }}</dd>
+                        <span class="track" aria-hidden="true">
+                          <i class="step" [class.neg]="row.value < 0" [style.left.%]="row.left" [style.width.%]="row.width"></i>
+                          <i class="mark" [style.left.%]="w.threshold"></i>
+                        </span>
+                      </div>
+                    } @empty {
+                      <p class="muted">Aucun choc ne touche le capital de cette banque.</p>
+                    }
+                    <div class="end"><dt>Après la crise</dt><dd class="num">{{ ratio(w.end.value) }}</dd></div>
+                  </dl>
+                  <p class="k-hint">Trait blanc : minimum de la BCT.</p>
+                }
+                @if (b.participativeMechanisms; as m) {
+                  <h3>Ce qui est propre à la banque participative</h3>
+                  <dl class="k-lines flat">
+                    <div><dt>Comptes participatifs (PSIA)</dt><dd class="num">{{ mdt(m.psia, 0) }}, soit {{ ratio(m.psiaShareOfAssets, 0) }} de l'actif</dd></div>
+                    <div><dt>Pertes sur les actifs qu'ils financent</dt><dd class="num">{{ mdt(m.psiaPoolLoss) }}</dd></div>
+                    <div><dt>Pertes supportées par leurs titulaires</dt><dd class="num">{{ mdt(m.psiaAbsorbed) }}</dd></div>
+                    <div><dt>Réserve de péréquation (PER) utilisée</dt><dd class="num">{{ mdt(m.perUsed) }}</dd></div>
+                    <div><dt>Réserve pour risque d'investissement (IRR) utilisée</dt><dd class="num">{{ mdt(m.irrUsed) }}</dd></div>
+                    <div><dt>Risque commercial déplacé, net</dt><dd class="num">{{ mdt(m.dcrCost) }}</dd></div>
+                    <div><dt>Part de leurs actifs comptée dans les actifs pondérés (alpha)</dt><dd class="num">{{ num(m.alpha, 2) }}</dd></div>
+                  </dl>
+                }
+              </div>
+            }
+            @case ('who') {
+              @if (mirror(); as m) {
+                <div class="body">
+                  <p>La crise coûte {{ mdt(m.total) }} à {{ m.name }}, par rapport à une année sans choc.</p>
+                  <div class="two">
+                    @for (side of [{ t: 'La perte vient de', rows: m.sources, neg: true }, { t: 'Elle est supportée par', rows: m.absorbers, neg: false }]; track side.t) {
+                      <div>
+                        <h3>{{ side.t }}</h3>
+                        <dl class="fall">
+                          @for (s of side.rows; track s.key) {
+                            <div>
+                              <dt>{{ s.label }}</dt>
+                              <dd class="num">{{ mdt(s.amount) }}</dd>
+                              <span class="track" aria-hidden="true"><i class="step" [class.neg]="side.neg" [class.blue]="!side.neg" [style.left.%]="0" [style.width.%]="s.share"></i></span>
+                            </div>
+                          } @empty {
+                            <p class="muted">Rien : aucun choc.</p>
+                          }
+                        </dl>
+                      </div>
+                    }
+                  </div>
+                  @if (bridge(); as br) {
+                    <h3>Du capital d'aujourd'hui au capital après la crise</h3>
+                    <dl class="k-lines flat">
+                      <div class="total"><dt>Aujourd'hui</dt><dd class="num">{{ mdt(br.start) }}</dd></div>
+                      @for (s of br.steps; track s.key) {
+                        <div><dt>{{ s.label }}</dt><dd class="num" [class.up]="s.amount > 0" [class.down]="s.amount < 0">{{ mdt(s.amount, 1, true) }}</dd></div>
+                      }
+                      <div class="total"><dt>Après la crise</dt><dd class="num">{{ mdt(br.end) }}</dd></div>
+                    </dl>
+                  }
+                </div>
+              }
+            }
+            @case ('table') {
+              <div class="wide" tabindex="0" role="region" aria-label="Avant et après">
+                <table class="k-table">
+                  <thead><tr><th scope="col">Indicateur</th><th scope="col" class="r">Aujourd'hui</th><th scope="col" class="r">Dans un an, sans crise</th><th scope="col" class="r">Après la crise</th></tr></thead>
+                  <tbody>
+                    @for (row of rows(); track row.label) {
+                      <tr><th scope="row">{{ row.label }}</th>@for (c of row.cells; track $index) { <td class="r num">{{ c }}</td> }</tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              <dl class="k-lines">
+            @for (c of b.resilience.checks; track c.key) {
+              <div><dt>{{ c.label }}, seuil {{ ratio(c.threshold, 0) }}</dt><dd class="num" [class.up]="c.ok" [class.down]="!c.ok">{{ ratio(c.value) }} {{ c.ok ? 'respecté' : 'non respecté' }}</dd></div>
+            }
+          </dl>
+            }
+            @case ('credit') {
+              <div class="wide" tabindex="0" role="region" aria-label="Crédits">
+                <table class="k-table">
+                  <thead><tr><th scope="col">Portefeuille</th><th scope="col" class="r">Encours</th><th scope="col" class="r">Défauts (PD)</th><th scope="col" class="r">Perte en cas de défaut (LGD)</th><th scope="col" class="r">Perte attendue</th><th scope="col" class="r">Baisse de valeur des biens loués</th></tr></thead>
+                  <tbody>
+                    @for (s of b.credit; track s.key) {
+                      <tr>
+                        <th scope="row" class="free">{{ s.label }}</th>
+                        <td class="r num">{{ mdt(s.ead, 0) }}</td>
+                        <td class="r num">{{ prob(s.pdBase) }} → {{ prob(s.pdStressed) }}</td>
+                        <td class="r num">{{ ratio(s.lgdBase, 0) }} → {{ ratio(s.lgdStressed, 0) }}</td>
+                        <td class="r num">{{ mdt(s.eclBase) }} → {{ mdt(s.eclStressed) }}</td>
+                        <td class="r num">{{ s.residualValueLoss > 0 ? mdt(-s.residualValueLoss) : '—' }}</td>
+                      </tr>
+                    }
+                    @for (s of b.profitAndLossSharing; track s.key) {
+                      <tr>
+                        <th scope="row" class="free">{{ s.label }}</th>
+                        <td class="r num">{{ mdt(s.exposure, 0) }}</td>
+                        <td class="r num" colspan="2">Perte partagée {{ prob(s.lossRateBase) }} → {{ prob(s.lossRateStressed) }}</td>
+                        <td class="r num">{{ mdt(s.lossBase) }} → {{ mdt(s.lossStressed) }}</td>
+                        <td class="r num">—</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              <p class="k-hint foot">À gauche sans crise, à droite avec.</p>
+            }
+            @case ('compare') {
+              @if (pair(); as c) {
+                <div class="body">
+                  @if (selectedBank() === c.participativeId) {
+              <div class="switches" role="group" aria-label="Banque comparée">
+                @for (x of result()?.comparisons ?? []; track x.conventionalId) {
+                  <button type="button" class="k-switch" [attr.aria-pressed]="x.conventionalId === c.conventionalId" (click)="comparedBank.set(x.conventionalId)">{{ bankLabel(x.conventionalId) }}</button>
+                }
+              </div>
+            }
+            <h3>{{ bankLabel(c.conventionalId) }} et {{ bankLabel(c.participativeId) }}</h3>
+                  <ul class="list">
+                    @for (line of c.explanation; track line) { <li>{{ line }}</li> }
+                  </ul>
+                </div>
+              }
+            }
+            @case ('ai') {
+              @if (ai(); as a) {
+                <div class="body">
+                  @if (a.outside.length > 0) {
+                    <p class="k-banner" data-tone="amber">Choc plus fort que tout ce que l'IA a appris ({{ a.outside.join(', ') }}) : son estimation est moins fiable.</p>
+                  }
+                  <div class="two">
+                    @for (t of a.targets; track t.id) {
+                      <div>
+                        <h3>{{ t.id === 'CET1_CHANGE_PP' ? 'Variation du ratio Tier 1' : 'Variation de la liquidité (LCR)' }}</h3>
+                        <dl class="k-lines flat">
+                          <div class="total"><dt>Calcul exact</dt><dd class="num">{{ pts(t.estimate.engine) }}</dd></div>
+                          <div><dt>IA (arbres de décision)</dt><dd class="num">{{ pts(t.estimate.gbm) }}</dd></div>
+                          <div><dt>Régression linéaire</dt><dd class="num">{{ pts(t.estimate.linear) }}</dd></div>
+                        </dl>
+                        <p class="k-hint">{{ fidelity(t.estimate.sameTopFactor) }}.</p>
+                        <details>
+                          <summary>Choc par choc</summary>
+                          <table class="k-table">
+                            <thead><tr><th scope="col">Choc</th><th scope="col" class="r">IA</th><th scope="col" class="r">Exact</th></tr></thead>
+                            <tbody>
+                              @for (x of t.rows; track x.factor) {
+                                @if (x.active) {
+                                  <tr><th scope="row" class="free">{{ x.label }}</th><td class="r num">{{ pts(x.model) }}</td><td class="r num">{{ pts(x.engine) }}</td></tr>
+                                }
+                              }
+                            </tbody>
+                          </table>
+                        </details>
+                      </div>
+                    }
+                  </div>
+                </div>
+              } @else {
+                <p class="k-empty">L'estimation de l'IA n'est pas disponible pour ce scénario.</p>
+              }
+            }
+            @case ('bank') {
+              @if (selectedProfile(); as p) {
+                <div class="body">
+                  <p>{{ p.description }}</p>
+                  <ul class="list">@for (s of p.specificities; track s) { <li>{{ s }}</li> }</ul>
+                  <h3>Le modèle retrouve-t-il les comptes publiés ?</h3>
+                  <div class="tableBox" tabindex="0" role="region" aria-label="Comptes publiés et recalculés">
+                    <table class="k-table">
+                      <thead><tr><th scope="col">Indicateur</th><th scope="col" class="r">Publié</th><th scope="col" class="r">Recalculé</th><th scope="col" class="r">Écart</th></tr></thead>
+                      <tbody>
+                        @for (v of p.validation.rows; track v.key) {
+                          <tr><th scope="row">{{ v.label }}</th><td class="r num">{{ validationValue(v.key, v.published) }}</td><td class="r num">{{ validationValue(v.key, v.computed) }}</td><td class="r num">{{ validationGap(v.key, v.gap) }}</td></tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                  <p>Créances classées : {{ ratio(p.validation.classifiedLoansRatio) }} des crédits, couvertes à {{ ratio(p.validation.coverage) }}. Crédits sur dépôts : {{ ratio(p.validation.loanToDeposit) }}, {{ p.validation.loanToDepositOk ? 'sous le' : 'au-dessus du' }} plafond de {{ ratio(cat.thresholds.loanToDepositMaximum, 0) }} ({{ cat.thresholds.loanToDepositSource }}).</p>
+                  <h3>D'où vient chaque paramètre</h3>
+                  <div class="tableBox tall" tabindex="0" role="region" aria-label="Origine des paramètres">
+                    <table class="k-table origin">
+                      <thead><tr><th scope="col">Paramètre</th><th scope="col">Valeur</th><th scope="col">Statut</th><th scope="col">Source</th></tr></thead>
+                      <tbody>
+                        @for (pr of p.provenance; track pr.parameter) {
+                          <tr><th scope="row">{{ pr.parameter }}</th><td>{{ pr.value }}</td><td><span class="k-tag">{{ pr.statusLabel }}</span></td><td class="muted">{{ pr.source }}</td></tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                  <h3>Son bilan</h3>
+                  <div class="two">
+                    <dl class="k-lines flat">
+                      @for (l of p.balanceSheet.assets; track l.key) { <div><dt>{{ l.label }}</dt><dd class="num">{{ mdt(l.amount, 0) }}</dd></div> }
+                      <div class="total"><dt>Total de l'actif</dt><dd class="num">{{ mdt(p.balanceSheet.totalAssets, 0) }}</dd></div>
+                    </dl>
+                    <dl class="k-lines flat">
+                      @for (l of p.balanceSheet.liabilities; track l.key) { <div><dt>{{ l.label }}</dt><dd class="num">{{ mdt(l.amount, 0) }}</dd></div> }
+                      <div><dt>Fonds propres de base (Tier 1)</dt><dd class="num">{{ mdt(p.balanceSheet.cet1, 0) }}</dd></div>
+                      <div class="total"><dt>Total du passif</dt><dd class="num">{{ mdt(p.balanceSheet.totalLiabilitiesAndEquity, 0) }}</dd></div>
+                    </dl>
+                  </div>
+                </div>
+              }
+            }
+          }
+        </section>
+      }
+
+      @if (sensitivityChart(); as c) {
+        <section class="k-card" aria-labelledby="st-until">
+          <div class="k-cardHead"><h2 id="st-until">Jusqu'où tiennent-elles ?</h2></div>
+          <div class="chart">
+            <figure mtr-line-chart [series]="c.series" [summary]="c.summary" [formatY]="formatPercentAxis" [xLabels]="['Aucun choc', 'Chocs doublés']" [pointLabels]="forces()" [height]="240"></figure>
+          </div>
+        </section>
+      }
+
+      @if (result(); as r) {
+        <details class="k-card">
+          <summary>Hypothèses et limites</summary>
+          <div class="body">
+            <ul class="list">@for (a of r.assumptions; track a) { <li>{{ a }}</li> }</ul>
+            <h3>Limites</h3>
+            <ul class="list">@for (l of r.limitations; track l) { <li>{{ l }}</li> }</ul>
+          </div>
+        </details>
+      }
+
+      @if (modelCard(); as card) {
+        <details class="k-card">
+          <summary>Ce que vaut l'IA qui estime</summary>
+          <div class="body">
+            <p class="muted">{{ card.nature }}</p>
+            <div class="tableBox" tabindex="0" role="region" aria-label="Erreurs des modèles">
+              <table class="k-table">
+                <thead><tr><th scope="col">Estimation</th><th scope="col">Modèle</th><th scope="col" class="r">Erreur moyenne</th><th scope="col" class="r">R²</th><th scope="col" class="r">Erreur, chocs extrêmes</th><th scope="col" class="r">R², chocs extrêmes</th></tr></thead>
+                <tbody>
+                  @for (t of targets; track t.id) {
+                    @for (m of card.models; track m.id) {
+                      <tr>
+                        <th scope="row">{{ t.short }}</th>
+                        <td>{{ m.label }}</td>
+                        <td class="r num">{{ errorPts(card.targets[t.id].metrics.test[m.id].mae) }}</td>
+                        <td class="r num">{{ r2(card.targets[t.id].metrics.test[m.id].r2) }}</td>
+                        <td class="r num">{{ errorPts(card.targets[t.id].metrics.extrapolation[m.id].mae) }}</td>
+                        <td class="r num">{{ r2(card.targets[t.id].metrics.extrapolation[m.id].r2) }}</td>
+                      </tr>
+                    }
+                  }
+                </tbody>
+              </table>
+            </div>
+            <h3>Voit-elle qu'une banque passe sous un seuil ?</h3>
+            <div class="tableBox" tabindex="0" role="region" aria-label="Détection des franchissements">
+              <table class="k-table">
+                <thead><tr><th scope="col">Scénarios</th><th scope="col">Modèle</th><th scope="col" class="r">Cas réels</th><th scope="col" class="r">Trouvés</th><th scope="col" class="r">Alertes justes</th><th scope="col" class="r">Bonnes réponses</th></tr></thead>
+                <tbody>
+                  @for (row of breachRows(); track row.key) {
+                    <tr><th scope="row">{{ row.key.startsWith('test') ? 'Jamais vus' : 'Extrêmes' }}</th><td>{{ row.model }}</td><td class="r num">{{ num(row.scores.actualBreaches) }}</td><td class="r num">{{ share(row.scores.recall) }}</td><td class="r num">{{ share(row.scores.precision) }}</td><td class="r num">{{ share(row.scores.accuracy) }}</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <h3>Les chocs qui comptent le plus pour elle</h3>
+            <div class="two">
+              @for (t of importance() ?? []; track t.id) {
+                <div>
+                  <dl class="fall">
+                    @for (x of t.rows; track x.feature) {
+                      <div>
+                        <dt>{{ x.label }}</dt>
+                        <dd class="num">{{ num(x.gbm, 3) }}</dd>
+                        <span class="track" aria-hidden="true"><i class="step blue" [style.left.%]="0" [style.width.%]="x.width"></i></span>
+                      </div>
+                    }
+                  </dl>
+                </div>
+              }
+            </div>
+            <ul class="list">
+              <li>{{ num(card.protocol.trainingRows) }} cas pour apprendre, {{ num(card.protocol.validationRows) }} pour régler, {{ num(card.protocol.testRows) }} jamais vus et {{ num(card.protocol.extrapolationRows) }} extrêmes : un par banque et par scénario.</li>
+              @for (m of card.models; track m.id) { <li>{{ m.label }} : {{ m.description }}</li> }
+              @for (l of card.protocol.description; track l) { <li>{{ l }}</li> }
+              @for (l of card.limitations; track l) { <li>{{ l }}</li> }
+            </ul>
+          </div>
+        </details>
+      } @else if (modelError(); as e) {
+        <p class="k-banner" data-tone="amber">{{ e }}</p>
+      }
+    </div>
+
+    <aside class="side">
+      <section class="k-card" aria-labelledby="st-shocks">
+        <div class="k-cardHead"><h2 id="st-shocks">Les chocs</h2></div>
+        <div class="shocks">
+          @for (def of cat.factors; track def.key) {
+            <div class="shock" [title]="def.description">
+              <label [for]="'st-' + def.key">{{ def.label }}</label>
+              <output class="num" [class.moved]="isMoved(def)">{{ shock(def) }}</output>
+              <input [id]="'st-' + def.key" type="range" [min]="def.min" [max]="def.max" [step]="factorStep(def)" [value]="factorValue(def.key)" [style.--from.%]="fill(def).from" [style.--to.%]="fill(def).to" [attr.aria-valuetext]="shock(def)" [attr.aria-describedby]="'st-about'" (input)="slide(def.key, $any($event.target).value)" (change)="settleScenario()" />
+            </div>
+          }
+          <p id="st-about" class="sr-only">Bougez un curseur : l'IA répond tout de suite, le calcul exact suit dès que vous le lâchez.</p>
+        </div>
+      </section>
+    </aside>
+  </div>
+} @else if (!loadError()) {
+  <section class="k-card"><p class="waiting" role="status">Lecture des bilans…</p></section>
+}

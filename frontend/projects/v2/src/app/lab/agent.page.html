@@ -1,0 +1,203 @@
+<header class="k-top">
+  <div class="k-who">
+    <div class="k-account">
+      <h1>Agent de trading</h1>
+    </div>
+  </div>
+  <div class="switches" role="group" aria-label="Marché">
+    @for (p of places; track p.id) {
+      <button type="button" class="k-switch" [attr.aria-pressed]="p.id === choice.market()" (click)="chooseMarket(p.id)">{{ p.country }}</button>
+    }
+  </div>
+</header>
+
+@if (error(); as e) {
+  <p class="k-banner notice" data-tone="neg" role="alert">{{ e }}</p>
+}
+
+@if (report(); as r) {
+  @if (strategies().length > 0) {
+    <div class="accounts" role="group" aria-label="Stratégies affichées sur le graphique">
+      @for (s of strategies(); track s.id) {
+        <button type="button" class="account" [attr.aria-pressed]="!off().has(s.id)" (click)="toggle(s.id)">
+          <span class="name"><i class="key" [attr.data-tone]="names[s.id].tone"></i>{{ names[s.id].label }}</span>
+          <strong class="num" [class.up]="s.totalReturn > 0" [class.down]="s.totalReturn < 0">{{ signed(s.totalReturn) }}</strong>
+        </button>
+      }
+    </div>
+  }
+
+  <div class="k-layout">
+    <div class="main">
+      <section class="k-card" aria-labelledby="ag-year">
+        <div class="k-cardHead">
+          <h2 id="ag-year">Depuis le 1er janvier {{ r.yearToDate.year }}</h2>
+          <span class="faint">{{ number(r.capital, 0) }} {{ unit() }} au départ</span>
+        </div>
+        @if (verdict(); as v) {
+          <p class="verdict">{{ v }}</p>
+          @if (chart(); as c) {
+            <div class="chart">
+              <figure mtr-line-chart [series]="c.series" [summary]="c.summary" [formatY]="axis" [xLabels]="c.ends" [pointLabels]="c.dates" [minSpan]="r.capital * 0.01" [height]="260"></figure>
+            </div>
+          }
+          <div class="wide" tabindex="0" role="region" aria-label="Mesures des trois stratégies">
+            <table class="k-table">
+              <thead>
+                <tr>
+                  <th scope="col">Stratégie</th>
+                  <th scope="col" class="r">Pire baisse</th>
+                  <th scope="col" class="r">Volatilité</th>
+                  <th scope="col" class="r">Sharpe</th>
+                  <th scope="col" class="r">Ordres</th>
+                  <th scope="col" class="r">Frais ({{ unit() }})</th>
+                  <th scope="col" class="r">Impact ({{ unit() }})</th>
+                  @if (r.market === 'TN') { <th scope="col" class="r">Dividendes ({{ unit() }})</th> }
+                </tr>
+              </thead>
+              <tbody>
+                @for (s of strategies(); track s.id) {
+                  <tr>
+                    <th scope="row">{{ names[s.id].label }}</th>
+                    <td class="r num">{{ percent(s.maxDrawdown) }}</td>
+                    <td class="r num">{{ percent(s.volatility) }}</td>
+                    <td class="r num">{{ s.sharpe === null ? '—' : decimal(s.sharpe, 2) }}</td>
+                    <td class="r num">{{ s.trades }}</td>
+                    <td class="r num">{{ number(s.fees, 0) }}</td>
+                    <td class="r num">{{ number(s.impact, 0) }}</td>
+                    @if (r.market === 'TN') { <td class="r num">{{ number(s.dividends, 0) }}</td> }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="waiting">La première séance de l'année n'est pas encore close.</p>
+        }
+      </section>
+
+      <section class="k-card" aria-labelledby="ag-now">
+        <div class="k-cardHead"><h2 id="ag-now">Ses décisions pour la séance du {{ readable(r.gameDate) }}</h2></div>
+        @if (acting().length === 0) {
+          <p class="body muted">Aucun ordre : aucun rendement attendu ne paie un aller-retour.</p>
+        }
+        <ul class="choices">
+          @for (d of acting(); track d.ticker) {
+            <li>
+              <button type="button" [attr.aria-expanded]="opened() === d.ticker" (click)="opened.set(opened() === d.ticker ? null : d.ticker)">
+                <span class="act" [attr.data-action]="d.action">{{ actionName[d.action] }}</span>
+                <strong>{{ d.name }}</strong>
+                <span class="num" [class.up]="d.expected > 0" [class.down]="d.expected < 0">{{ signed(d.expected) }}</span>
+              </button>
+              @if (opened() === d.ticker) {
+                <div class="because">
+                  <p>{{ readable(d.reason) }}</p>
+                  @if (d.contributions?.length) {
+                    <p class="muted">Ce qui pèse le plus dans la prévision :
+                      @for (c of d.contributions; track c.feature; let last = $last) { {{ variable(c.feature).toLowerCase() }} ({{ points(c.contribution, 3) }}){{ last ? '.' : ',' }} }
+                    </p>
+                  }
+                  @if (d.news; as n) {
+                    <p class="muted">{{ n.count }} nouvelle(s) à la dernière séance, ton moyen {{ decimal(n.tone, 2) }} : « {{ n.latest }} ». Le ton n'entre pas dans la décision.</p>
+                  }
+                </div>
+              }
+            </li>
+          }
+        </ul>
+        @if (waiting().length > 0) {
+          <div class="wide" tabindex="0" role="region" aria-label="Titres écartés">
+            <table class="k-table">
+              <thead><tr><th scope="col">Écartés, les mieux classés</th><th scope="col" class="r">Gain attendu</th><th scope="col" class="r">Coût d'un aller-retour</th></tr></thead>
+              <tbody>
+                @for (d of waiting(); track d.ticker) {
+                  <tr><th scope="row">{{ d.name }}</th><td class="r num">{{ signed(d.expected) }}</td><td class="r num">{{ percent(d.threshold, 2) }}</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+
+      @if (journal().total > 0) {
+        <section class="k-card" aria-labelledby="ag-journal">
+          <div class="k-cardHead"><h2 id="ag-journal">Ses derniers ordres</h2></div>
+          <div class="wide" tabindex="0" role="region" aria-labelledby="ag-journal">
+            <table class="k-table">
+              <thead>
+                <tr><th scope="col">Séance</th><th scope="col">Titre</th><th scope="col">Ordre</th><th scope="col" class="r">Quantité</th><th scope="col" class="r">Prix</th><th scope="col" class="r">Frais et impact</th><th scope="col">Raison</th></tr>
+              </thead>
+              <tbody>
+                @for (t of journal().rows; track $index) {
+                  <tr>
+                    <td class="num">{{ readable(t.date) }}</td>
+                    <th scope="row">{{ t.ticker }}</th>
+                    <td [class.up]="t.side === 'BUY'" [class.down]="t.side === 'SELL'">{{ t.side === 'BUY' ? 'Achat' : 'Vente' }}</td>
+                    <td class="r num">{{ number(t.quantity, 0) }}</td>
+                    <td class="r num">{{ number(t.price, r.market === 'TN' ? 3 : 2) }}</td>
+                    <td class="r num">{{ number(t.fees + t.impact, 2) }}</td>
+                    <td class="free">{{ readable(t.reason) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          @if (journal().more) { <p class="more"><button type="button" class="k-ghost" (click)="wholeJournal.set(true)">Afficher les {{ journal().total }} derniers ordres</button></p> }
+        </section>
+      }
+    </div>
+
+    <aside class="column">
+      <section class="k-card" aria-labelledby="ag-lines">
+        <div class="k-cardHead"><h2 id="ag-lines">Ce qu'il détient</h2></div>
+        @if (r.yearToDate.positions?.length) {
+          <dl class="k-lines">
+            @for (p of r.yearToDate.positions; track p.ticker) {
+              <div><dt>{{ number(p.quantity, 0) }} {{ p.ticker }}</dt><dd class="num">{{ number(p.value, 0) }} {{ unit() }}</dd></div>
+            }
+          </dl>
+        } @else {
+          <p class="k-empty">Rien : tout est en liquidités.</p>
+        }
+      </section>
+
+      <section class="k-card" aria-labelledby="ag-past">
+        <div class="k-cardHead"><h2 id="ag-past">Années passées</h2></div>
+        @if (r.pastYears.length === 0) {
+          <p class="k-empty">Aucune année passée n'a de modèle sur ce marché.</p>
+        } @else {
+          <div class="tableBox past">
+            <table class="k-table">
+              <thead><tr><th scope="col">Année</th>@for (id of ids; track id) { <th scope="col" class="r">{{ names[id].label }}</th> }</tr></thead>
+              <tbody>
+                @for (y of r.pastYears; track y.year) {
+                  <tr>
+                    <th scope="row" class="num">{{ y.year }}</th>
+                    @for (id of ids; track id) {
+                      @if (of(y.strategies, id); as s) { <td class="r num" [class.up]="s.totalReturn > 0" [class.down]="s.totalReturn < 0">{{ signed(s.totalReturn, 1) }}</td> } @else { <td class="r">—</td> }
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+
+      <section class="k-card" aria-labelledby="ag-rules">
+        <div class="k-cardHead"><h2 id="ag-rules">Ses règles</h2></div>
+        <div class="body">
+          <ul class="list">
+            <li>{{ r.rules.entry }}</li>
+            <li>{{ r.rules.exit }}</li>
+            <li>{{ r.rules.execution }}</li>
+            <li>{{ r.rules.maxLines }} titres au plus, un cinquième du portefeuille chacun.</li>
+          </ul>
+          <a routerLink="/ai" class="k-pill go">Voir ses prévisions</a>
+        </div>
+      </section>
+    </aside>
+  </div>
+} @else if (!error()) {
+  <section class="k-card"><p class="waiting" role="status">L'agent rejoue son année…</p></section>
+}

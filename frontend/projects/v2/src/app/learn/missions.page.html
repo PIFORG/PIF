@@ -1,0 +1,168 @@
+<header class="k-top">
+  <div class="k-who">
+    <span class="k-avatar" aria-hidden="true">{{ initials() }}</span>
+    <div class="k-account">
+      <h1>Missions</h1>
+    </div>
+  </div>
+</header>
+
+@if (error(); as e) {
+  <p class="k-banner notice" data-tone="neg" role="alert">
+    <span>{{ e }}</span>
+    <button type="button" class="k-ghost" (click)="load()">Réessayer</button>
+  </p>
+}
+
+@if (data()) {
+  <div class="k-layout">
+    <div class="main">
+      <section class="k-card" aria-labelledby="ms-next">
+        @if (continueFocus(); as f) {
+          <div class="head">
+            <div>
+              <h2 id="ms-next" class="muted">{{ f.kind === 'resume' ? 'Mission en cours' : 'Prochaine mission conseillée' }}</h2>
+              <p class="title">{{ f.mission.title }}</p>
+              <p class="faint">{{ levelLabel[f.mission.level] }} · environ {{ f.mission.estimatedMinutes }} min{{ f.step === null ? '' : ' · jour ' + f.step }}</p>
+            </div>
+            @if (f.sessionId) {
+              <a [routerLink]="'/learn/sessions/' + f.sessionId" class="k-cta cta">Reprendre</a>
+            } @else {
+              <a [routerLink]="'/learn/missions/' + f.mission.slug" class="k-cta cta">Lire la mission</a>
+            }
+          </div>
+        } @else {
+          <div class="copy">
+            <h2 id="ms-next" class="title">Toutes les missions disponibles sont réussies</h2>
+          </div>
+        }
+      </section>
+
+      <section class="k-card" aria-labelledby="ms-all">
+        <div class="k-cardHead"><h2 id="ms-all">Toutes les missions</h2></div>
+        @for (group of levels(); track group.level) {
+          @if (group.missions.length) {
+            <h3 class="sub">{{ levelLabel[group.level] }}</h3>
+            <ul class="tiles">
+              @for (m of group.missions; track m.slug) {
+                @let state = stateOf(m);
+                <li>
+                  @if (m.playable) {
+                    <a class="tile" [routerLink]="m.progress.activeSessionId ? '/learn/sessions/' + m.progress.activeSessionId : '/learn/missions/' + m.slug">
+                      <strong>{{ m.title }}</strong>
+                      <span class="muted">{{ m.summary }}</span>
+                      <span class="tileFoot">
+                        <span class="state" [attr.data-tone]="state.tone">{{ state.text }}</span>
+                        <span class="faint num">{{ m.estimatedMinutes }} min</span>
+                      </span>
+                    </a>
+                  } @else {
+                    <div class="tile off">
+                      <strong>{{ m.title }}</strong>
+                      <span class="muted">{{ m.summary }}</span>
+                      <span class="tileFoot"><span class="state">{{ state.text }}</span></span>
+                    </div>
+                  }
+                </li>
+              }
+            </ul>
+          }
+        }
+      </section>
+    </div>
+
+    <aside class="column" aria-label="Votre progression">
+      @if (profile(); as p) {
+        <section class="k-card" aria-labelledby="ms-progress">
+          <div class="k-cardHead"><h2 id="ms-progress">Où vous en êtes</h2></div>
+          <dl class="k-lines">
+            <div><dt>Niveau atteint</dt><dd>{{ levelLabel[p.unlockedLevel] }}</dd></div>
+            <div><dt>Missions réussies</dt><dd class="num">{{ p.stats.missionsPassed }} sur {{ p.stats.playableMissions }}</dd></div>
+            <div><dt>Tentatives notées</dt><dd class="num">{{ p.stats.assessedSessions }}</dd></div>
+          </dl>
+        </section>
+
+        <section class="k-card" aria-labelledby="ms-skills">
+          <div class="k-cardHead"><h2 id="ms-skills">Compétences</h2></div>
+          <ul mtr-bars [bars]="skills()"></ul>
+          <div class="confidence">
+            <strong>Justesse de votre confiance</strong>
+            @if (p.calibration.interpretable) {
+              <span class="big num">{{ calibrationValue() }}</span>
+            }
+          </div>
+        </section>
+
+        @if (otherSuggestions().length) {
+          <section class="k-card" aria-labelledby="ms-suggest">
+            <div class="k-cardHead"><h2 id="ms-suggest">Aussi conseillées</h2></div>
+            <ul class="list">
+              @for (s of otherSuggestions(); track s.slug) {
+                <li>
+                  <span class="what">
+                    <a [routerLink]="'/learn/missions/' + s.slug">{{ s.title }}</a>
+                  </span>
+                  <span class="faint">{{ levelLabel[s.level] }}</span>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+
+        @if (otherSessions().length) {
+          <section class="k-card" aria-labelledby="ms-open">
+            <div class="k-cardHead"><h2 id="ms-open">Aussi en cours</h2></div>
+            <ul class="list">
+              @for (s of otherSessions(); track s.id) {
+                <li>
+                  <span class="what">
+                    <span>{{ s.missionTitle }}</span>
+                    <span class="faint">{{ s.kind === 'REPLAY' ? 'Rejeu, jour ' : 'Jour ' }}{{ s.currentStep }}</span>
+                  </span>
+                  <a [routerLink]="'/learn/sessions/' + s.id">Reprendre</a>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+
+        @if (p.recentAssessments.length) {
+          <section class="k-card" aria-labelledby="ms-results">
+            <div class="k-cardHead"><h2 id="ms-results">Derniers résultats</h2></div>
+            <ul class="list">
+              @for (a of p.recentAssessments; track a.sessionId) {
+                <li>
+                  <span class="what">
+                    <span>{{ a.missionTitle }}</span>
+                    <span class="faint">{{ formatDateTime(a.createdAt) }}{{ a.assisted ? ', avec le mentor' : '' }}</span>
+                  </span>
+                  <span class="end">
+                    <span class="state num" [attr.data-tone]="a.passed ? 'pos' : 'neg'">{{ a.passed ? 'Réussie' : 'Non réussie' }}, {{ score(a.total) }}</span>
+                    <a [routerLink]="'/learn/sessions/' + a.sessionId + '/review'">Voir le bilan</a>
+                  </span>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      }
+
+      @if (nextStory(); as story) {
+        <section class="k-card" aria-labelledby="ms-story">
+          <div class="k-cardHead"><h2 id="ms-story">À regarder</h2></div>
+          <a class="story" routerLink="/stories" [queryParams]="{ story: story.slug }">
+            @if (storyPoster(); as src) {
+              <img [src]="src" alt="" width="72" height="128" loading="lazy" />
+            }
+            <span class="what">
+              <strong>{{ story.title }}</strong>
+              <span class="faint">{{ competencyLabel[story.competency] }}, {{ storyLength(story) }}</span>
+            </span>
+          </a>
+        </section>
+      }
+    </aside>
+  </div>
+} @else if (!error()) {
+  <p class="k-card k-empty" role="status">Chargement de vos missions…</p>
+}

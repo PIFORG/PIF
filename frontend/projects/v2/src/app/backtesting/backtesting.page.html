@@ -1,0 +1,259 @@
+<header class="k-top">
+  <div class="k-who">
+    <span class="k-avatar" aria-hidden="true">{{ initials() }}</span>
+    <div class="k-account">
+      <h1>Tester une stratégie</h1>
+    </div>
+  </div>
+  <a routerLink="/trading" class="k-pill go">Aller au desk</a>
+</header>
+
+@if (loadError(); as e) {
+  <p class="k-banner notice" data-tone="neg" role="alert">{{ e }}</p>
+}
+
+<div class="accounts" role="group" aria-label="Stratégie">
+  @for (s of strategies; track s.id) {
+    <button type="button" class="account plan" [attr.aria-pressed]="s.id === strategy()" (click)="strategy.set(s.id)">
+      <strong>{{ s.label }}</strong>
+    </button>
+  }
+</div>
+
+<div class="k-layout">
+  <div class="main">
+    @if (result(); as r) {
+      @if (reading(); as v) {
+        <section #sheet class="k-card sheet" aria-labelledby="bt-result">
+          <div class="head">
+            <div>
+              <h2 id="bt-result" class="muted">{{ v.label }}</h2>
+              <p class="big num" [class.up]="r.metrics.totalReturn > 0" [class.down]="r.metrics.totalReturn < 0">{{ pct(r.metrics.totalReturn, true) }}</p>
+              <p class="faint">{{ v.names }}</p>
+              <p class="faint">Du {{ frDate(r.start) }} au {{ frDate(r.end) }}, {{ units(r.metrics.sessions) }} séances</p>
+            </div>
+            <dl class="returns">
+              <div>
+                <dt>Capital, du début à la fin</dt>
+                <dd class="num">{{ money(r.initialCash, r.currency) }}<br />{{ money(r.finalEquity, r.currency) }}</dd>
+              </div>
+              @if (r.reference; as ref) {
+                <div>
+                  <dt>Acheter et conserver</dt>
+                  <dd class="num" [class.up]="ref.totalReturn > 0" [class.down]="ref.totalReturn < 0">{{ pct(ref.totalReturn, true) }}</dd>
+                </div>
+              }
+            </dl>
+          </div>
+          @if (changed()) {
+            <p class="k-banner stale" data-tone="amber" role="status">Vos réglages ont changé depuis ce résultat. Relancez le test pour le mettre à jour.</p>
+          }
+          @if (v.gap !== null) {
+            <p class="verdict">
+              @if (v.gap > 0) {
+                Sur cette période, la stratégie a fait mieux que de garder {{ r.symbols.length > 1 ? 'les mêmes titres' : 'le même titre' }}, frais compris.
+              } @else if (v.gap < 0) {
+                Sur cette période, il valait mieux garder {{ r.symbols.length > 1 ? 'les mêmes titres' : 'le même titre' }} sans rien faire.
+              } @else {
+                Sur cette période, la stratégie a donné le même résultat que de ne rien faire.
+              }
+            </p>
+          }
+          <div class="chart">
+            <figure mtr-line-chart [series]="v.series" [summary]="v.summary" [formatY]="axis" [xLabels]="v.ends" [pointLabels]="v.dates" [minSpan]="r.initialCash * 0.01" [height]="280"></figure>
+          </div>
+          <dl class="metrics">
+            <div>
+              <dt>Rendement par an</dt>
+              <dd class="value num">{{ pct(r.metrics.annualizedReturn, true) }}</dd>
+              @if (r.metrics.annualizedReturn === null) {
+                <dd class="k-hint">Moins d'un an de séances</dd>
+              }
+            </div>
+            <div>
+              <dt>Pire baisse</dt>
+              <dd class="value num">{{ pct(r.metrics.maxDrawdown) }}</dd>
+              <dd class="k-hint">{{ r.reference ? 'Acheter et conserver : ' + pct(r.reference.maxDrawdown) + '.' : '' }}</dd>
+            </div>
+            <div>
+              <dt>Volatilité par an</dt>
+              <dd class="value num">{{ pct(r.metrics.volatility) }}</dd>
+              <dd class="k-hint">{{ r.reference ? 'Acheter et conserver : ' + pct(r.reference.volatility) + '.' : '' }}</dd>
+            </div>
+            <div>
+              <dt>Ratio de Sharpe</dt>
+              @if (r.metrics.sharpe !== null && v.margin !== null) {
+                <dd class="value num">{{ two(r.metrics.sharpe) }} ± {{ two(v.margin) }}</dd>
+                <dd class="k-hint">{{ v.beyondLuck ? 'Gain rapporté au risque. Il est différent de zéro, à 95 % de confiance.' : "Gain rapporté au risque. Trop incertain sur cette durée : le hasard peut l'expliquer." }}</dd>
+              } @else {
+                <dd class="value none">—</dd>
+                <dd class="k-hint">Pas assez de séances, ou aucune variation.</dd>
+              }
+            </div>
+          </dl>
+        </section>
+
+        <section class="k-card" aria-labelledby="bt-trades">
+          <div class="k-cardHead"><h2 id="bt-trades">Ordres de la stratégie ({{ units(r.trades.length) }})</h2></div>
+          <dl class="k-lines">
+            <div><dt>Frais et taxes</dt><dd class="num">{{ money(r.fees, r.currency) }}</dd></div>
+            <div><dt>Coût des ordres sur le prix</dt><dd class="num">{{ money(r.impactCost, r.currency) }}</dd></div>
+            @if (r.market === 'TN') {
+              <div><dt>Dividendes reçus</dt><dd class="num">{{ money(r.dividends, r.currency) }}</dd></div>
+            }
+            @if (r.metrics.sales > 0) {
+              <div><dt>Ventes gagnantes</dt><dd class="num">{{ units(r.metrics.winningSales) }} sur {{ units(r.metrics.sales) }}</dd></div>
+            }
+          </dl>
+          @if (r.trades.length === 0) {
+            <p class="k-empty">Aucun ordre : la stratégie est restée en cash.</p>
+          } @else {
+            <div class="wide" tabindex="0" role="region" aria-label="Liste des ordres">
+              <table class="k-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Séance</th>
+                    <th scope="col">Titre</th>
+                    <th scope="col">Ordre</th>
+                    <th scope="col" class="r">Quantité</th>
+                    <th scope="col" class="r">Prix</th>
+                    <th scope="col" class="r">Frais</th>
+                    <th scope="col" class="r">Gain</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (t of r.trades; track $index) {
+                    <tr>
+                      <td class="num">{{ frDate(t.date) }}</td>
+                      <td>{{ nameOf(t.symbol) }}</td>
+                      <td [class.up]="t.side === 'BUY'" [class.down]="t.side === 'SELL'">{{ t.side === 'BUY' ? 'Achat' : 'Vente' }}</td>
+                      <td class="r num">{{ units(t.quantity) }}</td>
+                      <td class="r num">{{ money(t.price, r.currency) }}</td>
+                      <td class="r num">{{ money(t.fee, r.currency) }}</td>
+                      <td class="r num" [class.up]="(t.gain ?? 0) > 0" [class.down]="(t.gain ?? 0) < 0">{{ t.gain === null ? '' : signedMoney(t.gain, r.currency) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+
+        <section class="k-card" aria-labelledby="bt-limits">
+          <div class="k-cardHead"><h2 id="bt-limits">Comment ce test est fait</h2></div>
+          <ul class="limits">
+            @for (a of r.assumptions; track a) {
+              <li>{{ a }}</li>
+            }
+            <li>Un bon résultat passé ne garantit rien pour la suite. Essayer beaucoup de réglages finit toujours par en trouver un qui a marché par hasard.</li>
+          </ul>
+        </section>
+      }
+    } @else {
+      <section class="k-card" aria-labelledby="bt-idle">
+        <div class="k-cardHead"><h2 id="bt-idle">Résultat</h2></div>
+        <p class="k-empty wait">Choisissez une stratégie et un titre, puis lancez le test. Vous verrez ce que votre capital serait devenu, comparé à acheter et ne plus rien faire.</p>
+      </section>
+    }
+  </div>
+
+  <aside class="column setup">
+    <form class="k-card" aria-labelledby="bt-setup" (submit)="$event.preventDefault(); run()">
+      <div class="k-cardHead"><h2 id="bt-setup">Votre test</h2></div>
+      <div class="cities" role="group" aria-label="Marché">
+        @for (p of places; track p.id) {
+          <button type="button" class="k-switch" [attr.aria-pressed]="p.id === market()" (click)="chooseMarket(p.id)">{{ p.country }}</button>
+        }
+      </div>
+
+      <div class="fields">
+        <div class="group">
+          <label class="k-label" for="bt-search">{{ single() ? 'Titre' : 'Titres, ' + maxShares + ' au plus' }}</label>
+          @if (shares().length > 0) {
+            <ul class="taken">
+              @for (i of shares(); track i.symbol) {
+                <li>
+                  <span>{{ i.name }}</span>
+                  <button type="button" class="k-ghost" [attr.aria-label]="'Retirer ' + i.name" (click)="remove(i.symbol)">Retirer</button>
+                </li>
+              }
+            </ul>
+          }
+          @if (single() || shares().length < maxShares) {
+            <div class="k-field">
+              <input id="bt-search" type="search" autocomplete="off" [placeholder]="shares().length === 0 ? 'Nom, code ou secteur' : single() ? 'Changer de titre' : 'Ajouter un titre'" [value]="query()" (input)="query.set($any($event.target).value)" (keydown.enter)="$event.preventDefault()" />
+            </div>
+            @if (choosing()) {
+              <div class="choices">
+                @for (i of choices(); track i.symbol) {
+                  <button type="button" class="choice" (click)="add(i.symbol)">{{ i.name }}<span class="faint">{{ i.sector }}</span></button>
+                } @empty {
+                  @if (!loading()) {
+                    <p class="k-hint">Aucun titre ne correspond.</p>
+                  }
+                }
+                @if (hidden() > 0) {
+                  <p class="k-hint">Et {{ hidden() }} autres : cherchez par nom.</p>
+                }
+              </div>
+            }
+          }
+        </div>
+
+        @if (single()) {
+          <div class="group">
+            <label class="k-label" for="bt-rule">Détenir le titre quand</label>
+            <div class="k-field">
+              <select id="bt-rule" (change)="averages.set(+$any($event.target).value)">
+                @for (rule of averageRules; track $index) {
+                  <option [value]="$index" [selected]="$index === averages()">{{ ruleLabel(rule) }}</option>
+                }
+              </select>
+            </div>
+          </div>
+        }
+        @if (strategy() === 'PERIODIC_REBALANCE') {
+          <div class="group">
+            <label class="k-label" for="bt-every">Rééquilibrer</label>
+            <div class="k-field">
+              <select id="bt-every" (change)="every.set(+$any($event.target).value)">
+                @for (r of rebalancings; track r.every) {
+                  <option [value]="r.every" [selected]="r.every === every()">{{ r.label }}</option>
+                }
+              </select>
+            </div>
+          </div>
+        }
+
+        <div class="group">
+          <div class="dates">
+            <div>
+              <label class="k-label" for="bt-from">Du</label>
+              <div class="k-field"><input id="bt-from" type="date" [min]="period()?.from" [max]="period()?.to" [value]="from()" (change)="from.set($any($event.target).value)" /></div>
+            </div>
+            <div>
+              <label class="k-label" for="bt-to">Au</label>
+              <div class="k-field"><input id="bt-to" type="date" [min]="period()?.from" [max]="period()?.to" [value]="to()" (change)="to.set($any($event.target).value)" /></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="group">
+          <label class="k-label" for="bt-cash">Capital de départ</label>
+          <div class="k-field">
+            <input id="bt-cash" type="number" inputmode="numeric" min="1000" max="1000000" step="1000" [value]="cash()" (input)="cash.set(+$any($event.target).value)" />
+            <span class="muted">{{ unit() }}</span>
+          </div>
+        </div>
+
+        @if (runError(); as e) {
+          <p class="k-error" role="alert">{{ e }}</p>
+        }
+        <button type="submit" class="k-cta" [class.idle]="missing() !== null" [disabled]="running() || missing() !== null">{{ running() ? 'Calcul…' : 'Lancer le test' }}</button>
+        @if (missing(); as why) {
+          <p class="k-hint" role="status">{{ why }}</p>
+        }
+      </div>
+    </form>
+  </aside>
+</div>

@@ -1,0 +1,20 @@
+<mtr-entry-frame [heading]="heading" [lead]="lead">
+  <mtr-form-error [message]="error()" />
+  <mtr-form-success [message]="success()" />
+  <form (submit)="onSubmit($event)" novalidate>
+    <mtr-form-field
+      fieldId="email"
+      label="E-mail"
+      type="email"
+      autocomplete="email"
+      name="email"
+      [error]="form.errors().email"
+      [value]="form.values().email"
+      (valueChange)="form.set('email', $event)"
+    />
+    <button type="submit" class="k-cta" [disabled]="form.submitting() || cooldown.active()">
+      {{ form.submitting() ? 'Envoi…' : cooldown.active() ? 'Renvoyer dans ' + cooldown.remaining() + ' s' : action }}
+    </button>
+  </form>
+  <ng-container ngProjectAs="[entryFoot]"><a routerLink="/login">Retour à la connexion</a></ng-container>
+</mtr-entry-frame>

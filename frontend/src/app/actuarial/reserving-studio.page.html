@@ -1,0 +1,118 @@
+<div class="page-shell ac-labShell ac-reserveShell">
+  <mtr-page-heading
+    [eyebrow]="copy.eyebrow"
+    [title]="copy.reservingTitle"
+    [description]="copy.reservingDescription"
+  />
+  <nav mtr-actuarial-tabs></nav>
+
+  @if (loadError()) {
+    <div mtr-empty-state tone="error" icon="alert" heading="Le studio de provisionnement n'a pas pu se charger" [description]="loadError()"></div>
+  } @else {
+    @let f = form();
+    @let c = catalogue();
+    @let r = results();
+    <p class="ac-provenance">
+      <svg mtrIcon name="info" [size]="16" />
+      <span>
+        <strong>Meilleures estimations déterministes.</strong> Calculées sur le serveur à partir des triangles et des hypothèses saisis ; non actualisées, sans marge de risque, et ce n'est pas une
+        provision technique réglementaire. Les exemples sont fictifs.
+      </span>
+    </p>
+    @if (r) {
+      <mtr-reserve-kpis [results]="r" [method]="method()" [methods]="methods()" (methodChange)="setMethod($event)" />
+    }
+    <hr class="ac-labRule" aria-hidden="true" />
+    <div class="ac-studio ac-researchDesk">
+      <div class="ac-formColumn ac-specColumn">
+        <div class="ac-stack" style="margin-bottom: 0">
+          <section mtr-panel panelId="reserving-data" heading="Données de sinistres" description="Montants cumulés en dinars, valorisés à la fin de la dernière année d'accident.">
+            @if (f && c) {
+              <form
+                mtr-reserving-data-form
+                [form]="f"
+                [errors]="errors()"
+                [catalogue]="c"
+                [exampleId]="exampleId()"
+                [exampleText]="exampleText()"
+                (example)="applyExample($event)"
+                (changed)="change($event)"
+              ></form>
+            } @else {
+              <div mtr-panel-skeleton [rows]="8"></div>
+            }
+          </section>
+          <section mtr-panel panelId="reserving-assumptions" heading="Hypothèses">
+            @if (f && c) {
+              <form mtr-reserving-assumptions [form]="f" [errors]="errors()" (changed)="change($event)">
+                <p id="rs-status" class="ac-status" role="status" aria-live="polite">
+                  @if (busy()) {
+                    <svg mtrIcon name="refresh" [size]="14" /> Calcul sur le serveur…
+                  } @else if (invalid()) {
+                    <svg mtrIcon name="alert" [size]="14" /> Corrigez les champs signalés pour mettre à jour les provisions.
+                  } @else if (error()) {
+                    <svg mtrIcon name="alert" [size]="14" /> Le serveur n'a pas pu utiliser ces entrées.
+                  } @else if (shown() && !outdated()) {
+                    <svg mtrIcon name="check" [size]="14" />
+                    {{ shown()?.run ? 'Résultats enregistrés de « ' + shown()?.run?.label + ' ».' : 'Les résultats correspondent aux entrées.' }}
+                  } @else {
+                    <svg mtrIcon name="info" [size]="14" /> En attente d'entrées valides.
+                  }
+                </p>
+              </form>
+            } @else {
+              <div mtr-panel-skeleton [rows]="5"></div>
+            }
+          </section>
+        </div>
+      </div>
+
+      <div class="ac-results" [attr.data-busy]="busy() ? 'true' : null" [attr.aria-busy]="busy()">
+        @if (error()) {
+          <div class="form-error-banner" role="alert">{{ error() }}</div>
+        }
+        @if (results() && outdated()) {
+          <div class="form-error-banner" role="status">
+            Les résultats ci-dessous ont été calculés pour des entrées antérieures. Ils se mettent à jour dès que les entrées actuelles sont valides et calculées.
+          </div>
+        }
+        @if (shown()?.run?.stale) {
+          <div class="form-error-banner" role="status">
+            Ce calcul a été fait avec une version antérieure du modèle ({{ shown()?.run?.modelVersion }}). Modifiez une entrée pour le recalculer avec le modèle actuel.
+          </div>
+        }
+        @if (r && f) {
+          <mtr-checks-panel [results]="r" />
+          <mtr-triangle-panel [results]="r" />
+          <mtr-factors-panel [results]="r" [form]="f" [errors]="errors()" (selectFactor)="selectFactor($event)" (clear)="clearSelections($event)" />
+          <mtr-reserves-panel [results]="r" [method]="method()" />
+          <mtr-methods-panel [results]="r" [method]="method()" [labels]="methods()" />
+          <div class="ac-twoUp">
+            <mtr-paid-incurred-panel [results]="r" />
+            <mtr-curves-panel [results]="r" />
+          </div>
+          <mtr-reserving-sensitivity-panel [results]="r" [method]="method()" [labels]="methods()" />
+          <mtr-cash-flow-panel [results]="r" />
+        } @else {
+          <section mtr-panel heading="Résultats">
+            @if (busy() || !c) {
+              <div mtr-panel-skeleton [rows]="6"></div>
+            } @else {
+              <div mtr-empty-state icon="info" heading="Pas encore de provisions" description="Saisissez un triangle ou choisissez un exemple. Les résultats apparaissent une fois le calcul serveur terminé."></div>
+            }
+          </section>
+        }
+        <mtr-reserving-runs-panel
+          [history]="history()"
+          [message]="historyMessage()"
+          [activeId]="shown()?.run?.id ?? null"
+          [canSave]="canSave()"
+          [save]="saveRun"
+          (loadRun)="loadRun($event)"
+          (deleteRun)="deleteRun($event)"
+        />
+        <mtr-reserving-method-notes />
+      </div>
+    </div>
+  }
+</div>

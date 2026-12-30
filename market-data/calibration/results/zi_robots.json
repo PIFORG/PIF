@@ -1,0 +1,3384 @@
+{
+ "method": "Zero-intelligence robots against the latent order book of the engine.",
+ "steps_per_session": 100,
+ "measure_days": 800,
+ "ratios": [
+  0.1,
+  0.25,
+  0.5,
+  1.0
+ ],
+ "lifetimes_sessions": {
+  "5 min": 0.016666666666666666,
+  "30 min": 0.1,
+  "1 séance": 1.0,
+  "5 séances": 5.0
+ },
+ "shares": [
+  {
+   "label": "TUNISIE VALEURS",
+   "ticker": "779001",
+   "liquidity": "liquide",
+   "trades_per_session": 15.2,
+   "sigma": 0.03792,
+   "spread_measured": 0.00656,
+   "tick_rel": 0.000562,
+   "by_lifetime": {
+    "5 min": {
+     "alpha": 10.2496,
+     "sigma_robots": 0.04059,
+     "spread_robots": 0.00266,
+     "spread_ticks_robots": 4.742,
+     "impact_exponent": 1.328,
+     "Y_by_R": {
+      "0.1": 0.214,
+      "0.25": 0.008,
+      "0.5": 0.508,
+      "1.0": 0.575
+     },
+     "Y_mean": 0.326,
+     "impact_se_ticks": {
+      "0.1": 5.055,
+      "0.25": 6.529,
+      "0.5": 6.666,
+      "1.0": 6.613
+     }
+    },
+    "30 min": {
+     "alpha": 0.7941,
+     "sigma_robots": 0.04101,
+     "spread_robots": 0.01058,
+     "spread_ticks_robots": 18.834,
+     "impact_exponent": 0.628,
+     "Y_by_R": {
+      "0.1": 1.073,
+      "0.25": 0.92,
+      "0.5": 1.06,
+      "1.0": 1.453
+     },
+     "Y_mean": 1.126,
+     "impact_se_ticks": {
+      "0.1": 5.619,
+      "0.25": 6.473,
+      "0.5": 6.814,
+      "1.0": 7.087
+     }
+    },
+    "1 séance": {
+     "alpha": 0.1008,
+     "sigma_robots": 0.03769,
+     "spread_robots": 0.02903,
+     "spread_ticks_robots": 51.675,
+     "impact_exponent": 0.913,
+     "Y_by_R": {
+      "0.1": 0.842,
+      "0.25": 0.989,
+      "0.5": 1.314,
+      "1.0": 2.231
+     },
+     "Y_mean": 1.344,
+     "impact_se_ticks": {
+      "0.1": 5.334,
+      "0.25": 6.044,
+      "0.5": 6.971,
+      "1.0": 13.68
+     }
+    },
+    "5 séances": {
+     "alpha": 0.055,
+     "sigma_robots": 0.03676,
+     "spread_robots": 0.04105,
+     "spread_ticks_robots": 73.069,
+     "impact_exponent": 0.942,
+     "Y_by_R": {
+      "0.1": 0.635,
+      "0.25": 0.733,
+      "0.5": 1.327,
+      "1.0": 1.625
+     },
+     "Y_mean": 1.08,
+     "impact_se_ticks": {
+      "0.1": 5.104,
+      "0.25": 5.756,
+      "0.5": 6.093,
+      "1.0": 5.87
+     }
+    }
+   }
+  },
+  {
+   "label": "SFBT",
+   "ticker": "SFBT",
+   "liquidity": "liquide",
+   "trades_per_session": 55.6,
+   "sigma": 0.01353,
+   "spread_measured": 0.00368,
+   "tick_rel": 0.000538,
+   "by_lifetime": {
+    "5 min": {
+     "alpha": 32.0325,
+     "sigma_robots": 0.01265,
+     "spread_robots": 0.00141,
+     "spread_ticks_robots": 2.625,
+     "impact_exponent": 0.94,
+     "Y_by_R": {
+      "0.1": 0.76,
+      "0.25": 0.5,
+      "0.5": 1.507,
+      "1.0": 1.699
+     },
+     "Y_mean": 1.117,
+     "impact_se_ticks": {
+      "0.1": 2.124,
+      "0.25": 2.327,
+      "0.5": 2.317,
+      "1.0": 2.704
+     }
+    },
+    "30 min": {
+     "alpha": 3.6705,
+     "sigma_robots": 0.01384,
+     "spread_robots": 0.0045,
+     "spread_ticks_robots": 8.367,
+     "impact_exponent": 0.972,
+     "Y_by_R": {
+      "0.1": 1.384,
+      "0.25": 1.684,
+      "0.5": 2.563,
+      "1.0": 4.064
+     },
+     "Y_mean": 2.424,
+     "impact_se_ticks": {
+      "0.1": 2.478,
+      "0.25": 2.626,
+      "0.5": 2.71,
+      "1.0": 2.709
+     }
+    },
+    "1 séance": {
+     "alpha": 0.7905,
+     "sigma_robots": 0.014,
+     "spread_robots": 0.01124,
+     "spread_ticks_robots": 20.906,
+     "impact_exponent": 1.042,
+     "Y_by_R": {
+      "0.1": 1.161,
+      "0.25": 1.491,
+      "0.5": 2.517,
+      "1.0": 3.933
+     },
+     "Y_mean": 2.276,
+     "impact_se_ticks": {
+      "0.1": 2.261,
+      "0.25": 2.235,
+      "0.5": 2.333,
+      "1.0": 3.588
+     }
+    },
+    "5 séances": {
+     "alpha": 0.5212,
+     "sigma_robots": 0.01352,
+     "spread_robots": 0.015,
+     "spread_ticks_robots": 27.893,
+     "impact_exponent": 0.815,
+     "Y_by_R": {
+      "0.1": 0.926,
+      "0.25": 1.349,
+      "0.5": 1.721,
+      "1.0": 1.88
+     },
+     "Y_mean": 1.469,
+     "impact_se_ticks": {
+      "0.1": 2.059,
+      "0.25": 2.202,
+      "0.5": 2.074,
+      "1.0": 2.011
+     }
+    }
+   }
+  },
+  {
+   "label": "TUNISAIR",
+   "ticker": "TUNISAIR",
+   "liquidity": "moyen",
+   "trades_per_session": 15.2,
+   "sigma": 0.01952,
+   "spread_measured": 0.02301,
+   "tick_rel": 0.018182,
+   "by_lifetime": {
+    "5 min": {
+     "alpha": 46130.8736,
+     "sigma_robots": 0.0,
+     "spread_robots": 0.01818,
+     "spread_ticks_robots": 1.0,
+     "impact_exponent": NaN,
+     "Y_by_R": {
+      "0.1": NaN
+     },
+     "Y_mean": NaN,
+     "impact_se_ticks": {
+      "0.1": 0.0,
+      "0.25": 0.0,
+      "0.5": 0.0,
+      "1.0": 0.0
+     }
+    },
+    "30 min": {
+     "alpha": 198.6153,
+     "sigma_robots": 0.0,
+     "spread_robots": 0.01818,
+     "spread_ticks_robots": 1.0,
+     "impact_exponent": NaN,
+     "Y_by_R": {
+      "0.1": NaN
+     },
+     "Y_mean": NaN,
+     "impact_se_ticks": {
+      "0.1": 0.0,
+      "0.25": 0.0,
+      "0.5": 0.0,
+      "1.0": 0.0
+     }
+    },
+    "1 séance": {
+     "alpha": 6.4011,
+     "sigma_robots": 0.02018,
+     "spread_robots": 0.02519,
+     "spread_ticks_robots": 1.386,
+     "impact_exponent": 0.877,
+     "Y_by_R": {
+      "0.1": 0.776,
+      "0.25": 0.761,
+      "0.5": 1.197,
+      "1.0": 1.79
+     },
+     "Y_mean": 1.131,
+     "impact_se_ticks": {
+      "0.1": 0.073,
+      "0.25": 0.099,
+      "0.5": 0.101,
+      "1.0": 0.106
+     }
+    },
+    "5 séances": {
+     "alpha": 28.2366,
+     "sigma_robots": 0.0,
+     "spread_robots": 0.01818,
+     "spread_ticks_robots": 1.0,
+     "impact_exponent": NaN,
+     "Y_by_R": {
+      "0.1": NaN
+     },
+     "Y_mean": NaN,
+     "impact_se_ticks": {
+      "0.1": 0.0,
+      "0.25": 0.0,
+      "0.5": 0.0,
+      "1.0": 0.0
+     }
+    }
+   }
+  },
+  {
+   "label": "ATTIJARI BANK",
+   "ticker": "ATTIJARI",
+   "liquidity": "liquide",
+   "trades_per_session": 21.7,
+   "sigma": 0.0141,
+   "spread_measured": 0.00509,
+   "tick_rel": 0.00029,
+   "by_lifetime": {
+    "5 min": {
+     "alpha": 14.9303,
+     "sigma_robots": 0.0136,
+     "spread_robots": 0.00106,
+     "spread_ticks_robots": 3.657,
+     "impact_exponent": 0.967,
+     "Y_by_R": {
+      "0.1": -0.099,
+      "0.25": 0.387,
+      "0.5": 0.264,
+      "1.0": 0.74
+     },
+     "Y_mean": 0.323,
+     "impact_se_ticks": {
+      "0.1": 4.263,
+      "0.25": 4.742,
+      "0.5": 4.344,
+      "1.0": 4.579
+     }
+    },
+    "30 min": {
+     "alpha": 1.3543,
+     "sigma_robots": 0.01377,
+     "spread_robots": 0.00376,
+     "spread_ticks_robots": 12.977,
+     "impact_exponent": 1.378,
+     "Y_by_R": {
+      "0.1": 0.251,
+      "0.25": 0.845,
+      "0.5": 1.188,
+      "1.0": 2.009
+     },
+     "Y_mean": 1.073,
+     "impact_se_ticks": {
+      "0.1": 4.097,
+      "0.25": 4.585,
+      "0.5": 4.473,
+      "1.0": 5.101
+     }
+    },
+    "1 séance": {
+     "alpha": 0.199,
+     "sigma_robots": 0.01299,
+     "spread_robots": 0.0102,
+     "spread_ticks_robots": 35.174,
+     "impact_exponent": 1.074,
+     "Y_by_R": {
+      "0.1": 0.705,
+      "0.25": 1.171,
+      "0.5": 1.879,
+      "1.0": 2.576
+     },
+     "Y_mean": 1.583,
+     "impact_se_ticks": {
+      "0.1": 4.11,
+      "0.25": 4.441,
+      "0.5": 4.281,
+      "1.0": 6.101
+     }
+    },
+    "5 séances": {
+     "alpha": 0.1037,
+     "sigma_robots": 0.01505,
+     "spread_robots": 0.01584,
+     "spread_ticks_robots": 54.66,
+     "impact_exponent": 0.748,
+     "Y_by_R": {
+      "0.1": 0.919,
+      "0.25": 0.964,
+      "0.5": 1.207,
+      "1.0": 1.623
+     },
+     "Y_mean": 1.178,
+     "impact_se_ticks": {
+      "0.1": 4.69,
+      "0.25": 4.11,
+      "0.5": 4.844,
+      "1.0": 5.692
+     }
+    }
+   }
+  },
+  {
+   "label": "BIAT",
+   "ticker": "BIAT",
+   "liquidity": "liquide",
+   "trades_per_session": 26.8,
+   "sigma": 0.02018,
+   "spread_measured": 0.00411,
+   "tick_rel": 0.000106,
+   "by_lifetime": {
+    "5 min": {
+     "alpha": 3.9307,
+     "sigma_robots": 0.01948,
+     "spread_robots": 0.00138,
+     "spread_ticks_robots": 12.981,
+     "impact_exponent": 1.112,
+     "Y_by_R": {
+      "0.1": 0.215,
+      "0.25": 0.363,
+      "0.5": 0.728,
+      "1.0": 0.8
+     },
+     "Y_mean": 0.526,
+     "impact_se_ticks": {
+      "0.1": 16.13,
+      "0.25": 17.62,
+      "0.5": 17.312,
+      "1.0": 18.658
+     }
+    },
+    "30 min": {
+     "alpha": 0.3579,
+     "sigma_robots": 0.02082,
+     "spread_robots": 0.00561,
+     "spread_ticks_robots": 52.868,
+     "impact_exponent": 1.365,
+     "Y_by_R": {
+      "0.1": 0.288,
+      "0.25": 1.228,
+      "0.5": 1.493,
+      "1.0": 2.293
+     },
+     "Y_mean": 1.326,
+     "impact_se_ticks": {
+      "0.1": 15.948,
+      "0.25": 17.653,
+      "0.5": 18.459,
+      "1.0": 21.445
+     }
+    },
+    "1 séance": {
+     "alpha": 0.0541,
+     "sigma_robots": 0.02067,
+     "spread_robots": 0.01636,
+     "spread_ticks_robots": 154.229,
+     "impact_exponent": 0.758,
+     "Y_by_R": {
+      "0.1": 1.642,
+      "0.25": 1.486,
+      "0.5": 1.88,
+      "1.0": 3.018
+     },
+     "Y_mean": 2.007,
+     "impact_se_ticks": {
+      "0.1": 17.256,
+      "0.25": 19.618,
+      "0.5": 19.58,
+      "1.0": 27.83
+     }
+    },
+    "5 séances": {
+     "alpha": 0.0366,
+     "sigma_robots": 0.01792,
+     "spread_robots": 0.0196,
+     "spread_ticks_robots": 184.823,
+     "impact_exponent": 0.756,
+     "Y_by_R": {
+      "0.1": 0.993,
+      "0.25": 1.233,
+      "0.5": 1.661,
+      "1.0": 1.718
+     },
+     "Y_mean": 1.401,
+     "impact_se_ticks": {
+      "0.1": 13.762,
+      "0.25": 14.093,
+      "0.5": 14.19,
+      "1.0": 13.51
+     }
+    }
+   }
+  },
+  {
+   "label": "BH BANK",
+   "ticker": "BHBANK",
+   "liquidity": "liquide",
+   "trades_per_session": 12.0,
+   "sigma": 0.01639,
+   "spread_measured": 0.00935,
+   "tick_rel": 0.000849,
+   "by_lifetime": {
+    "5 min": {
+     "alpha": 33.3524,
+     "sigma_robots": 0.01767,
+     "spread_robots": 0.00153,
+     "spread_ticks_robots": 1.803,
+     "impact_exponent": 1.668,
+     "Y_by_R": {
+      "0.1": 0.036,
+      "0.25": 0.072,
+      "0.5": 0.273,
+      "1.0": 0.45
+     },
+     "Y_mean": 0.208,
+     "impact_se_ticks": {
+      "0.1": 1.423,
+      "0.25": 1.79,
+      "0.5": 1.887,
+      "1.0": 1.927
+     }
+    },
+    "30 min": {
+     "alpha": 2.7859,
+     "sigma_robots": 0.01731,
+     "spread_robots": 0.00449,
+     "spread_ticks_robots": 5.287,
+     "impact_exponent": 0.833,
+     "Y_by_R": {
+      "0.1": -0.109,
+      "0.25": 0.605,
+      "0.5": 0.727,
+      "1.0": 0.96
+     },
+     "Y_mean": 0.546,
+     "impact_se_ticks": {
+      "0.1": 1.505,
+      "0.25": 1.839,
+      "0.5": 2.007,
+      "1.0": 1.768
+     }
+    },
+    "1 séance": {
+     "alpha": 0.3273,
+     "sigma_robots": 0.01475,
+     "spread_robots": 0.01189,
+     "spread_ticks_robots": 14.018,
+     "impact_exponent": 1.366,
+     "Y_by_R": {
+      "0.1": 0.268,
+      "0.25": 0.638,
+      "0.5": 1.229,
+      "1.0": 1.917
+     },
+     "Y_mean": 1.013,
+     "impact_se_ticks": {
+      "0.1": 1.31,
+      "0.25": 1.638,
+      "0.5": 1.612,
+      "1.0": 1.991
+     }
+    },
+    "5 séances": {
+     "alpha": 0.1736,
+     "sigma_robots": 0.0145,
+     "spread_robots": 0.01604,
+     "spread_ticks_robots": 18.904,
+     "impact_exponent": 1.152,
+     "Y_by_R": {
+      "0.1": 0.345,
+      "0.25": 0.558,
+      "0.5": 1.167,
+      "1.0": 1.409
+     },
+     "Y_mean": 0.87,
+     "impact_se_ticks": {
+      "0.1": 1.253,
+      "0.25": 1.522,
+      "0.5": 1.665,
+      "1.0": 1.51
+     }
+    }
+   }
+  },
+  {
+   "label": "BT",
+   "ticker": "BT",
+   "liquidity": "moyen",
+   "trades_per_session": 29.7,
+   "sigma": 0.01284,
+   "spread_measured": 0.00819,
+   "tick_rel": 0.001504,
+   "by_lifetime": {
+    "5 min": {
+     "alpha": 906.6213,
+     "sigma_robots": 0.0,
+     "spread_robots": 0.0015,
+     "spread_ticks_robots": 1.0,
+     "impact_exponent": NaN,
+     "Y_by_R": {
+      "0.1": NaN
+     },
+     "Y_mean": NaN,
+     "impact_se_ticks": {
+      "0.1": 0.0,
+      "0.25": 0.0,
+      "0.5": 0.0,
+      "1.0": 0.0
+     }
+    },
+    "30 min": {
+     "alpha": 8.1485,
+     "sigma_robots": 0.01332,
+     "spread_robots": 0.00442,
+     "spread_ticks_robots": 2.937,
+     "impact_exponent": 1.061,
+     "Y_by_R": {
+      "0.1": 0.727,
+      "0.25": 1.118,
+      "0.5": 1.602,
+      "1.0": 2.699
+     },
+     "Y_mean": 1.537,
+     "impact_se_ticks": {
+      "0.1": 0.711,
+      "0.25": 0.85,
+      "0.5": 0.93,
+      "1.0": 0.934
+     }
+    },
+    "1 séance": {
+     "alpha": 1.3062,
+     "sigma_robots": 0.01366,
+     "spread_robots": 0.01129,
+     "spread_ticks_robots": 7.51,
+     "impact_exponent": 1.209,
+     "Y_by_R": {
+      "0.1": 0.689,
+      "0.25": 1.335,
+      "0.5": 2.389,
+      "1.0": 3.403
+     },
+     "Y_mean": 1.954,
+     "impact_se_ticks": {
+      "0.1": 0.824,
+      "0.25": 0.834,
+      "0.5": 0.812,
+      "1.0": 1.824
+     }
+    },
+    "5 séances": {
+     "alpha": 0.8143,
+     "sigma_robots": 0.01234,
+     "spread_robots": 0.01449,
+     "spread_ticks_robots": 9.634,
+     "impact_exponent": 0.873,
+     "Y_by_R": {
+      "0.1": 0.762,
+      "0.25": 1.213,
+      "0.5": 1.627,
+      "1.0": 1.754
+     },
+     "Y_mean": 1.339,
+     "impact_se_ticks": {
+      "0.1": 0.669,
+      "0.25": 0.747,
+      "0.5": 0.681,
+      "1.0": 0.7
+     }
+    }
+   }
+  },
+  {
+   "label": "STB",
+   "ticker": "STB",
+   "liquidity": "liquide",
+   "trades_per_session": 19.6,
+   "sigma": 0.01716,
+   "spread_measured": 0.00752,
+   "tick_rel": 0.00271,
+   "by_lifetime": {
+    "5 min": {
+     "alpha": 1421.9004,
+     "sigma_robots": 0.0,
+     "spread_robots": 0.00271,
+     "spread_ticks_robots": 1.0,
+     "impact_exponent": NaN,
+     "Y_by_R": {
+      "0.1": NaN
+     },
+     "Y_mean": NaN,
+     "impact_se_ticks": {
+      "0.1": 0.0,
+      "0.25": 0.0,
+      "0.5": 0.0,
+      "1.0": 0.0
+     }
+    },
+    "30 min": {
+     "alpha": 171.1182,
+     "sigma_robots": 0.0,
+     "spread_robots": 0.00271,
+     "spread_ticks_robots": 1.0,
+     "impact_exponent": NaN,
+     "Y_by_R": {
+      "0.1": NaN
+     },
+     "Y_mean": NaN,
+     "impact_se_ticks": {
+      "0.1": 0.0,
+      "0.25": 0.0,
+      "0.5": 0.0,
+      "1.0": 0.0
+     }
+    },
+    "1 séance": {
+     "alpha": 1.425,
+     "sigma_robots": 0.01546,
+     "spread_robots": 0.01351,
+     "spread_ticks_robots": 4.987,
+     "impact_exponent": 1.275,
+     "Y_by_R": {
+      "0.1": 0.419,
+      "0.25": 1.332,
+      "0.5": 1.737,
+      "1.0": 2.632
+     },
+     "Y_mean": 1.53,
+     "impact_se_ticks": {
+      "0.1": 0.482,
+      "0.25": 0.531,
+      "0.5": 0.556,
+      "1.0": 0.648
+     }
+    },
+    "5 séances": {
+     "alpha": 0.6859,
+     "sigma_robots": 0.01751,
+     "spread_robots": 0.02132,
+     "spread_ticks_robots": 7.869,
+     "impact_exponent": 0.783,
+     "Y_by_R": {
+      "0.1": 0.821,
+      "0.25": 1.147,
+      "0.5": 1.258,
+      "1.0": 1.625
+     },
+     "Y_mean": 1.213,
+     "impact_se_ticks": {
+      "0.1": 0.561,
+      "0.25": 0.619,
+      "0.5": 0.539,
+      "1.0": 0.617
+     }
+    }
+   }
+  },
+  {
+   "label": "BNA",
+   "ticker": "BNA",
+   "liquidity": "liquide",
+   "trades_per_session": 30.7,
+   "sigma": 0.01356,
+   "spread_measured": 0.00536,
+   "tick_rel": 0.001143,
+   "by_lifetime": {
+    "5 min": {
+     "alpha": 59.5865,
+     "sigma_robots": 0.01364,
+     "spread_robots": 0.00168,
+     "spread_ticks_robots": 1.467,
+     "impact_exponent": 1.153,
+     "Y_by_R": {
+      "0.1": 0.191,
+      "0.25": 0.853,
+      "0.5": 0.826,
+      "1.0": 0.936
+     },
+     "Y_mean": 0.701,
+     "impact_se_ticks": {
+      "0.1": 0.941,
+      "0.25": 1.08,
+      "0.5": 1.241,
+      "1.0": 1.298
+     }
+    },
+    "30 min": {
+     "alpha": 6.2471,
+     "sigma_robots": 0.01287,
+     "spread_robots": 0.00427,
+     "spread_ticks_robots": 3.735,
+     "impact_exponent": 1.102,
+     "Y_by_R": {
+      "0.1": 0.602,
+      "0.25": 1.489,
+      "0.5": 1.539,
+      "1.0": 2.674
+     },
+     "Y_mean": 1.576,
+     "impact_se_ticks": {
+      "0.1": 0.976,
+      "0.25": 1.146,
+      "0.5": 1.224,
+      "1.0": 1.229
+     }
+    },
+    "1 séance": {
+     "alpha": 1.0216,
+     "sigma_robots": 0.01319,
+     "spread_robots": 0.0111,
+     "spread_ticks_robots": 9.717,
+     "impact_exponent": 1.191,
+     "Y_by_R": {
+      "0.1": 0.745,
+      "0.25": 1.345,
+      "0.5": 2.214,
+      "1.0": 3.643
+     },
+     "Y_mean": 1.987,
+     "impact_se_ticks": {
+      "0.1": 0.999,
+      "0.25": 1.067,
+      "0.5": 1.115,
+      "1.0": 2.23
+     }
+    },
+    "5 séances": {
+     "alpha": 0.5935,
+     "sigma_robots": 0.01458,
+     "spread_robots": 0.01529,
+     "spread_ticks_robots": 13.382,
+     "impact_exponent": 1.013,
+     "Y_by_R": {
+      "0.1": 0.507,
+      "0.25": 1.023,
+      "0.5": 1.409,
+      "1.0": 1.636
+     },
+     "Y_mean": 1.144,
+     "impact_se_ticks": {
+      "0.1": 1.015,
+      "0.25": 1.078,
+      "0.5": 0.991,
+      "1.0": 1.089
+     }
+    }
+   }
+  },
+  {
+   "label": "ICF",
+   "ticker": "ICF",
+   "liquidity": "liquide",
+   "trades_per_session": 19.7,
+   "sigma": 0.02065,
+   "spread_measured": 0.00751,
+   "tick_rel": 0.00012,
+   "by_lifetime": {
+    "5 min": {
+     "alpha": 4.0799,
+     "sigma_robots": 0.02042,
+     "spread_robots": 0.00141,
+     "spread_ticks_robots": 11.716,
+     "impact_exponent": 1.296,
+     "Y_by_R": {
+      "0.1": 0.111,
+      "0.25": 0.508,
+      "0.5": 0.605,
+      "1.0": 0.736
+     },
+     "Y_mean": 0.49,
+     "impact_se_ticks": {
+      "0.1": 14.988,
+      "0.25": 15.246,
+      "0.5": 16.458,
+      "1.0": 16.079
+     }
+    },
+    "30 min": {
+     "alpha": 0.3568,
+     "sigma_robots": 0.02048,
+     "spread_robots": 0.00542,
+     "spread_ticks_robots": 45.175,
+     "impact_exponent": 1.024,
+     "Y_by_R": {
+      "0.1": 0.556,
+      "0.25": 0.657,
+      "0.5": 1.035,
+      "1.0": 1.853
+     },
+     "Y_mean": 1.025,
+     "impact_se_ticks": {
+      "0.1": 15.429,
+      "0.25": 15.932,
+      "0.5": 17.922,
+      "1.0": 18.955
+     }
+    },
+    "1 séance": {
+     "alpha": 0.0547,
+     "sigma_robots": 0.01877,
+     "spread_robots": 0.01438,
+     "spread_ticks_robots": 119.821,
+     "impact_exponent": 0.829,
+     "Y_by_R": {
+      "0.1": 1.103,
+      "0.25": 1.132,
+      "0.5": 1.48,
+      "1.0": 2.388
+     },
+     "Y_mean": 1.526,
+     "impact_se_ticks": {
+      "0.1": 12.557,
+      "0.25": 13.702,
+      "0.5": 16.781,
+      "1.0": 25.082
+     }
+    },
+    "5 séances": {
+     "alpha": 0.0251,
+     "sigma_robots": 0.0221,
+     "spread_robots": 0.02445,
+     "spread_ticks_robots": 203.63,
+     "impact_exponent": 1.011,
+     "Y_by_R": {
+      "0.1": 0.657,
+      "0.25": 0.697,
+      "0.5": 1.475,
+      "1.0": 1.922
+     },
+     "Y_mean": 1.188,
+     "impact_se_ticks": {
+      "0.1": 14.547,
+      "0.25": 14.786,
+      "0.5": 16.838,
+      "1.0": 25.687
+     }
+    }
+   }
+  },
+  {
+   "label": "AMEN BANK",
+   "ticker": "AMENBANK",
+   "liquidity": "moyen",
+   "trades_per_session": 11.4,
+   "sigma": 0.01121,
+   "spread_measured": 0.00744,
+   "tick_rel": 0.000386,
+   "by_lifetime": {
+    "5 min": {
+     "alpha": 23.5143,
+     "sigma_robots": 0.01079,
+     "spread_robots": 0.00088,
+     "spread_ticks_robots": 2.29,
+     "impact_exponent": 0.069,
+     "Y_by_R": {
+      "0.1": -0.054,
+      "0.25": 0.549,
+      "0.5": 0.339,
+      "1.0": 0.302
+     },
+     "Y_mean": 0.284,
+     "impact_se_ticks": {
+      "0.1": 1.655,
+      "0.25": 2.582,
+      "0.5": 2.428,
+      "1.0": 3.02
+     }
+    },
+    "30 min": {
+     "alpha": 1.7125,
+     "sigma_robots": 0.01212,
+     "spread_robots": 0.00318,
+     "spread_ticks_robots": 8.234,
+     "impact_exponent": 1.093,
+     "Y_by_R": {
+      "0.1": 0.262,
+      "0.25": 0.575,
+      "0.5": 0.521,
+      "1.0": 1.206
+     },
+     "Y_mean": 0.641,
+     "impact_se_ticks": {
+      "0.1": 2.393,
+      "0.25": 2.939,
+      "0.5": 2.945,
+      "1.0": 3.018
+     }
+    },
+    "1 séance": {
+     "alpha": 0.1889,
+     "sigma_robots": 0.01198,
+     "spread_robots": 0.00908,
+     "spread_ticks_robots": 23.516,
+     "impact_exponent": 1.056,
+     "Y_by_R": {
+      "0.1": 0.574,
+      "0.25": 0.934,
+      "0.5": 1.503,
+      "1.0": 2.002
+     },
+     "Y_mean": 1.253,
+     "impact_se_ticks": {
+      "0.1": 2.306,
+      "0.25": 2.625,
+      "0.5": 3.891,
+      "1.0": 4.768
+     }
+    },
+    "5 séances": {
+     "alpha": 0.0982,
+     "sigma_robots": 0.01049,
+     "spread_robots": 0.01239,
+     "spread_ticks_robots": 32.097,
+     "impact_exponent": 1.239,
+     "Y_by_R": {
+      "0.1": 0.303,
+      "0.25": 0.731,
+      "0.5": 1.11,
+      "1.0": 1.689
+     },
+     "Y_mean": 0.958,
+     "impact_se_ticks": {
+      "0.1": 2.324,
+      "0.25": 2.234,
+      "0.5": 2.708,
+      "1.0": 3.875
+     }
+    }
+   }
+  },
+  {
+   "label": "ATB",
+   "ticker": "ATB",
+   "liquidity": "liquide",
+   "trades_per_session": 14.6,
+   "sigma": 0.01631,
+   "spread_measured": 0.00867,
+   "tick_rel": 0.003226,
+   "by_lifetime": {
+    "5 min": {
+     "alpha": 1582.8759,
+     "sigma_robots": 0.0,
+     "spread_robots": 0.00323,
+     "spread_ticks_robots": 1.0,
+     "impact_exponent": NaN,
+     "Y_by_R": {
+      "0.1": NaN
+     },
+     "Y_mean": NaN,
+     "impact_se_ticks": {
+      "0.1": 0.0,
+      "0.25": 0.0,
+      "0.5": 0.0,
+      "1.0": 0.0
+     }
+    },
+    "30 min": {
+     "alpha": 284.7666,
+     "sigma_robots": 0.0,
+     "spread_robots": 0.00323,
+     "spread_ticks_robots": 1.0,
+     "impact_exponent": NaN,
+     "Y_by_R": {
+      "0.1": NaN
+     },
+     "Y_mean": NaN,
+     "impact_se_ticks": {
+      "0.1": 0.0,
+      "0.25": 0.0,
+      "0.5": 0.0,
+      "1.0": 0.0
+     }
+    },
+    "1 séance": {
+     "alpha": 1.3314,
+     "sigma_robots": 0.01584,
+     "spread_robots": 0.01393,
+     "spread_ticks_robots": 4.32,
+     "impact_exponent": 1.151,
+     "Y_by_R": {
+      "0.1": 0.527,
+      "0.25": 1.207,
+      "0.5": 1.407,
+      "1.0": 2.565
+     },
+     "Y_mean": 1.426,
+     "impact_se_ticks": {
+      "0.1": 0.39,
+      "0.25": 0.48,
+      "0.5": 0.5,
+      "1.0": 0.972
+     }
+    },
+    "5 séances": {
+     "alpha": 0.732,
+     "sigma_robots": 0.01537,
+     "spread_robots": 0.01823,
+     "spread_ticks_robots": 5.651,
+     "impact_exponent": 1.146,
+     "Y_by_R": {
+      "0.1": 0.335,
+      "0.25": 0.832,
+      "0.5": 1.215,
+      "1.0": 1.472
+     },
+     "Y_mean": 0.964,
+     "impact_se_ticks": {
+      "0.1": 0.381,
+      "0.25": 0.442,
+      "0.5": 0.467,
+      "1.0": 0.396
+     }
+    }
+   }
+  },
+  {
+   "label": "UIB",
+   "ticker": "UIB",
+   "liquidity": "liquide",
+   "trades_per_session": 14.6,
+   "sigma": 0.01355,
+   "spread_measured": 0.00677,
+   "tick_rel": 0.000453,
+   "by_lifetime": {
+    "5 min": {
+     "alpha": 23.1235,
+     "sigma_robots": 0.01321,
+     "spread_robots": 0.00109,
+     "spread_ticks_robots": 2.399,
+     "impact_exponent": 0.711,
+     "Y_by_R": {
+      "0.1": 0.426,
+      "0.25": 0.144,
+      "0.5": 0.537,
+      "1.0": 0.514
+     },
+     "Y_mean": 0.405,
+     "impact_se_ticks": {
+      "0.1": 2.06,
+      "0.25": 2.445,
+      "0.5": 2.669,
+      "1.0": 2.779
+     }
+    },
+    "30 min": {
+     "alpha": 1.9449,
+     "sigma_robots": 0.01287,
+     "spread_robots": 0.00353,
+     "spread_ticks_robots": 7.79,
+     "impact_exponent": 1.432,
+     "Y_by_R": {
+      "0.1": 0.156,
+      "0.25": 1.006,
+      "0.5": 1.306,
+      "1.0": 1.384
+     },
+     "Y_mean": 0.963,
+     "impact_se_ticks": {
+      "0.1": 2.083,
+      "0.25": 2.905,
+      "0.5": 2.887,
+      "1.0": 2.943
+     }
+    },
+    "1 séance": {
+     "alpha": 0.2271,
+     "sigma_robots": 0.01273,
+     "spread_robots": 0.01042,
+     "spread_ticks_robots": 22.977,
+     "impact_exponent": 1.224,
+     "Y_by_R": {
+      "0.1": 0.449,
+      "0.25": 0.588,
+      "0.5": 1.375,
+      "1.0": 2.177
+     },
+     "Y_mean": 1.147,
+     "impact_se_ticks": {
+      "0.1": 2.6,
+      "0.25": 2.605,
+      "0.5": 2.695,
+      "1.0": 3.701
+     }
+    },
+    "5 séances": {
+     "alpha": 0.1103,
+     "sigma_robots": 0.01437,
+     "spread_robots": 0.01576,
+     "spread_ticks_robots": 34.757,
+     "impact_exponent": 1.089,
+     "Y_by_R": {
+      "0.1": 0.395,
+      "0.25": 0.982,
+      "0.5": 1.338,
+      "1.0": 1.531
+     },
+     "Y_mean": 1.061,
+     "impact_se_ticks": {
+      "0.1": 2.343,
+      "0.25": 2.827,
+      "0.5": 2.882,
+      "1.0": 4.262
+     }
+    }
+   }
+  },
+  {
+   "label": "ATL",
+   "ticker": "ATL",
+   "liquidity": "moyen",
+   "trades_per_session": 10.3,
+   "sigma": 0.01679,
+   "spread_measured": 0.01165,
+   "tick_rel": 0.004608,
+   "by_lifetime": {
+    "5 min": {
+     "alpha": 2350.3617,
+     "sigma_robots": 0.0,
+     "spread_robots": 0.00461,
+     "spread_ticks_robots": 1.0,
+     "impact_exponent": NaN,
+     "Y_by_R": {
+      "0.1": NaN
+     },
+     "Y_mean": NaN,
+     "impact_se_ticks": {
+      "0.1": 0.0,
+      "0.25": 0.0,
+      "0.5": 0.0,
+      "1.0": 0.0
+     }
+    },
+    "30 min": {
+     "alpha": 875.7212,
+     "sigma_robots": 0.0,
+     "spread_robots": 0.00461,
+     "spread_ticks_robots": 1.0,
+     "impact_exponent": NaN,
+     "Y_by_R": {
+      "0.1": NaN
+     },
+     "Y_mean": NaN,
+     "impact_se_ticks": {
+      "0.1": 0.0,
+      "0.25": 0.0,
+      "0.5": 0.0,
+      "1.0": 0.0
+     }
+    },
+    "1 séance": {
+     "alpha": 1.4577,
+     "sigma_robots": 0.01625,
+     "spread_robots": 0.01455,
+     "spread_ticks_robots": 3.157,
+     "impact_exponent": 1.058,
+     "Y_by_R": {
+      "0.1": 0.531,
+      "0.25": 0.58,
+      "0.5": 1.234,
+      "1.0": 1.75
+     },
+     "Y_mean": 1.024,
+     "impact_se_ticks": {
+      "0.1": 0.214,
+      "0.25": 0.332,
+      "0.5": 0.347,
+      "1.0": 0.624
+     }
+    },
+    "5 séances": {
+     "alpha": 0.7195,
+     "sigma_robots": 0.01572,
+     "spread_robots": 0.02024,
+     "spread_ticks_robots": 4.391,
+     "impact_exponent": 0.985,
+     "Y_by_R": {
+      "0.1": 0.44,
+      "0.25": 0.598,
+      "0.5": 1.099,
+      "1.0": 1.235
+     },
+     "Y_mean": 0.843,
+     "impact_se_ticks": {
+      "0.1": 0.236,
+      "0.25": 0.286,
+      "0.5": 0.316,
+      "1.0": 0.352
+     }
+    }
+   }
+  },
+  {
+   "label": "SOTETEL",
+   "ticker": "SOTETEL",
+   "liquidity": "liquide",
+   "trades_per_session": 24.5,
+   "sigma": 0.021,
+   "spread_measured": 0.0084,
+   "tick_rel": 0.002632,
+   "by_lifetime": {
+    "5 min": {
+     "alpha": 89.3915,
+     "sigma_robots": 0.01939,
+     "spread_robots": 0.00314,
+     "spread_ticks_robots": 1.191,
+     "impact_exponent": 1.963,
+     "Y_by_R": {
+      "0.1": 0.029,
+      "0.25": 0.28,
+      "0.5": 0.729,
+      "1.0": 0.782
+     },
+     "Y_mean": 0.455,
+     "impact_se_ticks": {
+      "0.1": 0.558,
+      "0.25": 0.616,
+      "0.5": 0.653,
+      "1.0": 0.757
+     }
+    },
+    "30 min": {
+     "alpha": 7.5949,
+     "sigma_robots": 0.02316,
+     "spread_robots": 0.00758,
+     "spread_ticks_robots": 2.88,
+     "impact_exponent": 1.13,
+     "Y_by_R": {
+      "0.1": 0.519,
+      "0.25": 0.965,
+      "0.5": 1.579,
+      "1.0": 2.16
+     },
+     "Y_mean": 1.306,
+     "impact_se_ticks": {
+      "0.1": 0.742,
+      "0.25": 0.851,
+      "0.5": 0.881,
+      "1.0": 0.979
+     }
+    },
+    "1 séance": {
+     "alpha": 1.2685,
+     "sigma_robots": 0.02109,
+     "spread_robots": 0.01708,
+     "spread_ticks_robots": 6.491,
+     "impact_exponent": 1.025,
+     "Y_by_R": {
+      "0.1": 0.938,
+      "0.25": 1.24,
+      "0.5": 2.317,
+      "1.0": 2.915
+     },
+     "Y_mean": 1.853,
+     "impact_se_ticks": {
+      "0.1": 0.655,
+      "0.25": 0.72,
+      "0.5": 0.807,
+      "1.0": 1.464
+     }
+    },
+    "5 séances": {
+     "alpha": 0.7481,
+     "sigma_robots": 0.02015,
+     "spread_robots": 0.02327,
+     "spread_ticks_robots": 8.843,
+     "impact_exponent": 0.734,
+     "Y_by_R": {
+      "0.1": 1.056,
+      "0.25": 1.267,
+      "0.5": 1.545,
+      "1.0": 1.791
+     },
+     "Y_mean": 1.415,
+     "impact_se_ticks": {
+      "0.1": 0.63,
+      "0.25": 0.65,
+      "0.5": 0.683,
+      "1.0": 0.621
+     }
+    }
+   }
+  },
+  {
+   "label": "SOTUVER",
+   "ticker": "SOTUVER",
+   "liquidity": "liquide",
+   "trades_per_session": 26.7,
+   "sigma": 0.01519,
+   "spread_measured": 0.00514,
+   "tick_rel": 0.001227,
+   "by_lifetime": {
+    "5 min": {
+     "alpha": 54.116,
+     "sigma_robots": 0.01608,
+     "spread_robots": 0.00185,
+     "spread_ticks_robots": 1.511,
+     "impact_exponent": 1.044,
+     "Y_by_R": {
+      "0.1": 0.154,
+      "0.25": 0.753,
+      "0.5": 0.506,
+      "1.0": 0.64
+     },
+     "Y_mean": 0.513,
+     "impact_se_ticks": {
+      "0.1": 1.074,
+      "0.25": 1.198,
+      "0.5": 1.245,
+      "1.0": 1.222
+     }
+    },
+    "30 min": {
+     "alpha": 5.9743,
+     "sigma_robots": 0.01373,
+     "spread_robots": 0.00449,
+     "spread_ticks_robots": 3.656,
+     "impact_exponent": 1.218,
+     "Y_by_R": {
+      "0.1": 0.454,
+      "0.25": 1.28,
+      "0.5": 1.839,
+      "1.0": 2.399
+     },
+     "Y_mean": 1.493,
+     "impact_se_ticks": {
+      "0.1": 0.948,
+      "0.25": 1.034,
+      "0.5": 1.232,
+      "1.0": 1.177
+     }
+    },
+    "1 séance": {
+     "alpha": 0.8506,
+     "sigma_robots": 0.01493,
+     "spread_robots": 0.0125,
+     "spread_ticks_robots": 10.187,
+     "impact_exponent": 1.172,
+     "Y_by_R": {
+      "0.1": 0.659,
+      "0.25": 1.457,
+      "0.5": 1.97,
+      "1.0": 3.234
+     },
+     "Y_mean": 1.83,
+     "impact_se_ticks": {
+      "0.1": 1.021,
+      "0.25": 1.067,
+      "0.5": 1.193,
+      "1.0": 1.721
+     }
+    },
+    "5 séances": {
+     "alpha": 0.5306,
+     "sigma_robots": 0.01504,
+     "spread_robots": 0.01595,
+     "spread_ticks_robots": 13.001,
+     "impact_exponent": 0.796,
+     "Y_by_R": {
+      "0.1": 0.806,
+      "0.25": 1.066,
+      "0.5": 1.441,
+      "1.0": 1.538
+     },
+     "Y_mean": 1.213,
+     "impact_se_ticks": {
+      "0.1": 1.081,
+      "0.25": 0.954,
+      "0.5": 0.988,
+      "1.0": 0.955
+     }
+    }
+   }
+  },
+  {
+   "label": "SOTUMAG",
+   "ticker": "SOTUMAG",
+   "liquidity": "liquide",
+   "trades_per_session": 20.2,
+   "sigma": 0.01471,
+   "spread_measured": 0.00761,
+   "tick_rel": 0.003145,
+   "by_lifetime": {
+    "5 min": {
+     "alpha": 2145.4473,
+     "sigma_robots": 0.0,
+     "spread_robots": 0.00314,
+     "spread_ticks_robots": 1.0,
+     "impact_exponent": NaN,
+     "Y_by_R": {
+      "0.1": NaN
+     },
+     "Y_mean": NaN,
+     "impact_se_ticks": {
+      "0.1": 0.0,
+      "0.25": 0.0,
+      "0.5": 0.0,
+      "1.0": 0.0
+     }
+    },
+    "30 min": {
+     "alpha": 13.1834,
+     "sigma_robots": 0.0142,
+     "spread_robots": 0.00562,
+     "spread_ticks_robots": 1.787,
+     "impact_exponent": 0.728,
+     "Y_by_R": {
+      "0.1": 1.11,
+      "0.25": 0.967,
+      "0.5": 1.427,
+      "1.0": 1.786
+     },
+     "Y_mean": 1.322,
+     "impact_se_ticks": {
+      "0.1": 0.383,
+      "0.25": 0.411,
+      "0.5": 0.49,
+      "1.0": 0.463
+     }
+    },
+    "1 séance": {
+     "alpha": 1.6919,
+     "sigma_robots": 0.01626,
+     "spread_robots": 0.01368,
+     "spread_ticks_robots": 4.349,
+     "impact_exponent": 1.315,
+     "Y_by_R": {
+      "0.1": 0.375,
+      "0.25": 1.219,
+      "0.5": 1.441,
+      "1.0": 2.71
+     },
+     "Y_mean": 1.436,
+     "impact_se_ticks": {
+      "0.1": 0.434,
+      "0.25": 0.443,
+      "0.5": 0.508,
+      "1.0": 1.22
+     }
+    },
+    "5 séances": {
+     "alpha": 0.9565,
+     "sigma_robots": 0.01589,
+     "spread_robots": 0.01821,
+     "spread_ticks_robots": 5.792,
+     "impact_exponent": 1.059,
+     "Y_by_R": {
+      "0.1": 0.437,
+      "0.25": 0.841,
+      "0.5": 1.248,
+      "1.0": 1.553
+     },
+     "Y_mean": 1.02,
+     "impact_se_ticks": {
+      "0.1": 0.373,
+      "0.25": 0.432,
+      "0.5": 0.424,
+      "1.0": 0.495
+     }
+    }
+   }
+  },
+  {
+   "label": "SIAME",
+   "ticker": "SIAME",
+   "liquidity": "liquide",
+   "trades_per_session": 14.7,
+   "sigma": 0.01497,
+   "spread_measured": 0.00983,
+   "tick_rel": 0.002857,
+   "by_lifetime": {
+    "5 min": {
+     "alpha": 1545.8174,
+     "sigma_robots": 0.0,
+     "spread_robots": 0.00286,
+     "spread_ticks_robots": 1.0,
+     "impact_exponent": NaN,
+     "Y_by_R": {
+      "0.1": NaN
+     },
+     "Y_mean": NaN,
+     "impact_se_ticks": {
+      "0.1": 0.0,
+      "0.25": 0.0,
+      "0.5": 0.0,
+      "1.0": 0.0
+     }
+    },
+    "30 min": {
+     "alpha": 354.0893,
+     "sigma_robots": 0.0,
+     "spread_robots": 0.00286,
+     "spread_ticks_robots": 1.0,
+     "impact_exponent": NaN,
+     "Y_by_R": {
+      "0.1": NaN
+     },
+     "Y_mean": NaN,
+     "impact_se_ticks": {
+      "0.1": 0.0,
+      "0.25": 0.0,
+      "0.5": 0.0,
+      "1.0": 0.0
+     }
+    },
+    "1 séance": {
+     "alpha": 1.3269,
+     "sigma_robots": 0.01479,
+     "spread_robots": 0.01284,
+     "spread_ticks_robots": 4.492,
+     "impact_exponent": 1.526,
+     "Y_by_R": {
+      "0.1": 0.168,
+      "0.25": 1.231,
+      "0.5": 1.417,
+      "1.0": 1.977
+     },
+     "Y_mean": 1.198,
+     "impact_se_ticks": {
+      "0.1": 0.406,
+      "0.25": 0.51,
+      "0.5": 0.489,
+      "1.0": 0.57
+     }
+    },
+    "5 séances": {
+     "alpha": 0.6847,
+     "sigma_robots": 0.01412,
+     "spread_robots": 0.01765,
+     "spread_ticks_robots": 6.176,
+     "impact_exponent": 0.824,
+     "Y_by_R": {
+      "0.1": 0.747,
+      "0.25": 0.855,
+      "0.5": 1.188,
+      "1.0": 1.542
+     },
+     "Y_mean": 1.083,
+     "impact_se_ticks": {
+      "0.1": 0.352,
+      "0.25": 0.44,
+      "0.5": 0.46,
+      "1.0": 0.448
+     }
+    }
+   }
+  },
+  {
+   "label": "SOMOCER",
+   "ticker": "SOMOCER",
+   "liquidity": "moyen",
+   "trades_per_session": 32.5,
+   "sigma": 0.01681,
+   "spread_measured": 0.01437,
+   "tick_rel": 0.010638,
+   "by_lifetime": {
+    "5 min": {
+     "alpha": 26602.1956,
+     "sigma_robots": 0.0,
+     "spread_robots": 0.01064,
+     "spread_ticks_robots": 1.0,
+     "impact_exponent": NaN,
+     "Y_by_R": {
+      "0.1": NaN
+     },
+     "Y_mean": NaN,
+     "impact_se_ticks": {
+      "0.1": 0.0,
+      "0.25": 0.0,
+      "0.5": 0.0,
+      "1.0": 0.0
+     }
+    },
+    "30 min": {
+     "alpha": 42.5573,
+     "sigma_robots": 0.01613,
+     "spread_robots": 0.01188,
+     "spread_ticks_robots": 1.117,
+     "impact_exponent": 1.03,
+     "Y_by_R": {
+      "0.1": 0.777,
+      "0.25": 1.573,
+      "0.5": 1.746,
+      "1.0": 2.834
+     },
+     "Y_mean": 1.733,
+     "impact_se_ticks": {
+      "0.1": 0.105,
+      "0.25": 0.136,
+      "0.5": 0.156,
+      "1.0": 0.177
+     }
+    },
+    "1 séance": {
+     "alpha": 7.6875,
+     "sigma_robots": 0.01715,
+     "spread_robots": 0.01917,
+     "spread_ticks_robots": 1.802,
+     "impact_exponent": 0.914,
+     "Y_by_R": {
+      "0.1": 0.946,
+      "0.25": 1.783,
+      "0.5": 1.912,
+      "1.0": 2.59
+     },
+     "Y_mean": 1.808,
+     "impact_se_ticks": {
+      "0.1": 0.128,
+      "0.25": 0.147,
+      "0.5": 0.171,
+      "1.0": 0.155
+     }
+    },
+    "5 séances": {
+     "alpha": 37.8955,
+     "sigma_robots": 0.0,
+     "spread_robots": 0.01064,
+     "spread_ticks_robots": 1.0,
+     "impact_exponent": NaN,
+     "Y_by_R": {
+      "0.1": NaN
+     },
+     "Y_mean": NaN,
+     "impact_se_ticks": {
+      "0.1": 0.0,
+      "0.25": 0.0,
+      "0.5": 0.0,
+      "1.0": 0.0
+     }
+    }
+   }
+  },
+  {
+   "label": "GIF-FILTER",
+   "ticker": "GIFFILTE",
+   "liquidity": "moyen",
+   "trades_per_session": 10.4,
+   "sigma": 0.02476,
+   "spread_measured": 0.02461,
+   "tick_rel": 0.016949,
+   "by_lifetime": {
+    "5 min": {
+     "alpha": 20798.9279,
+     "sigma_robots": 0.0,
+     "spread_robots": 0.01695,
+     "spread_ticks_robots": 1.0,
+     "impact_exponent": NaN,
+     "Y_by_R": {
+      "0.1": NaN
+     },
+     "Y_mean": NaN,
+     "impact_se_ticks": {
+      "0.1": 0.0,
+      "0.25": 0.0,
+      "0.5": 0.0,
+      "1.0": 0.0
+     }
+    },
+    "30 min": {
+     "alpha": 795.0189,
+     "sigma_robots": 0.0,
+     "spread_robots": 0.01695,
+     "spread_ticks_robots": 1.0,
+     "impact_exponent": NaN,
+     "Y_by_R": {
+      "0.1": NaN
+     },
+     "Y_mean": NaN,
+     "impact_se_ticks": {
+      "0.1": 0.0,
+      "0.25": 0.0,
+      "0.5": 0.0,
+      "1.0": 0.0
+     }
+    },
+    "1 séance": {
+     "alpha": 3.5805,
+     "sigma_robots": 0.02367,
+     "spread_robots": 0.02809,
+     "spread_ticks_robots": 1.657,
+     "impact_exponent": 0.98,
+     "Y_by_R": {
+      "0.1": 0.589,
+      "0.25": 0.777,
+      "0.5": 1.246,
+      "1.0": 1.719
+     },
+     "Y_mean": 1.083,
+     "impact_se_ticks": {
+      "0.1": 0.091,
+      "0.25": 0.127,
+      "0.5": 0.123,
+      "1.0": 0.139
+     }
+    },
+    "5 séances": {
+     "alpha": 1.8278,
+     "sigma_robots": 0.02428,
+     "spread_robots": 0.03492,
+     "spread_ticks_robots": 2.06,
+     "impact_exponent": 1.148,
+     "Y_by_R": {
+      "0.1": 0.292,
+      "0.25": 0.67,
+      "0.5": 1.212,
+      "1.0": 1.206
+     },
+     "Y_mean": 0.845,
+     "impact_se_ticks": {
+      "0.1": 0.087,
+      "0.25": 0.111,
+      "0.5": 0.114,
+      "1.0": 0.122
+     }
+    }
+   }
+  },
+  {
+   "label": "ASSAD",
+   "ticker": "ASSAD",
+   "liquidity": "liquide",
+   "trades_per_session": 23.7,
+   "sigma": 0.02527,
+   "spread_measured": 0.00918,
+   "tick_rel": 0.002222,
+   "by_lifetime": {
+    "5 min": {
+     "alpha": 71.1344,
+     "sigma_robots": 0.02155,
+     "spread_robots": 0.00289,
+     "spread_ticks_robots": 1.299,
+     "impact_exponent": 0.749,
+     "Y_by_R": {
+      "0.1": 0.501,
+      "0.25": 0.497,
+      "0.5": 0.668,
+      "1.0": 0.871
+     },
+     "Y_mean": 0.634,
+     "impact_se_ticks": {
+      "0.1": 0.704,
+      "0.25": 0.855,
+      "0.5": 0.883,
+      "1.0": 0.842
+     }
+    },
+    "30 min": {
+     "alpha": 5.8454,
+     "sigma_robots": 0.02441,
+     "spread_robots": 0.00778,
+     "spread_ticks_robots": 3.502,
+     "impact_exponent": 0.921,
+     "Y_by_R": {
+      "0.1": 0.795,
+      "0.25": 1.07,
+      "0.5": 1.235,
+      "1.0": 2.232
+     },
+     "Y_mean": 1.333,
+     "impact_se_ticks": {
+      "0.1": 0.888,
+      "0.25": 1.251,
+      "0.5": 1.151,
+      "1.0": 1.101
+     }
+    },
+    "1 séance": {
+     "alpha": 0.7853,
+     "sigma_robots": 0.02691,
+     "spread_robots": 0.02232,
+     "spread_ticks_robots": 10.045,
+     "impact_exponent": 1.249,
+     "Y_by_R": {
+      "0.1": 0.618,
+      "0.25": 1.223,
+      "0.5": 2.082,
+      "1.0": 3.452
+     },
+     "Y_mean": 1.844,
+     "impact_se_ticks": {
+      "0.1": 1.05,
+      "0.25": 1.153,
+      "0.5": 1.264,
+      "1.0": 2.901
+     }
+    },
+    "5 séances": {
+     "alpha": 0.5154,
+     "sigma_robots": 0.02418,
+     "spread_robots": 0.02703,
+     "spread_ticks_robots": 12.165,
+     "impact_exponent": 0.913,
+     "Y_by_R": {
+      "0.1": 0.617,
+      "0.25": 1.168,
+      "0.5": 1.463,
+      "1.0": 1.588
+     },
+     "Y_mean": 1.209,
+     "impact_se_ticks": {
+      "0.1": 0.898,
+      "0.25": 0.837,
+      "0.5": 0.928,
+      "1.0": 0.994
+     }
+    }
+   }
+  },
+  {
+   "label": "ADWYA",
+   "ticker": "ADWYA",
+   "liquidity": "liquide",
+   "trades_per_session": 18.0,
+   "sigma": 0.01663,
+   "spread_measured": 0.00945,
+   "tick_rel": 0.00213,
+   "by_lifetime": {
+    "5 min": {
+     "alpha": 908.4645,
+     "sigma_robots": 0.0,
+     "spread_robots": 0.00213,
+     "spread_ticks_robots": 1.0,
+     "impact_exponent": NaN,
+     "Y_by_R": {
+      "0.1": NaN
+     },
+     "Y_mean": NaN,
+     "impact_se_ticks": {
+      "0.1": 0.0,
+      "0.25": 0.0,
+      "0.5": 0.0,
+      "1.0": 0.0
+     }
+    },
+    "30 min": {
+     "alpha": 8.4279,
+     "sigma_robots": 0.01561,
+     "spread_robots": 0.00509,
+     "spread_ticks_robots": 2.388,
+     "impact_exponent": 1.042,
+     "Y_by_R": {
+      "0.1": 0.458,
+      "0.25": 0.564,
+      "0.5": 1.01,
+      "1.0": 1.524
+     },
+     "Y_mean": 0.889,
+     "impact_se_ticks": {
+      "0.1": 0.501,
+      "0.25": 0.675,
+      "0.5": 0.698,
+      "1.0": 0.8
+     }
+    },
+    "1 séance": {
+     "alpha": 0.6863,
+     "sigma_robots": 0.03891,
+     "spread_robots": 0.02011,
+     "spread_ticks_robots": 9.441,
+     "impact_exponent": 1.684,
+     "Y_by_R": {
+      "0.1": 0.219,
+      "0.25": 1.148,
+      "0.5": 1.68,
+      "1.0": 3.712
+     },
+     "Y_mean": 1.69,
+     "impact_se_ticks": {
+      "0.1": 2.343,
+      "0.25": 2.074,
+      "0.5": 2.638,
+      "1.0": 4.995
+     }
+    },
+    "5 séances": {
+     "alpha": 0.5531,
+     "sigma_robots": 0.01606,
+     "spread_robots": 0.01912,
+     "spread_ticks_robots": 8.975,
+     "impact_exponent": 1.109,
+     "Y_by_R": {
+      "0.1": 0.406,
+      "0.25": 1.005,
+      "0.5": 1.227,
+      "1.0": 1.729
+     },
+     "Y_mean": 1.091,
+     "impact_se_ticks": {
+      "0.1": 0.591,
+      "0.25": 0.616,
+      "0.5": 0.636,
+      "1.0": 0.625
+     }
+    }
+   }
+  },
+  {
+   "label": "TPR",
+   "ticker": "TPR",
+   "liquidity": "liquide",
+   "trades_per_session": 15.6,
+   "sigma": 0.01362,
+   "spread_measured": 0.00738,
+   "tick_rel": 0.002273,
+   "by_lifetime": {
+    "5 min": {
+     "alpha": 1267.8141,
+     "sigma_robots": 0.0,
+     "spread_robots": 0.00227,
+     "spread_ticks_robots": 1.0,
+     "impact_exponent": NaN,
+     "Y_by_R": {
+      "0.1": NaN
+     },
+     "Y_mean": NaN,
+     "impact_se_ticks": {
+      "0.1": 0.0,
+      "0.25": 0.0,
+      "0.5": 0.0,
+      "1.0": 0.0
+     }
+    },
+    "30 min": {
+     "alpha": 266.127,
+     "sigma_robots": 0.0,
+     "spread_robots": 0.00227,
+     "spread_ticks_robots": 1.0,
+     "impact_exponent": NaN,
+     "Y_by_R": {
+      "0.1": NaN
+     },
+     "Y_mean": NaN,
+     "impact_se_ticks": {
+      "0.1": 0.0,
+      "0.25": 0.0,
+      "0.5": 0.0,
+      "1.0": 0.0
+     }
+    },
+    "1 séance": {
+     "alpha": 1.2451,
+     "sigma_robots": 0.01249,
+     "spread_robots": 0.01099,
+     "spread_ticks_robots": 4.834,
+     "impact_exponent": 0.856,
+     "Y_by_R": {
+      "0.1": 1.076,
+      "0.25": 0.838,
+      "0.5": 1.483,
+      "1.0": 2.299
+     },
+     "Y_mean": 1.424,
+     "impact_se_ticks": {
+      "0.1": 0.451,
+      "0.25": 0.513,
+      "0.5": 0.561,
+      "1.0": 0.892
+     }
+    },
+    "5 séances": {
+     "alpha": 0.6094,
+     "sigma_robots": 0.01383,
+     "spread_robots": 0.01637,
+     "spread_ticks_robots": 7.204,
+     "impact_exponent": 1.235,
+     "Y_by_R": {
+      "0.1": 0.301,
+      "0.25": 0.899,
+      "0.5": 1.356,
+      "1.0": 1.628
+     },
+     "Y_mean": 1.046,
+     "impact_se_ticks": {
+      "0.1": 0.523,
+      "0.25": 0.542,
+      "0.5": 0.539,
+      "1.0": 0.775
+     }
+    }
+   }
+  },
+  {
+   "label": "SOPAT",
+   "ticker": "SOPAT",
+   "liquidity": "moyen",
+   "trades_per_session": 12.1,
+   "sigma": 0.02224,
+   "spread_measured": 0.01704,
+   "tick_rel": 0.006897,
+   "by_lifetime": {
+    "5 min": {
+     "alpha": 3374.7633,
+     "sigma_robots": 0.0,
+     "spread_robots": 0.0069,
+     "spread_ticks_robots": 1.0,
+     "impact_exponent": NaN,
+     "Y_by_R": {
+      "0.1": NaN
+     },
+     "Y_mean": NaN,
+     "impact_se_ticks": {
+      "0.1": 0.0,
+      "0.25": 0.0,
+      "0.5": 0.0,
+      "1.0": 0.0
+     }
+    },
+    "30 min": {
+     "alpha": 1060.984,
+     "sigma_robots": 0.0,
+     "spread_robots": 0.0069,
+     "spread_ticks_robots": 1.0,
+     "impact_exponent": NaN,
+     "Y_by_R": {
+      "0.1": NaN
+     },
+     "Y_mean": NaN,
+     "impact_se_ticks": {
+      "0.1": 0.0,
+      "0.25": 0.0,
+      "0.5": 0.0,
+      "1.0": 0.0
+     }
+    },
+    "1 séance": {
+     "alpha": 1.7381,
+     "sigma_robots": 0.02175,
+     "spread_robots": 0.02066,
+     "spread_ticks_robots": 2.996,
+     "impact_exponent": 1.265,
+     "Y_by_R": {
+      "0.1": 0.444,
+      "0.25": 0.674,
+      "0.5": 1.36,
+      "1.0": 2.496
+     },
+     "Y_mean": 1.243,
+     "impact_se_ticks": {
+      "0.1": 0.233,
+      "0.25": 0.27,
+      "0.5": 0.326,
+      "1.0": 0.811
+     }
+    },
+    "5 séances": {
+     "alpha": 0.9793,
+     "sigma_robots": 0.02055,
+     "spread_robots": 0.02557,
+     "spread_ticks_robots": 3.707,
+     "impact_exponent": 0.738,
+     "Y_by_R": {
+      "0.1": 0.727,
+      "0.25": 0.943,
+      "0.5": 0.996,
+      "1.0": 1.304
+     },
+     "Y_mean": 0.993,
+     "impact_se_ticks": {
+      "0.1": 0.188,
+      "0.25": 0.242,
+      "0.5": 0.26,
+      "1.0": 0.256
+     }
+    }
+   }
+  },
+  {
+   "label": "ARTES",
+   "ticker": "ARTES",
+   "liquidity": "liquide",
+   "trades_per_session": 14.5,
+   "sigma": 0.01458,
+   "spread_measured": 0.00835,
+   "tick_rel": 0.001695,
+   "by_lifetime": {
+    "5 min": {
+     "alpha": 77.5443,
+     "sigma_robots": 0.01473,
+     "spread_robots": 0.00203,
+     "spread_ticks_robots": 1.199,
+     "impact_exponent": 1.457,
+     "Y_by_R": {
+      "0.1": 0.067,
+      "0.25": 0.134,
+      "0.5": 0.597,
+      "1.0": 0.458
+     },
+     "Y_mean": 0.314,
+     "impact_se_ticks": {
+      "0.1": 0.498,
+      "0.25": 0.637,
+      "0.5": 0.767,
+      "1.0": 0.831
+     }
+    },
+    "30 min": {
+     "alpha": 6.3701,
+     "sigma_robots": 0.01459,
+     "spread_robots": 0.00469,
+     "spread_ticks_robots": 2.766,
+     "impact_exponent": 0.823,
+     "Y_by_R": {
+      "0.1": 0.613,
+      "0.25": 0.928,
+      "0.5": 1.028,
+      "1.0": 1.331
+     },
+     "Y_mean": 0.975,
+     "impact_se_ticks": {
+      "0.1": 0.69,
+      "0.25": 0.738,
+      "0.5": 0.869,
+      "1.0": 0.897
+     }
+    },
+    "1 séance": {
+     "alpha": 0.7706,
+     "sigma_robots": 0.01453,
+     "spread_robots": 0.01222,
+     "spread_ticks_robots": 7.211,
+     "impact_exponent": 0.86,
+     "Y_by_R": {
+      "0.1": 0.999,
+      "0.25": 1.101,
+      "0.5": 1.418,
+      "1.0": 2.342
+     },
+     "Y_mean": 1.465,
+     "impact_se_ticks": {
+      "0.1": 0.738,
+      "0.25": 0.775,
+      "0.5": 0.89,
+      "1.0": 1.723
+     }
+    },
+    "5 séances": {
+     "alpha": 0.4217,
+     "sigma_robots": 0.01413,
+     "spread_robots": 0.01536,
+     "spread_ticks_robots": 9.064,
+     "impact_exponent": 0.957,
+     "Y_by_R": {
+      "0.1": 0.525,
+      "0.25": 0.961,
+      "0.5": 1.187,
+      "1.0": 1.536
+     },
+     "Y_mean": 1.052,
+     "impact_se_ticks": {
+      "0.1": 0.571,
+      "0.25": 0.663,
+      "0.5": 0.74,
+      "1.0": 0.696
+     }
+    }
+   }
+  },
+  {
+   "label": "CARTHAGE CEMENT",
+   "ticker": "CARTHAGE",
+   "liquidity": "liquide",
+   "trades_per_session": 63.7,
+   "sigma": 0.0131,
+   "spread_measured": 0.00802,
+   "tick_rel": 0.005525,
+   "by_lifetime": {
+    "5 min": {
+     "alpha": 13410.674,
+     "sigma_robots": 0.0,
+     "spread_robots": 0.00552,
+     "spread_ticks_robots": 1.0,
+     "impact_exponent": NaN,
+     "Y_by_R": {
+      "0.1": NaN
+     },
+     "Y_mean": NaN,
+     "impact_se_ticks": {
+      "0.1": 0.0,
+      "0.25": 0.0,
+      "0.5": 0.0,
+      "1.0": 0.0
+     }
+    },
+    "30 min": {
+     "alpha": 40.6363,
+     "sigma_robots": 0.0137,
+     "spread_robots": 0.00745,
+     "spread_ticks_robots": 1.348,
+     "impact_exponent": 0.997,
+     "Y_by_R": {
+      "0.1": 1.39,
+      "0.25": 1.756,
+      "0.5": 2.745,
+      "1.0": 4.306
+     },
+     "Y_mean": 2.549,
+     "impact_se_ticks": {
+      "0.1": 0.21,
+      "0.25": 0.285,
+      "0.5": 0.264,
+      "1.0": 0.283
+     }
+    },
+    "1 séance": {
+     "alpha": 9.0544,
+     "sigma_robots": 0.01322,
+     "spread_robots": 0.01394,
+     "spread_ticks_robots": 2.524,
+     "impact_exponent": 1.059,
+     "Y_by_R": {
+      "0.1": 1.173,
+      "0.25": 2.021,
+      "0.5": 2.738,
+      "1.0": 4.372
+     },
+     "Y_mean": 2.576,
+     "impact_se_ticks": {
+      "0.1": 0.227,
+      "0.25": 0.229,
+      "0.5": 0.204,
+      "1.0": 0.329
+     }
+    },
+    "5 séances": {
+     "alpha": 6.7038,
+     "sigma_robots": 0.01277,
+     "spread_robots": 0.016,
+     "spread_ticks_robots": 2.896,
+     "impact_exponent": 0.601,
+     "Y_by_R": {
+      "0.1": 1.451,
+      "0.25": 1.242,
+      "0.5": 1.602,
+      "1.0": 1.754
+     },
+     "Y_mean": 1.512,
+     "impact_se_ticks": {
+      "0.1": 0.18,
+      "0.25": 0.175,
+      "0.5": 0.179,
+      "1.0": 0.175
+     }
+    }
+   }
+  },
+  {
+   "label": "TELNET HOLDING",
+   "ticker": "TELNETHO",
+   "liquidity": "liquide",
+   "trades_per_session": 27.6,
+   "sigma": 0.01492,
+   "spread_measured": 0.00463,
+   "tick_rel": 0.001198,
+   "by_lifetime": {
+    "5 min": {
+     "alpha": 55.4809,
+     "sigma_robots": 0.0158,
+     "spread_robots": 0.0018,
+     "spread_ticks_robots": 1.499,
+     "impact_exponent": 0.589,
+     "Y_by_R": {
+      "0.1": 0.506,
+      "0.25": 0.613,
+      "0.5": 0.446,
+      "1.0": 0.706
+     },
+     "Y_mean": 0.568,
+     "impact_se_ticks": {
+      "0.1": 1.157,
+      "0.25": 1.155,
+      "0.5": 1.22,
+      "1.0": 1.244
+     }
+    },
+    "30 min": {
+     "alpha": 5.5281,
+     "sigma_robots": 0.01453,
+     "spread_robots": 0.00472,
+     "spread_ticks_robots": 3.937,
+     "impact_exponent": 0.829,
+     "Y_by_R": {
+      "0.1": 1.105,
+      "0.25": 1.071,
+      "0.5": 1.328,
+      "1.0": 2.45
+     },
+     "Y_mean": 1.489,
+     "impact_se_ticks": {
+      "0.1": 1.183,
+      "0.25": 1.182,
+      "0.5": 1.334,
+      "1.0": 1.324
+     }
+    },
+    "1 séance": {
+     "alpha": 0.8431,
+     "sigma_robots": 0.01533,
+     "spread_robots": 0.01279,
+     "spread_ticks_robots": 10.681,
+     "impact_exponent": 1.038,
+     "Y_by_R": {
+      "0.1": 0.941,
+      "0.25": 1.484,
+      "0.5": 1.999,
+      "1.0": 3.35
+     },
+     "Y_mean": 1.944,
+     "impact_se_ticks": {
+      "0.1": 1.156,
+      "0.25": 1.215,
+      "0.5": 1.421,
+      "1.0": 2.413
+     }
+    },
+    "5 séances": {
+     "alpha": 0.4804,
+     "sigma_robots": 0.01643,
+     "spread_robots": 0.01778,
+     "spread_ticks_robots": 14.85,
+     "impact_exponent": 1.104,
+     "Y_by_R": {
+      "0.1": 0.423,
+      "0.25": 1.196,
+      "0.5": 1.462,
+      "1.0": 1.753
+     },
+     "Y_mean": 1.209,
+     "impact_se_ticks": {
+      "0.1": 1.177,
+      "0.25": 1.228,
+      "0.5": 1.205,
+      "1.0": 1.208
+     }
+    }
+   }
+  },
+  {
+   "label": "ONE TECH HOLDING",
+   "ticker": "ONETECHH",
+   "liquidity": "liquide",
+   "trades_per_session": 22.7,
+   "sigma": 0.01537,
+   "spread_measured": 0.00478,
+   "tick_rel": 0.000833,
+   "by_lifetime": {
+    "5 min": {
+     "alpha": 38.0555,
+     "sigma_robots": 0.016,
+     "spread_robots": 0.00151,
+     "spread_ticks_robots": 1.816,
+     "impact_exponent": 0.78,
+     "Y_by_R": {
+      "0.1": -0.065,
+      "0.25": 0.447,
+      "0.5": 0.588,
+      "1.0": 0.659
+     },
+     "Y_mean": 0.407,
+     "impact_se_ticks": {
+      "0.1": 1.409,
+      "0.25": 1.697,
+      "0.5": 1.711,
+      "1.0": 1.925
+     }
+    },
+    "30 min": {
+     "alpha": 3.4711,
+     "sigma_robots": 0.01522,
+     "spread_robots": 0.00456,
+     "spread_ticks_robots": 5.47,
+     "impact_exponent": 1.109,
+     "Y_by_R": {
+      "0.1": -0.025,
+      "0.25": 0.981,
+      "0.5": 1.378,
+      "1.0": 2.281
+     },
+     "Y_mean": 1.154,
+     "impact_se_ticks": {
+      "0.1": 1.749,
+      "0.25": 1.613,
+      "0.5": 1.612,
+      "1.0": 1.918
+     }
+    },
+    "1 séance": {
+     "alpha": 0.4921,
+     "sigma_robots": 0.01653,
+     "spread_robots": 0.01284,
+     "spread_ticks_robots": 15.412,
+     "impact_exponent": 1.255,
+     "Y_by_R": {
+      "0.1": 0.515,
+      "0.25": 1.228,
+      "0.5": 1.879,
+      "1.0": 2.978
+     },
+     "Y_mean": 1.65,
+     "impact_se_ticks": {
+      "0.1": 1.629,
+      "0.25": 1.779,
+      "0.5": 2.054,
+      "1.0": 3.493
+     }
+    },
+    "5 séances": {
+     "alpha": 0.283,
+     "sigma_robots": 0.01573,
+     "spread_robots": 0.01731,
+     "spread_ticks_robots": 20.773,
+     "impact_exponent": 0.772,
+     "Y_by_R": {
+      "0.1": 0.924,
+      "0.25": 1.11,
+      "0.5": 1.29,
+      "1.0": 1.765
+     },
+     "Y_mean": 1.272,
+     "impact_se_ticks": {
+      "0.1": 1.552,
+      "0.25": 1.78,
+      "0.5": 1.671,
+      "1.0": 1.633
+     }
+    }
+   }
+  },
+  {
+   "label": "EURO-CYCLES",
+   "ticker": "EUROCYCL",
+   "liquidity": "liquide",
+   "trades_per_session": 48.6,
+   "sigma": 0.01722,
+   "spread_measured": 0.00438,
+   "tick_rel": 0.000408,
+   "by_lifetime": {
+    "5 min": {
+     "alpha": 19.147,
+     "sigma_robots": 0.01606,
+     "spread_robots": 0.00154,
+     "spread_ticks_robots": 3.769,
+     "impact_exponent": 1.044,
+     "Y_by_R": {
+      "0.1": -0.051,
+      "0.25": 0.717,
+      "0.5": 1.084,
+      "1.0": 1.524
+     },
+     "Y_mean": 0.818,
+     "impact_se_ticks": {
+      "0.1": 3.69,
+      "0.25": 3.39,
+      "0.5": 3.996,
+      "1.0": 4.115
+     }
+    },
+    "30 min": {
+     "alpha": 1.9727,
+     "sigma_robots": 0.01903,
+     "spread_robots": 0.00568,
+     "spread_ticks_robots": 13.911,
+     "impact_exponent": 1.229,
+     "Y_by_R": {
+      "0.1": 0.66,
+      "0.25": 2.151,
+      "0.5": 2.569,
+      "1.0": 3.791
+     },
+     "Y_mean": 2.293,
+     "impact_se_ticks": {
+      "0.1": 3.77,
+      "0.25": 4.738,
+      "0.5": 4.76,
+      "1.0": 4.989
+     }
+    },
+    "1 séance": {
+     "alpha": 0.3923,
+     "sigma_robots": 0.01843,
+     "spread_robots": 0.01485,
+     "spread_ticks_robots": 36.372,
+     "impact_exponent": 0.956,
+     "Y_by_R": {
+      "0.1": 1.574,
+      "0.25": 1.606,
+      "0.5": 2.492,
+      "1.0": 4.477
+     },
+     "Y_mean": 2.537,
+     "impact_se_ticks": {
+      "0.1": 3.893,
+      "0.25": 4.196,
+      "0.5": 4.421,
+      "1.0": 9.913
+     }
+    },
+    "5 séances": {
+     "alpha": 0.2627,
+     "sigma_robots": 0.01742,
+     "spread_robots": 0.01918,
+     "spread_ticks_robots": 46.993,
+     "impact_exponent": 0.872,
+     "Y_by_R": {
+      "0.1": 0.807,
+      "0.25": 1.506,
+      "0.5": 1.598,
+      "1.0": 1.986
+     },
+     "Y_mean": 1.474,
+     "impact_se_ticks": {
+      "0.1": 3.878,
+      "0.25": 3.463,
+      "0.5": 3.729,
+      "1.0": 3.372
+     }
+    }
+   }
+  },
+  {
+   "label": "SAH",
+   "ticker": "SAH",
+   "liquidity": "liquide",
+   "trades_per_session": 48.7,
+   "sigma": 0.01345,
+   "spread_measured": 0.0043,
+   "tick_rel": 0.000885,
+   "by_lifetime": {
+    "5 min": {
+     "alpha": 46.1658,
+     "sigma_robots": 0.01454,
+     "spread_robots": 0.00169,
+     "spread_ticks_robots": 1.91,
+     "impact_exponent": 0.978,
+     "Y_by_R": {
+      "0.1": 0.434,
+      "0.25": 0.935,
+      "0.5": 0.818,
+      "1.0": 1.493
+     },
+     "Y_mean": 0.92,
+     "impact_se_ticks": {
+      "0.1": 1.536,
+      "0.25": 1.581,
+      "0.5": 1.732,
+      "1.0": 1.848
+     }
+    },
+    "30 min": {
+     "alpha": 6.0486,
+     "sigma_robots": 0.01288,
+     "spread_robots": 0.00433,
+     "spread_ticks_robots": 4.891,
+     "impact_exponent": 0.999,
+     "Y_by_R": {
+      "0.1": 1.175,
+      "0.25": 1.524,
+      "0.5": 2.313,
+      "1.0": 3.69
+     },
+     "Y_mean": 2.176,
+     "impact_se_ticks": {
+      "0.1": 1.44,
+      "0.25": 1.528,
+      "0.5": 1.441,
+      "1.0": 1.706
+     }
+    },
+    "1 séance": {
+     "alpha": 1.1406,
+     "sigma_robots": 0.01356,
+     "spread_robots": 0.01134,
+     "spread_ticks_robots": 12.817,
+     "impact_exponent": 1.169,
+     "Y_by_R": {
+      "0.1": 0.821,
+      "0.25": 1.705,
+      "0.5": 2.493,
+      "1.0": 3.9
+     },
+     "Y_mean": 2.23,
+     "impact_se_ticks": {
+      "0.1": 1.435,
+      "0.25": 1.355,
+      "0.5": 1.437,
+      "1.0": 2.821
+     }
+    },
+    "5 séances": {
+     "alpha": 0.7678,
+     "sigma_robots": 0.01294,
+     "spread_robots": 0.01442,
+     "spread_ticks_robots": 16.293,
+     "impact_exponent": 0.761,
+     "Y_by_R": {
+      "0.1": 1.041,
+      "0.25": 1.469,
+      "0.5": 1.645,
+      "1.0": 1.924
+     },
+     "Y_mean": 1.52,
+     "impact_se_ticks": {
+      "0.1": 1.246,
+      "0.25": 1.13,
+      "0.5": 1.151,
+      "1.0": 1.263
+     }
+    }
+   }
+  },
+  {
+   "label": "SOTIPAPIER",
+   "ticker": "SOTIPAPI",
+   "liquidity": "liquide",
+   "trades_per_session": 26.2,
+   "sigma": 0.01636,
+   "spread_measured": 0.00758,
+   "tick_rel": 0.00177,
+   "by_lifetime": {
+    "5 min": {
+     "alpha": 76.0592,
+     "sigma_robots": 0.01558,
+     "spread_robots": 0.00226,
+     "spread_ticks_robots": 1.277,
+     "impact_exponent": 0.804,
+     "Y_by_R": {
+      "0.1": 0.394,
+      "0.25": 0.335,
+      "0.5": 0.513,
+      "1.0": 0.766
+     },
+     "Y_mean": 0.502,
+     "impact_se_ticks": {
+      "0.1": 0.628,
+      "0.25": 0.82,
+      "0.5": 0.907,
+      "1.0": 0.899
+     }
+    },
+    "30 min": {
+     "alpha": 7.6045,
+     "sigma_robots": 0.01513,
+     "spread_robots": 0.00519,
+     "spread_ticks_robots": 2.934,
+     "impact_exponent": 0.951,
+     "Y_by_R": {
+      "0.1": 0.827,
+      "0.25": 1.381,
+      "0.5": 1.503,
+      "1.0": 2.514
+     },
+     "Y_mean": 1.556,
+     "impact_se_ticks": {
+      "0.1": 0.738,
+      "0.25": 0.868,
+      "0.5": 0.944,
+      "1.0": 0.94
+     }
+    },
+    "1 séance": {
+     "alpha": 1.0611,
+     "sigma_robots": 0.01755,
+     "spread_robots": 0.01455,
+     "spread_ticks_robots": 8.223,
+     "impact_exponent": 1.376,
+     "Y_by_R": {
+      "0.1": 0.418,
+      "0.25": 1.523,
+      "0.5": 2.082,
+      "1.0": 3.333
+     },
+     "Y_mean": 1.839,
+     "impact_se_ticks": {
+      "0.1": 0.899,
+      "0.25": 0.955,
+      "0.5": 0.954,
+      "1.0": 1.908
+     }
+    },
+    "5 séances": {
+     "alpha": 0.6059,
+     "sigma_robots": 0.01816,
+     "spread_robots": 0.02016,
+     "spread_ticks_robots": 11.39,
+     "impact_exponent": 1.399,
+     "Y_by_R": {
+      "0.1": 0.258,
+      "0.25": 1.014,
+      "0.5": 1.65,
+      "1.0": 2.037
+     },
+     "Y_mean": 1.24,
+     "impact_se_ticks": {
+      "0.1": 0.883,
+      "0.25": 0.87,
+      "0.5": 0.848,
+      "1.0": 1.707
+     }
+    }
+   }
+  },
+  {
+   "label": "TAWASOL GP HOLDING",
+   "ticker": "TAWASOLG",
+   "liquidity": "moyen",
+   "trades_per_session": 16.3,
+   "sigma": 0.02431,
+   "spread_measured": 0.02063,
+   "tick_rel": 0.014493,
+   "by_lifetime": {
+    "5 min": {
+     "alpha": 18190.5119,
+     "sigma_robots": 0.0,
+     "spread_robots": 0.01449,
+     "spread_ticks_robots": 1.0,
+     "impact_exponent": NaN,
+     "Y_by_R": {
+      "0.1": NaN
+     },
+     "Y_mean": NaN,
+     "impact_se_ticks": {
+      "0.1": 0.0,
+      "0.25": 0.0,
+      "0.5": 0.0,
+      "1.0": 0.0
+     }
+    },
+    "30 min": {
+     "alpha": 431.1274,
+     "sigma_robots": 0.0,
+     "spread_robots": 0.01449,
+     "spread_ticks_robots": 1.0,
+     "impact_exponent": NaN,
+     "Y_by_R": {
+      "0.1": NaN
+     },
+     "Y_mean": NaN,
+     "impact_se_ticks": {
+      "0.1": 0.0,
+      "0.25": 0.0,
+      "0.5": 0.0,
+      "1.0": 0.0
+     }
+    },
+    "1 séance": {
+     "alpha": 4.0999,
+     "sigma_robots": 0.02559,
+     "spread_robots": 0.02749,
+     "spread_ticks_robots": 1.897,
+     "impact_exponent": 1.034,
+     "Y_by_R": {
+      "0.1": 0.636,
+      "0.25": 0.835,
+      "0.5": 1.414,
+      "1.0": 2.1
+     },
+     "Y_mean": 1.246,
+     "impact_se_ticks": {
+      "0.1": 0.126,
+      "0.25": 0.158,
+      "0.5": 0.187,
+      "1.0": 0.191
+     }
+    },
+    "5 séances": {
+     "alpha": 2.3832,
+     "sigma_robots": 0.02404,
+     "spread_robots": 0.03338,
+     "spread_ticks_robots": 2.303,
+     "impact_exponent": 0.847,
+     "Y_by_R": {
+      "0.1": 0.677,
+      "0.25": 0.727,
+      "0.5": 1.3,
+      "1.0": 1.36
+     },
+     "Y_mean": 1.016,
+     "impact_se_ticks": {
+      "0.1": 0.116,
+      "0.25": 0.139,
+      "0.5": 0.146,
+      "1.0": 0.147
+     }
+    }
+   }
+  },
+  {
+   "label": "DELICE HOLDING",
+   "ticker": "DELICEHO",
+   "liquidity": "liquide",
+   "trades_per_session": 10.4,
+   "sigma": 0.01309,
+   "spread_measured": 0.0082,
+   "tick_rel": 0.0007,
+   "by_lifetime": {
+    "5 min": {
+     "alpha": 35.2118,
+     "sigma_robots": 0.01344,
+     "spread_robots": 0.00121,
+     "spread_ticks_robots": 1.728,
+     "impact_exponent": 0.955,
+     "Y_by_R": {
+      "0.1": 0.119,
+      "0.25": -0.041,
+      "0.5": 0.251,
+      "1.0": 0.34
+     },
+     "Y_mean": 0.167,
+     "impact_se_ticks": {
+      "0.1": 1.083,
+      "0.25": 1.736,
+      "0.5": 1.736,
+      "1.0": 1.997
+     }
+    },
+    "30 min": {
+     "alpha": 2.8019,
+     "sigma_robots": 0.01338,
+     "spread_robots": 0.00356,
+     "spread_ticks_robots": 5.083,
+     "impact_exponent": 1.16,
+     "Y_by_R": {
+      "0.1": 0.211,
+      "0.25": 0.473,
+      "0.5": 0.566,
+      "1.0": 1.048
+     },
+     "Y_mean": 0.574,
+     "impact_se_ticks": {
+      "0.1": 1.243,
+      "0.25": 1.582,
+      "0.5": 1.897,
+      "1.0": 1.984
+     }
+    },
+    "1 séance": {
+     "alpha": 0.2656,
+     "sigma_robots": 0.01399,
+     "spread_robots": 0.01073,
+     "spread_ticks_robots": 15.332,
+     "impact_exponent": 0.951,
+     "Y_by_R": {
+      "0.1": 0.836,
+      "0.25": 0.714,
+      "0.5": 1.301,
+      "1.0": 2.253
+     },
+     "Y_mean": 1.276,
+     "impact_se_ticks": {
+      "0.1": 1.413,
+      "0.25": 1.962,
+      "0.5": 2.697,
+      "1.0": 4.205
+     }
+    },
+    "5 séances": {
+     "alpha": 0.13,
+     "sigma_robots": 0.01238,
+     "spread_robots": 0.01521,
+     "spread_ticks_robots": 21.746,
+     "impact_exponent": 1.099,
+     "Y_by_R": {
+      "0.1": 0.418,
+      "0.25": 0.612,
+      "0.5": 0.897,
+      "1.0": 1.709
+     },
+     "Y_mean": 0.909,
+     "impact_se_ticks": {
+      "0.1": 1.305,
+      "0.25": 1.652,
+      "0.5": 1.7,
+      "1.0": 2.399
+     }
+    }
+   }
+  },
+  {
+   "label": "UADH",
+   "ticker": "UADH",
+   "liquidity": "moyen",
+   "trades_per_session": 17.0,
+   "sigma": 0.02977,
+   "spread_measured": 0.02445,
+   "tick_rel": 0.012658,
+   "by_lifetime": {
+    "5 min": {
+     "alpha": 9296.9547,
+     "sigma_robots": 0.0,
+     "spread_robots": 0.01266,
+     "spread_ticks_robots": 1.0,
+     "impact_exponent": NaN,
+     "Y_by_R": {
+      "0.1": NaN
+     },
+     "Y_mean": NaN,
+     "impact_se_ticks": {
+      "0.1": 0.0,
+      "0.25": 0.0,
+      "0.5": 0.0,
+      "1.0": 0.0
+     }
+    },
+    "30 min": {
+     "alpha": 687.9222,
+     "sigma_robots": 0.0,
+     "spread_robots": 0.01266,
+     "spread_ticks_robots": 1.0,
+     "impact_exponent": NaN,
+     "Y_by_R": {
+      "0.1": NaN
+     },
+     "Y_mean": NaN,
+     "impact_se_ticks": {
+      "0.1": 0.0,
+      "0.25": 0.0,
+      "0.5": 0.0,
+      "1.0": 0.0
+     }
+    },
+    "1 séance": {
+     "alpha": 3.1854,
+     "sigma_robots": 0.03004,
+     "spread_robots": 0.02948,
+     "spread_ticks_robots": 2.329,
+     "impact_exponent": 1.021,
+     "Y_by_R": {
+      "0.1": 0.65,
+      "0.25": 1.357,
+      "0.5": 1.594,
+      "1.0": 2.262
+     },
+     "Y_mean": 1.466,
+     "impact_se_ticks": {
+      "0.1": 0.201,
+      "0.25": 0.226,
+      "0.5": 0.248,
+      "1.0": 0.253
+     }
+    },
+    "5 séances": {
+     "alpha": 1.6958,
+     "sigma_robots": 0.03152,
+     "spread_robots": 0.03872,
+     "spread_ticks_robots": 3.059,
+     "impact_exponent": 0.895,
+     "Y_by_R": {
+      "0.1": 0.527,
+      "0.25": 0.916,
+      "0.5": 1.154,
+      "1.0": 1.302
+     },
+     "Y_mean": 0.975,
+     "impact_se_ticks": {
+      "0.1": 0.176,
+      "0.25": 0.213,
+      "0.5": 0.234,
+      "1.0": 0.225
+     }
+    }
+   }
+  },
+  {
+   "label": "UNIMED",
+   "ticker": "UNIMED",
+   "liquidity": "liquide",
+   "trades_per_session": 19.5,
+   "sigma": 0.01404,
+   "spread_measured": 0.00665,
+   "tick_rel": 0.001221,
+   "by_lifetime": {
+    "5 min": {
+     "alpha": 66.6131,
+     "sigma_robots": 0.01278,
+     "spread_robots": 0.0016,
+     "spread_ticks_robots": 1.307,
+     "impact_exponent": 0.644,
+     "Y_by_R": {
+      "0.1": -0.144,
+      "0.25": 0.482,
+      "0.5": 0.619,
+      "1.0": 0.588
+     },
+     "Y_mean": 0.386,
+     "impact_se_ticks": {
+      "0.1": 0.728,
+      "0.25": 0.916,
+      "0.5": 0.974,
+      "1.0": 1.084
+     }
+    },
+    "30 min": {
+     "alpha": 5.3417,
+     "sigma_robots": 0.01449,
+     "spread_robots": 0.00433,
+     "spread_ticks_robots": 3.545,
+     "impact_exponent": 1.509,
+     "Y_by_R": {
+      "0.1": 0.158,
+      "0.25": 0.952,
+      "0.5": 1.212,
+      "1.0": 1.754
+     },
+     "Y_mean": 1.019,
+     "impact_se_ticks": {
+      "0.1": 1.05,
+      "0.25": 1.119,
+      "0.5": 1.248,
+      "1.0": 1.178
+     }
+    },
+    "1 séance": {
+     "alpha": 0.657,
+     "sigma_robots": 0.01509,
+     "spread_robots": 0.01221,
+     "spread_ticks_robots": 10.001,
+     "impact_exponent": 0.961,
+     "Y_by_R": {
+      "0.1": 1.02,
+      "0.25": 1.106,
+      "0.5": 1.609,
+      "1.0": 2.989
+     },
+     "Y_mean": 1.681,
+     "impact_se_ticks": {
+      "0.1": 1.071,
+      "0.25": 1.131,
+      "0.5": 1.211,
+      "1.0": 2.637
+     }
+    },
+    "5 séances": {
+     "alpha": 0.4002,
+     "sigma_robots": 0.01415,
+     "spread_robots": 0.01581,
+     "spread_ticks_robots": 12.947,
+     "impact_exponent": 0.888,
+     "Y_by_R": {
+      "0.1": 0.595,
+      "0.25": 0.844,
+      "0.5": 1.058,
+      "1.0": 1.477
+     },
+     "Y_mean": 0.993,
+     "impact_se_ticks": {
+      "0.1": 0.923,
+      "0.25": 1.01,
+      "0.5": 0.954,
+      "1.0": 0.989
+     }
+    }
+   }
+  },
+  {
+   "label": "ATELIER MEUBLE INT",
+   "ticker": "ATELIERM",
+   "liquidity": "liquide",
+   "trades_per_session": 11.6,
+   "sigma": 0.01707,
+   "spread_measured": 0.00954,
+   "tick_rel": 0.003135,
+   "by_lifetime": {
+    "5 min": {
+     "alpha": 1236.893,
+     "sigma_robots": 0.0,
+     "spread_robots": 0.00313,
+     "spread_ticks_robots": 1.0,
+     "impact_exponent": NaN,
+     "Y_by_R": {
+      "0.1": NaN
+     },
+     "Y_mean": NaN,
+     "impact_se_ticks": {
+      "0.1": 0.0,
+      "0.25": 0.0,
+      "0.5": 0.0,
+      "1.0": 0.0
+     }
+    },
+    "30 min": {
+     "alpha": 346.9808,
+     "sigma_robots": 0.0,
+     "spread_robots": 0.00313,
+     "spread_ticks_robots": 1.0,
+     "impact_exponent": NaN,
+     "Y_by_R": {
+      "0.1": NaN
+     },
+     "Y_mean": NaN,
+     "impact_se_ticks": {
+      "0.1": 0.0,
+      "0.25": 0.0,
+      "0.5": 0.0,
+      "1.0": 0.0
+     }
+    },
+    "1 séance": {
+     "alpha": 0.9676,
+     "sigma_robots": 0.0185,
+     "spread_robots": 0.01549,
+     "spread_ticks_robots": 4.942,
+     "impact_exponent": 1.093,
+     "Y_by_R": {
+      "0.1": 0.62,
+      "0.25": 0.882,
+      "0.5": 1.572,
+      "1.0": 2.329
+     },
+     "Y_mean": 1.351,
+     "impact_se_ticks": {
+      "0.1": 0.449,
+      "0.25": 0.51,
+      "0.5": 0.632,
+      "1.0": 1.252
+     }
+    },
+    "5 séances": {
+     "alpha": 0.5423,
+     "sigma_robots": 0.01595,
+     "spread_robots": 0.01979,
+     "spread_ticks_robots": 6.313,
+     "impact_exponent": 0.765,
+     "Y_by_R": {
+      "0.1": 0.691,
+      "0.25": 0.596,
+      "0.5": 0.843,
+      "1.0": 1.248
+     },
+     "Y_mean": 0.845,
+     "impact_se_ticks": {
+      "0.1": 0.381,
+      "0.25": 0.419,
+      "0.5": 0.438,
+      "1.0": 0.513
+     }
+    }
+   }
+  },
+  {
+   "label": "ASSU MAGHREBIA VIE",
+   "ticker": "ASSUMAGH",
+   "liquidity": "moyen",
+   "trades_per_session": 12.8,
+   "sigma": 0.00742,
+   "spread_measured": 0.00548,
+   "tick_rel": 0.001563,
+   "by_lifetime": {
+    "5 min": {
+     "alpha": 1796.3939,
+     "sigma_robots": 0.0,
+     "spread_robots": 0.00156,
+     "spread_ticks_robots": 1.0,
+     "impact_exponent": NaN,
+     "Y_by_R": {
+      "0.1": NaN
+     },
+     "Y_mean": NaN,
+     "impact_se_ticks": {
+      "0.1": 0.0,
+      "0.25": 0.0,
+      "0.5": 0.0,
+      "1.0": 0.0
+     }
+    },
+    "30 min": {
+     "alpha": 473.7613,
+     "sigma_robots": 0.0,
+     "spread_robots": 0.00156,
+     "spread_ticks_robots": 1.0,
+     "impact_exponent": NaN,
+     "Y_by_R": {
+      "0.1": NaN
+     },
+     "Y_mean": NaN,
+     "impact_se_ticks": {
+      "0.1": 0.0,
+      "0.25": 0.0,
+      "0.5": 0.0,
+      "1.0": 0.0
+     }
+    },
+    "1 séance": {
+     "alpha": 1.3932,
+     "sigma_robots": 0.00685,
+     "spread_robots": 0.00606,
+     "spread_ticks_robots": 3.876,
+     "impact_exponent": 1.5,
+     "Y_by_R": {
+      "0.1": 0.173,
+      "0.25": 1.015,
+      "0.5": 1.547,
+      "1.0": 1.756
+     },
+     "Y_mean": 1.123,
+     "impact_se_ticks": {
+      "0.1": 0.304,
+      "0.25": 0.415,
+      "0.5": 0.431,
+      "1.0": 0.438
+     }
+    },
+    "5 séances": {
+     "alpha": 0.6265,
+     "sigma_robots": 0.008,
+     "spread_robots": 0.00952,
+     "spread_ticks_robots": 6.096,
+     "impact_exponent": 0.763,
+     "Y_by_R": {
+      "0.1": 0.809,
+      "0.25": 1.06,
+      "0.5": 1.152,
+      "1.0": 1.533
+     },
+     "Y_mean": 1.138,
+     "impact_se_ticks": {
+      "0.1": 0.425,
+      "0.25": 0.442,
+      "0.5": 0.743,
+      "1.0": 0.489
+     }
+    }
+   }
+  },
+  {
+   "label": "STA",
+   "ticker": "STA",
+   "liquidity": "moyen",
+   "trades_per_session": 11.4,
+   "sigma": 0.01648,
+   "spread_measured": 0.01169,
+   "tick_rel": 0.000435,
+   "by_lifetime": {
+    "5 min": {
+     "alpha": 18.9195,
+     "sigma_robots": 0.01535,
+     "spread_robots": 0.00117,
+     "spread_ticks_robots": 2.694,
+     "impact_exponent": 0.334,
+     "Y_by_R": {
+      "0.1": -0.018,
+      "0.25": 0.45,
+      "0.5": 0.633,
+      "1.0": 0.358
+     },
+     "Y_mean": 0.356,
+     "impact_se_ticks": {
+      "0.1": 2.464,
+      "0.25": 3.068,
+      "0.5": 3.215,
+      "1.0": 3.642
+     }
+    },
+    "30 min": {
+     "alpha": 1.4118,
+     "sigma_robots": 0.01676,
+     "spread_robots": 0.00425,
+     "spread_ticks_robots": 9.778,
+     "impact_exponent": 0.724,
+     "Y_by_R": {
+      "0.1": 0.553,
+      "0.25": 0.757,
+      "0.5": 0.698,
+      "1.0": 1.0
+     },
+     "Y_mean": 0.752,
+     "impact_se_ticks": {
+      "0.1": 2.515,
+      "0.25": 3.561,
+      "0.5": 3.873,
+      "1.0": 4.139
+     }
+    },
+    "1 séance": {
+     "alpha": 0.1345,
+     "sigma_robots": 0.01788,
+     "spread_robots": 0.01406,
+     "spread_ticks_robots": 32.313,
+     "impact_exponent": 1.346,
+     "Y_by_R": {
+      "0.1": 0.338,
+      "0.25": 0.731,
+      "0.5": 1.509,
+      "1.0": 2.251
+     },
+     "Y_mean": 1.207,
+     "impact_se_ticks": {
+      "0.1": 3.33,
+      "0.25": 3.935,
+      "0.5": 4.863,
+      "1.0": 7.333
+     }
+    },
+    "5 séances": {
+     "alpha": 0.0771,
+     "sigma_robots": 0.01541,
+     "spread_robots": 0.01751,
+     "spread_ticks_robots": 40.25,
+     "impact_exponent": 0.971,
+     "Y_by_R": {
+      "0.1": 0.531,
+      "0.25": 0.739,
+      "0.5": 1.263,
+      "1.0": 1.47
+     },
+     "Y_mean": 1.001,
+     "impact_se_ticks": {
+      "0.1": 2.787,
+      "0.25": 2.845,
+      "0.5": 3.492,
+      "1.0": 3.041
+     }
+    }
+   }
+  }
+ ]
+}

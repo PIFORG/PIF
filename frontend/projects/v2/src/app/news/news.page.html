@@ -1,0 +1,92 @@
+<header class="k-top">
+  <h1>Actualités en direct</h1>
+</header>
+
+@if (error(); as e) {
+  <p class="k-banner notice" data-tone="neg" role="alert">
+    <span>{{ e }}</span>
+    <button type="button" class="k-ghost" (click)="load()">Réessayer</button>
+  </p>
+}
+
+<div class="live">
+  <section class="k-card tv" aria-labelledby="nw-tv">
+    <div class="k-cardHead">
+      <h2 id="nw-tv">{{ channel().label }}</h2>
+      @if (playing()) {
+        <span class="on"><i aria-hidden="true"></i>En direct</span>
+        <button type="button" class="k-ghost" (click)="playing.set(false)">Arrêter</button>
+      }
+    </div>
+    <div class="screen">
+      @if (playing()) {
+        <iframe
+          [src]="player()"
+          [title]="channel().label + ', en direct'"
+          referrerpolicy="strict-origin-when-cross-origin"
+          sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
+          allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+          allowfullscreen
+        ></iframe>
+      } @else {
+        <button type="button" class="start" (click)="playing.set(true)" [attr.aria-label]="'Regarder ' + channel().label + ' en direct'">
+          <span class="disc"><svg mtrIcon name="play" [size]="28" /></span>
+          <span>Regarder en direct sur YouTube</span>
+        </button>
+      }
+    </div>
+    <div class="channels" role="group" aria-label="Chaînes">
+      @for (c of channels; track c.id) {
+        <button type="button" [attr.aria-pressed]="c.id === channel().id" (click)="watch(c)">
+          <strong>{{ c.label }}</strong>
+          <span class="faint">{{ c.tag }}</span>
+        </button>
+      }
+    </div>
+  </section>
+
+  <section class="k-card wire" aria-labelledby="nw-wire">
+    <div class="k-cardHead">
+      <h2 id="nw-wire">À la une</h2>
+      @if (waiting(); as n) {
+        <button type="button" class="k-switch fresh" (click)="showLatest()">{{ n === 1 ? '1 nouvelle dépêche' : n + ' nouvelles dépêches' }}</button>
+      }
+    </div>
+    @if (paused()) {
+      <p class="k-empty">Le fil est en pause, à la demande de l'administrateur.</p>
+    } @else if (ready()) {
+      @if (late(); as n) {
+        <p class="k-hint late" role="status">Aucune dépêche plus récente : la dernière date d'il y a {{ n }} jours.</p>
+      }
+      <ul>
+        @for (n of six(); track n.id) {
+          <li>
+            <div class="words">
+              <span class="who">{{ n.sector }}</span>
+              <h3>
+                @if (n.originalUrl) {
+                  <a [href]="n.originalUrl" target="_blank" rel="noopener noreferrer">{{ n.title }}</a>
+                } @else {
+                  {{ n.title }}
+                }
+              </h3>
+              <span class="faint when">{{ when(n.publishedAt) }}</span>
+            </div>
+            <img [src]="picture(n)" alt="" width="96" height="96" loading="lazy" referrerpolicy="no-referrer" (error)="replacePicture(n.id)" />
+          </li>
+        } @empty {
+          <li class="k-empty">Aucune dépêche récente.</li>
+        }
+      </ul>
+      @if (pages() > 1) {
+        <div class="turn">
+          <button type="button" class="k-ghost" [disabled]="page() === 0" (click)="page.set(page() - 1)">Précédentes</button>
+          <span class="faint num">{{ page() + 1 }} / {{ pages() }}</span>
+          <button type="button" class="k-ghost" [disabled]="page() + 1 >= pages()" (click)="page.set(page() + 1)">Suivantes</button>
+        </div>
+      }
+    } @else if (!error()) {
+      <p class="k-empty" role="status">Lecture des actualités…</p>
+    }
+  </section>
+</div>

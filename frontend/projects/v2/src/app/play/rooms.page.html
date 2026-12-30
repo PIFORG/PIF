@@ -1,0 +1,170 @@
+<header class="k-top">
+  <div class="k-who">
+    <span class="k-avatar" aria-hidden="true">{{ initials() }}</span>
+    <div class="k-account">
+      <h1>Salles</h1>
+    </div>
+  </div>
+</header>
+
+@if (error()) {
+  <p class="k-banner notice" data-tone="neg" role="alert">{{ error() }}</p>
+}
+
+<div class="k-layout">
+  <div class="main">
+    <section class="k-card" aria-labelledby="rm-open">
+      <div class="k-cardHead"><h2 id="rm-open">Ouvrir une salle</h2></div>
+      <ul class="tiles doors">
+        @for (d of doors(); track d.id) {
+          <li>
+            <button type="button" class="tile door" [attr.aria-pressed]="selectedKind() === d.id" (click)="selectDoor(d.id)">
+              <strong>{{ d.title }}</strong>
+              <span class="faint">{{ d.subtitle }}</span>
+            </button>
+          </li>
+        } @empty {
+          <li class="muted">{{ loaded() ? 'Aucune salle disponible.' : 'Chargement des salles…' }}</li>
+        }
+      </ul>
+
+      @if (selectedKind(); as kind) {
+        <form #setup class="setup" (ngSubmit)="enterSelected()" [attr.aria-label]="'Réglages de la salle ' + kindLabel(kind)">
+          @switch (kind) {
+            @case ('ARCHIVE') {
+              <div class="fields">
+                <div class="group">
+                  <label class="k-label" for="rm-episode">Crise</label>
+                  <div class="k-field">
+                    <select id="rm-episode" name="episode" [(ngModel)]="archiveMode">
+                      @for (c of crises(); track c.id) {
+                        <option [value]="c.id">{{ c.title }}</option>
+                      }
+                      <option value="RANDOM">Crise surprise, tirée au hasard</option>
+                    </select>
+                  </div>
+                  @if (episode(); as e) {
+                    <p class="k-hint">Du {{ frDate(e.startDate) }} au {{ frDate(e.endDate) }}</p>
+                  } @else {
+                    <p class="k-hint">Son nom est révélé à la fin.</p>
+                  }
+                </div>
+              </div>
+              @if (crises().length > 1) {
+                <details class="dates">
+                  <summary>Les dates de chaque crise</summary>
+                  <dl class="k-lines">
+                    @for (c of crises(); track c.id) {
+                      <div><dt>{{ c.title }}</dt><dd>du {{ frDate(c.startDate) }} au {{ frDate(c.endDate) }}</dd></div>
+                    }
+                  </dl>
+                </details>
+              }
+              <fieldset class="choice">
+                <legend class="k-label">Comment jouer</legend>
+                @for (p of plays; track p.id) {
+                  <button type="button" class="tile" [attr.aria-pressed]="play() === p.id" (click)="play.set(p.id)">
+                    <strong>{{ p.label }}</strong>
+                  </button>
+                }
+              </fieldset>
+            }
+            @case ('DIRECT') {
+              <p class="muted">Séance : 15 h 30 à 22 h en Tunisie, une heure plus tôt en été.</p>
+            }
+          }
+          <div class="fields">
+            @if (kind === 'ARCHIVE' || kind === 'ARENA') {
+              <div class="group">
+                <label class="k-label" for="rm-pace">Une séance dure</label>
+                <div class="k-field">
+                  <select id="rm-pace" name="pace" [(ngModel)]="sessionMinutes">
+                    @for (p of paces; track p.minutes) {
+                      <option [ngValue]="p.minutes">{{ p.label }}</option>
+                    }
+                  </select>
+                </div>
+              </div>
+            }
+            @if (kind !== 'FORECAST' && !(kind === 'ARCHIVE' && play() === 'SOLO')) {
+              <div class="group">
+                <label class="k-label" for="rm-visibility">Qui peut entrer</label>
+                <div class="k-field">
+                  <select id="rm-visibility" name="visibility" [(ngModel)]="visibility">
+                    <option value="PUBLIC">Tout le monde</option>
+                    <option value="PRIVATE">Ceux qui ont le code</option>
+                  </select>
+                </div>
+              </div>
+            }
+          </div>
+          <div class="tools">
+            <button type="button" class="k-ghost" (click)="clearDoor()">Annuler</button>
+            <button type="submit" class="k-cta cta" [disabled]="busy()">{{ busy() ? 'Ouverture…' : 'Ouvrir la salle' }}</button>
+          </div>
+        </form>
+      }
+    </section>
+
+    @for (group of [{ id: 'mine', title: 'Vos salles', rooms: mine() }, { id: 'others', title: 'Salles à rejoindre', rooms: others() }]; track group.id) {
+      @if (group.rooms.length || group.id === 'others') {
+        <section class="k-card" [attr.aria-labelledby]="'rm-' + group.id">
+          <div class="k-cardHead"><h2 [id]="'rm-' + group.id">{{ group.title }}</h2></div>
+          @if (group.rooms.length) {
+            <div class="wide" tabindex="0" role="region" [attr.aria-label]="group.title">
+              <table class="k-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Salle</th>
+                    <th scope="col">État</th>
+                    <th scope="col">Joueurs</th>
+                    <th scope="col">Ouverte le</th>
+                    <th scope="col"><span class="sr-only">Entrer</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (r of group.rooms; track r.id) {
+                    <tr>
+                      <td class="free">
+                        {{ r.title }}
+                        <span class="faint code">{{ kindLabel(r.roomKind) }}{{ r.teamEnabled ? ', en comité' : '' }}{{ r.visibility === 'PRIVATE' ? ', privée' : '' }}</span>
+                      </td>
+                      <td><span class="state" [attr.data-tone]="r.status === 'ACTIVE' ? 'pos' : r.status === 'PAUSED' ? 'amber' : null">{{ statusLabel(r.status) }}</span></td>
+                      <td>{{ players(r) }}</td>
+                      <td class="num">{{ frDate(r.createdAt.slice(0, 10)) }}</td>
+                      <td class="r"><a class="k-pill go" [routerLink]="['/rooms', r.id]" [attr.aria-label]="(group.id === 'mine' ? 'Entrer dans ' : 'Voir ') + r.title">{{ group.id === 'mine' ? 'Entrer' : 'Voir' }}</a></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <p class="k-empty">{{ loaded() ? "Aucune salle publique n'attend de joueur. Ouvrez la vôtre, ou entrez avec un code." : 'Chargement…' }}</p>
+          }
+        </section>
+      }
+    }
+  </div>
+
+  <aside class="column" aria-label="Rejoindre">
+    <section class="k-card" aria-labelledby="rm-code">
+      <div class="k-cardHead"><h2 id="rm-code">Entrer avec un code</h2></div>
+      <form class="block" (ngSubmit)="join()">
+        <label class="k-label" for="rm-codeInput">Code reçu de l'hôte</label>
+        <div class="k-field">
+          <input id="rm-codeInput" name="code" autocomplete="off" autocapitalize="characters" [(ngModel)]="joinCode" />
+        </div>
+        <button type="submit" class="k-cta cta full" [disabled]="busy() || !joinCode().trim()">Rejoindre</button>
+      </form>
+    </section>
+
+    <section class="k-card" aria-labelledby="rm-money">
+      <div class="k-cardHead"><h2 id="rm-money">L'argent d'une salle</h2></div>
+      <ul class="points">
+        <li>Un portefeuille à part de vos comptes</li>
+        <li>1 point de mission vaut 5 DT fictifs</li>
+        <li>Classement au ratio de Sharpe, après 5 séances</li>
+      </ul>
+    </section>
+  </aside>
+</div>

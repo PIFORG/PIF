@@ -1,0 +1,138 @@
+<div class="page-shell">
+  <nav mtr-actuarial-tabs></nav>
+  <mtr-page-heading
+    eyebrow="Actuariat"
+    title="Réaction aux actualités"
+    description="Les cours de New York avant, pendant et après les vraies nouvelles des sociétés, comme les trois temps d’un pump-and-dump."
+  />
+  <p class="nr-note">
+    Une étude du passé, pas une prédiction : elle montre ce que les cours ont fait en moyenne, et si un joueur qui lit la nouvelle peut en tirer un avantage.
+  </p>
+
+  @if (error()) {
+    <p class="form-error-banner" role="alert">{{ error() }}</p>
+  }
+
+  @if (loading()) {
+    <p class="nr-muted" aria-live="polite">Mesure en cours sur les séances réelles…</p>
+  } @else if (study(); as s) {
+    @if (!s.available) {
+      <section mtr-panel heading="Étude indisponible" [description]="s.marketLabel">
+        <p class="nr-muted">{{ s.summary }}</p>
+      </section>
+    } @else {
+      @let pos = s.byTone?.POSITIVE;
+      @let neg = s.byTone?.NEGATIVE;
+
+      <!-- Zone 1 — L'analogie et les chiffres clés -->
+      <section mtr-panel heading="Le résultat" [description]="count(s.events) + ' couples action-séance avec nouvelle, ' + s.sessions + ' séances, du ' + date(s.from) + ' au ' + date(s.to) + '.'">
+        <div class="nr-analogy">
+          <div class="nr-step">
+            <span class="nr-stepLabel">Pré-pump → avant la nouvelle</span>
+            <strong [class.nr-sig]="significant(s.gap?.BEFORE?.p)">{{ points(s.gap?.BEFORE?.gap) }}</strong>
+            <span class="nr-hint">écart positives − négatives sur 5 séances · {{ pValue(s.gap?.BEFORE?.p) }}</span>
+          </div>
+          <div class="nr-step">
+            <span class="nr-stepLabel">Pump → séance de la nouvelle</span>
+            <strong [class.nr-sig]="significant(s.gap?.SESSION?.p)">{{ points(s.gap?.SESSION?.gap) }}</strong>
+            <span class="nr-hint">écart positives − négatives · {{ pValue(s.gap?.SESSION?.p) }}</span>
+          </div>
+          <div class="nr-step">
+            <span class="nr-stepLabel">Dump → après la nouvelle</span>
+            <strong [class.nr-sig]="significant(s.gap?.AFTER?.p)">{{ points(s.gap?.AFTER?.gap) }}</strong>
+            <span class="nr-hint">écart sur les 5 séances suivantes · {{ pValue(s.gap?.AFTER?.p) }}</span>
+          </div>
+          <div class="nr-step">
+            <span class="nr-stepLabel">Séances agitées (au-delà de 2 σ)</span>
+            <strong>{{ pct(s.extreme?.withNews) }} <small>contre {{ pct(s.extreme?.withoutNews) }}</small></strong>
+            <span class="nr-hint">avec nouvelle / sans nouvelle · {{ pValue(s.extreme?.p) }}</span>
+          </div>
+        </div>
+        <ul class="nr-reading">
+          <li>Avant la publication, le cours a déjà bougé dans le sens de la nouvelle : comme au pré-pump, une partie de l’information est dans le prix avant d’être lue.</li>
+          <li>Le jour de la nouvelle, le cours réagit dans le bon sens, mais peu, et la séance est plus agitée qu’un jour sans nouvelle.</li>
+          <li>Ensuite, plus rien : après une nouvelle positive, l’action bat le marché la séance suivante dans {{ pct(pos?.windows?.NEXT?.shareAbove) }} des cas ({{ pct(pos?.windows?.NEXT?.shareAboveInterval?.lower) }} à {{ pct(pos?.windows?.NEXT?.shareAboveInterval?.upper) }}), pas mieux qu’à pile ou face. Acheter après avoir lu la nouvelle, c’est arriver en retard.</li>
+        </ul>
+      </section>
+
+      <!-- Zone 2 — La trajectoire moyenne -->
+      @if (chart(); as c) {
+        <section mtr-panel heading="Trajectoire moyenne autour de la nouvelle" description="Rendement anormal cumulé moyen depuis 5 séances avant la nouvelle (J) jusqu’à 5 séances après, par rapport au marché (SPY).">
+          <figure class="nr-chart">
+            <svg [attr.viewBox]="'0 0 ' + c.width + ' ' + c.height" preserveAspectRatio="none" class="nr-svg" role="img" aria-label="Rendement anormal cumulé moyen, nouvelles positives et négatives, de J−5 à J+5">
+              <line class="nr-axis" x1="0" [attr.x2]="c.width" [attr.y1]="c.zeroY" [attr.y2]="c.zeroY" />
+              <line class="nr-day" [attr.x1]="c.dayZeroX" [attr.x2]="c.dayZeroX" y1="0" [attr.y2]="c.height" />
+              <path class="nr-pos" [attr.d]="c.positive" />
+              <path class="nr-neg" [attr.d]="c.negative" />
+              @for (p of c.points; track p.series + p.day) {
+                <line [class]="p.series === 'POSITIVE' ? 'nr-dot nr-dotPos' : 'nr-dot nr-dotNeg'" [attr.x1]="p.x" [attr.x2]="p.x" [attr.y1]="p.y" [attr.y2]="p.y">
+                  <title>{{ p.series === 'POSITIVE' ? 'Positives' : 'Négatives' }}, J{{ p.day > 0 ? '+' : '' }}{{ p.day === 0 ? '' : p.day }} : {{ signedPct(p.value) }}</title>
+                </line>
+              }
+            </svg>
+            <div class="nr-ticks" aria-hidden="true">
+              @for (t of c.ticks; track t.label) {
+                <span [style.left.%]="(t.x / c.width) * 100">{{ t.label }}</span>
+              }
+            </div>
+            <figcaption class="nr-legend">
+              <span><i class="nr-key nr-keyPos"></i>Nouvelles positives ({{ count(pos?.events) }})</span>
+              <span><i class="nr-key nr-keyNeg"></i>Nouvelles négatives ({{ count(neg?.events) }})</span>
+              <span>Échelle ± {{ signedPct(c.yMax, 1).replace('+', '') }}</span>
+            </figcaption>
+          </figure>
+        </section>
+      }
+
+      <!-- Zone 3 — Le détail -->
+      <section mtr-panel heading="Le détail par fenêtre" description="Rendement anormal moyen ; t calculé sur les moyennes par séance (les actions d’une même séance ne sont pas indépendantes).">
+        <div class="nr-tableWrap">
+          <table class="nr-table">
+            <caption class="sr-only">Rendements anormaux moyens par ton et par fenêtre</caption>
+            <thead>
+              <tr>
+                <th scope="col">Ton</th>
+                @for (w of windows; track w) {
+                  <th scope="col">{{ pos?.windows?.[w]?.label }}</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (t of tones; track t.key) {
+                @let g = s.byTone?.[t.key];
+                <tr>
+                  <th scope="row">{{ t.label }} <span class="nr-hint">{{ count(g?.events) }}</span></th>
+                  @for (w of windows; track w) {
+                    @let v = g?.windows?.[w];
+                    <td [class.nr-sig]="significant(v?.p)">
+                      {{ signedPct(v?.mean) }}
+                      <span class="nr-hint">t = {{ tStat(v?.t) }} · &gt; 0 : {{ pct(v?.shareAbove) }}</span>
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="nr-muted">
+          Contrôle sur les {{ count(s.eventsOutsideSession) }} séances dont toutes les nouvelles sont sorties marché fermé : écart avant la nouvelle {{ points(s.gapOutsideSession?.BEFORE?.gap) }} ({{ pValue(s.gapOutsideSession?.BEFORE?.p) }}), jour J {{ points(s.gapOutsideSession?.SESSION?.gap) }} ({{ pValue(s.gapOutsideSession?.SESSION?.p) }}).
+          @if (significant(s.gap?.BEFORE?.p) && !significant(s.gapOutsideSession?.BEFORE?.p)) {
+            Le mouvement d’avant disparaît : il vient surtout d’articles écrits pendant la séance sur un mouvement déjà commencé, ce n’est pas la preuve d’une fuite d’information.
+          } @else if (significant(s.gapOutsideSession?.BEFORE?.p)) {
+            Le mouvement d’avant subsiste même pour des nouvelles sorties marché fermé : l’information circulait avant d’être publiée, sans que l’étude puisse dire comment.
+          }
+        </p>
+        <p class="nr-muted">Ton neutre : {{ pct(s.neutralShare) }} des titres n’ont aucun mot des listes de sentiment.</p>
+      </section>
+
+      <section mtr-panel heading="Méthode et limites">
+        <ul class="nr-reading">
+          <li>{{ s.method }}</li>
+          <li>{{ s.scope }}</li>
+          <li>Cours journaliers : une réaction de quelques minutes n’est pas visible ; seules les grandes valeurs de New York, sur huit mois. Tunis et Paris n’ont pas de nouvelles par société en base.</li>
+        </ul>
+        <p class="nr-source">Sources : nouvelles Alpaca (titre et lien) ; séances consolidées Alpaca ; listes Loughran-McDonald, université Notre-Dame. Dernière séance lue : {{ date(s.lastSession) }}.</p>
+      </section>
+    }
+  }
+</div>
