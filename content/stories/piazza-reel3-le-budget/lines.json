@@ -1,0 +1,251 @@
+[
+ {
+"id": "r1",
+"who": "KARIM",
+"sub": false,
+"text": "Précédemment : le gouvernement est formé. Tout le monde est soulagé.",
+"voice": "fr-FR-HenriNeural",
+"rate": "+4%",
+"pitch": "-3Hz"
+},
+ {
+"id": "h1",
+"who": "INÈS",
+"sub": false,
+"text": "Deux Inès, deux choix : regarde.",
+"say": "Deux Inès, deux choix : regarde !",
+"voice": "fr-FR-DeniseNeural",
+"rate": "+10%",
+"pitch": "+0Hz"
+},
+ {
+"id": "a0",
+"who": "INÈS",
+"sub": false,
+"text": "1er juin · J'achète des BTP à 2,63 %",
+"say": "Premier juin : j'achète des B.T.P. à deux virgule soixante-trois pour cent.",
+"voice": "fr-FR-DeniseNeural",
+"rate": "+12%",
+"pitch": "+0Hz",
+"asr": "1er juin, j'achète des BTP à 2,63%."
+},
+ {
+"id": "a1",
+"who": "INÈS",
+"sub": false,
+"text": "23 octobre 2018",
+"say": "Vingt-trois octobre deux mille dix-huit.",
+"voice": "fr-FR-DeniseNeural",
+"rate": "+6%",
+"pitch": "+0Hz",
+"asr": "23 octobre 2018."
+},
+ {
+"id": "a2",
+"who": "GIULIA",
+"text": "La Commission européenne rejette le budget italien. Du jamais-vu.",
+"voice": "fr-FR-VivienneMultilingualNeural",
+"rate": "+2%",
+"pitch": "-2Hz"
+},
+ {
+"id": "a3",
+"who": "INÈS",
+"sub": false,
+"text": "Taux : 3,59 % · Spread : 318",
+"say": "Taux : trois virgule cinquante-neuf pour cent. Spread : trois cent dix-huit.",
+"voice": "fr-FR-DeniseNeural",
+"rate": "+8%",
+"pitch": "+0Hz",
+"asr": "Taux, 3,59% spread, 318%",
+"asr_note": "Whisper adds a % after 318"
+},
+ {
+"id": "a4",
+"who": "INÈS",
+"text": "Je revends tout.",
+"voice": "fr-FR-DeniseNeural",
+"rate": "+2%",
+"pitch": "-4Hz"
+},
+ {
+"id": "a5",
+"who": "KARIM",
+"sub": false,
+"text": "INÈS −732 · LORENZO 0",
+"say": "Inès, moins sept cent trente-deux ; Lorenzo, zéro.",
+"voice": "fr-FR-HenriNeural",
+"rate": "+10%",
+"pitch": "-3Hz",
+"asr": "Inès, moins 732, Lorenzo, zéro."
+},
+ {
+"id": "b0",
+"who": "INÈS",
+"text": "J'attends le budget…",
+"voice": "fr-FR-DeniseNeural",
+"rate": "+4%",
+"pitch": "+0Hz",
+"asr": "J'attends le budget."
+},
+ {
+"id": "b1",
+"who": "KARIM",
+"sub": false,
+"text": "INÈS 0 · LORENZO 0",
+"say": "Inès, zéro ; Lorenzo, zéro.",
+"voice": "fr-FR-HenriNeural",
+"rate": "+10%",
+"pitch": "-3Hz"
+},
+ {
+"id": "b2",
+"who": "LORENZO",
+"lang": "it",
+"text": "Je te l'avais dit.",
+"say": "Te l'avevo detto.",
+"voice": "it-IT-GiuseppeMultilingualNeural",
+"rate": "+0%",
+"pitch": "+0Hz",
+"asr": "Te l'avevo detto",
+"asr_note": "italien, sous-titré en français"
+},
+ {
+"id": "g1",
+"who": "GIULIA",
+"text": "Acheter la peur, oui. Acheter le soulagement, c'est payer le prix de ceux qui sont rassurés.",
+"voice": "fr-FR-VivienneMultilingualNeural",
+"rate": "+2%",
+"pitch": "-2Hz"
+},
+ {
+"id": "g2",
+"who": "INÈS",
+"sub": false,
+"text": "Quand le taux monte, le prix baisse. Le spread mesure la peur.",
+"voice": "fr-FR-DeniseNeural",
+"rate": "+6%",
+"pitch": "+0Hz"
+},
+ {
+"id": "m0",
+"who": "GIULIA",
+"lang": "it",
+"sub": false,
+"text": "MISSION 3 · INÈS 0 / LORENZO 0",
+"say": "Missione tre. Inès, zero. Lorenzo, zero.",
+"voice": "it-IT-IsabellaNeural",
+"rate": "+14%",
+"pitch": "+0Hz",
+"asr": "Missione 3. Ines 0. Lorenzo 0.",
+"asr_note": "Giulia lit le tableau en italien (accent italien) ; le texte affiché reste « MISSION 3 · INÈS 0 / LORENZO 0 »"
+},
+ {
+"id": "m1",
+"who": "INÈS",
+"sub": false,
+"text": "7 août 2023, 20h",
+"say": "Sept août deux mille vingt-trois, vingt heures.",
+"voice": "fr-FR-DeniseNeural",
+"rate": "+6%",
+"pitch": "+0Hz",
+"asr": "7 août 2023, 20h."
+},
+ {
+"id": "m2",
+"who": "GIULIA",
+"text": "Le simulateur te confie 10 000 € d'actions Intesa Sanpaolo, une grande banque. Avec un stop à −5 %.",
+"say": "Le simulateur te confie dix mille euros d'actions Intesa Sanpaolo, une grande banque. Avec un stop à moins cinq pour cent.",
+"voice": "fr-FR-VivienneMultilingualNeural",
+"rate": "+4%",
+"pitch": "-2Hz",
+"asr": "Le simulateur te confie 10 000 euros d'action à tes asses en paolo, une grande banque. Avec un stop à moins 5%.",
+"asr_note": "Intesa Sanpaolo: an Italian bank name the French model doesn't know"
+},
+ {
+"id": "m3",
+"who": "GIULIA",
+"sub": false,
+"text": "Le gouvernement taxe à 40 % les surprofits des banques.",
+"say": "Le gouvernement taxe à quarante pour cent les surprofits des banques.",
+"voice": "fr-FR-VivienneMultilingualNeural",
+"rate": "+4%",
+"pitch": "-2Hz",
+"asr": "Le gouvernement taxe à 40% les surprofits des banques."
+},
+ {
+"id": "m4",
+"who": "INÈS",
+"text": "Et la Bourse est fermée jusqu'à demain 9h.",
+"say": "Et la Bourse est fermée jusqu'à demain, neuf heures.",
+"voice": "fr-FR-DeniseNeural",
+"rate": "+4%",
+"pitch": "+0Hz",
+"asr": "Et la bourse est fermée jusqu'à demain, 9 heures."
+},
+ {
+"id": "m5",
+"who": "LORENZO",
+"lang": "it",
+"text": "Le stop me protège.",
+"say": "Lo stop mi protegge.",
+"voice": "it-IT-GiuseppeMultilingualNeural",
+"rate": "+0%",
+"pitch": "+0Hz",
+"asr": "Lo stop mi protege",
+"asr_note": "protegge / protege: spelling"
+},
+ {
+"id": "q0",
+"who": "GIULIA",
+"sub": false,
+"text": "Lundi soir.",
+"voice": "fr-FR-VivienneMultilingualNeural",
+"rate": "+0%",
+"pitch": "-2Hz"
+},
+ {
+"id": "q1",
+"who": "GIULIA",
+"sub": false,
+"text": "Tu fais quoi ?",
+"voice": "fr-FR-VivienneMultilingualNeural",
+"rate": "-8%",
+"pitch": "-2Hz"
+},
+ {
+"id": "ca",
+"who": "INÈS",
+"sub": false,
+"text": "A : Je garde mon stop à −5 % : il limitera la casse.",
+"say": "A. Je garde mon stop à moins cinq pour cent : il limitera la casse.",
+"voice": "fr-FR-DeniseNeural",
+"rate": "+10%",
+"pitch": "+0Hz",
+"asr": "Ah, je garde mon stop à moins 5%, il limitera la casse.",
+"asr_note": "A / Ah: same sound"
+},
+ {
+"id": "cb",
+"who": "INÈS",
+"sub": false,
+"text": "B : J'annule le stop et je garde : je déciderai quand j'en saurai plus.",
+"say": "B. J'annule le stop et je garde : je déciderai quand j'en saurai plus.",
+"voice": "fr-FR-DeniseNeural",
+"rate": "+10%",
+"pitch": "+0Hz",
+"asr": "B. J'annule le stop et je garde, je déciderai quand j'en saurai plus."
+},
+ {
+"id": "cm",
+"who": "KARIM",
+"sub": false,
+"text": "Commente A ou B",
+"say": "Commente A ou B.",
+"voice": "fr-FR-HenriNeural",
+"rate": "-6%",
+"pitch": "-3Hz",
+"asr": "Comment taoubée",
+"asr_note": "homophone: « Commente A ou B » and « Comment t’as ou B » sound the same; same take as in Stories 1 and 2"
+}
+]

@@ -1,0 +1,355 @@
+<header class="k-top">
+  <div class="k-who">
+    <span class="k-avatar" aria-hidden="true">{{ initials() }}</span>
+    <div class="k-account">
+      @if (accounts().length > 0) {
+        <label class="sr-only" for="tb-portfolio">Compte-titres en euros</label>
+        <select id="tb-portfolio" class="k-pick" (change)="selectPortfolio($any($event.target).value)">
+          @for (p of accounts(); track p.id) {
+            <option [value]="p.id" [selected]="p.id === portfolioId()">{{ p.name }}</option>
+          }
+        </select>
+      } @else {
+        <strong>Turbos sur le CAC 40</strong>
+      }
+    </div>
+  </div>
+
+  @if (range(); as r) {
+    <dl class="k-balances">
+      <div>
+        <dt>Capitaux</dt>
+        <dd class="num">{{ eur(r.portfolio.equity) }}</dd>
+      </div>
+      <div>
+        <dt>Cash disponible</dt>
+        <dd class="num">{{ eur(r.portfolio.availableCash) }}</dd>
+      </div>
+      <div>
+        <dt>Valeur des turbos</dt>
+        <dd class="num">{{ eur(r.portfolio.turbosValue ?? 0) }}</dd>
+      </div>
+    </dl>
+  }
+</header>
+
+@if (error(); as e) {
+  <p class="k-banner error" data-tone="neg" role="alert">{{ e }}</p>
+}
+
+@if (loaded() && accounts().length === 0 && !error()) {
+  <section class="k-card" aria-labelledby="tb-none">
+    <div class="k-cardHead"><h2 id="tb-none">Il faut un compte-titres en euros</h2></div>
+    <p class="k-empty">
+      Les turbos se négocient en France et ne sont pas éligibles au PEA.
+      <a routerLink="/portfolios" [queryParams]="{ compte: 'EUR-CTO' }">Créer un compte-titres en euros</a>
+    </p>
+  </section>
+}
+
+@if (range(); as r) {
+  @if (alerts()[0]; as a) {
+    <p class="k-banner notice" data-tone="amber">
+      <span>
+        Avis de baisse : {{ turboName(sideOf(a.product), initialStrikeOf(a.product)) }} a perdu {{ a.lossPct }} % de sa valeur initiale
+        ({{ eur(a.initial) }} → {{ eur(a.value) }}, {{ shortDateTime(a.crossedAt) }}).
+      </span>
+      <a href="#tb-mine" class="k-ghost" (click)="$event.preventDefault(); tab.set('alerts'); mine.scrollIntoView({ block: 'nearest' })">Voir les avis ({{ alerts().length }})</a>
+    </p>
+  }
+
+  <div class="k-layout">
+    <div class="main">
+      <section class="k-card" aria-labelledby="tb-range">
+        <div class="head">
+          <div>
+            <h1 id="tb-range">CAC 40 <span class="muted">Turbos émis ce jour</span></h1>
+            <p class="spot">
+              <strong class="num">{{ formatNumber(r.index, 2) }}</strong>
+              <span class="faint">points · ouverture {{ formatNumber(r.open, 2) }} · séance rejouée du {{ frDate(r.session) }}</span>
+            </p>
+          </div>
+        </div>
+
+        <div class="filters">
+          <div role="group" aria-label="Sens">
+            <button type="button" class="k-switch" [attr.aria-pressed]="side() === 'CALL'" (click)="selectSide('CALL')">Call <span class="faint">gagne à la hausse</span></button>
+            <button type="button" class="k-switch" [attr.aria-pressed]="side() === 'PUT'" (click)="selectSide('PUT')">Put <span class="faint">gagne à la baisse</span></button>
+          </div>
+          <div role="group" aria-label="Distance à la barrière">
+            <span class="faint">Barrière à</span>
+            @for (b of bands; track b.label; let i = $index) {
+              <button type="button" class="k-switch num" [attr.aria-pressed]="band() === i" (click)="band.set(i)">{{ b.label }}</button>
+            }
+          </div>
+        </div>
+
+        @if (closedReason(); as why) {
+          <p class="k-banner inset" data-tone="amber" role="status">{{ why }}</p>
+        }
+
+        <div class="rows" tabindex="0" role="region" aria-label="Turbos en vente">
+          <table class="chain num">
+            <caption class="sr-only">Turbos {{ side() === 'CALL' ? 'call' : 'put' }} émis le {{ frDate(r.session) }}</caption>
+            <thead>
+              <tr>
+                <th scope="col">Barrière = prix d'exercice</th>
+                <th scope="col">Distance</th>
+                <th scope="col">Levier</th>
+                <th scope="col">Revente</th>
+                <th scope="col">Acheter</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (q of visible(); track q.product) {
+                <tr [class.ko]="q.knockedOutAt">
+                  <th scope="row" class="strike">{{ formatNumber(q.strike, 0) }}</th>
+                  <td>{{ q.knockedOutAt ? 'désactivé' : pct(q.distance) }}</td>
+                  <td>{{ q.knockedOutAt ? '—' : '× ' + formatNumber(q.leverage, 1) }}</td>
+                  <td class="muted">{{ formatNumber(q.bid, 2) }}</td>
+                  <td>
+                    <button type="button" class="px buy" [attr.aria-pressed]="isSelected(q, 'BUY')" [disabled]="!!q.knockedOutAt" (click)="pick(q, 'BUY')" [attr.aria-label]="'Acheter ' + turboName(q.side, q.initialStrike) + ' à ' + eur(q.ask)">
+                      {{ formatNumber(q.ask, 2) }}
+                    </button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="5" class="k-empty">Aucun turbo à cette distance.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="k-card" id="tb-mine" #mine aria-label="Mes turbos">
+        <div class="k-tabs" role="group" aria-label="Mes turbos">
+          <button type="button" class="k-switch" [attr.aria-pressed]="tab() === 'positions'" (click)="tab.set('positions')">Positions ({{ r.positions.length }})</button>
+          <button type="button" class="k-switch" [attr.aria-pressed]="tab() === 'trades'" (click)="tab.set('trades')">Opérations ({{ trades().length }})</button>
+          <button type="button" class="k-switch" [attr.aria-pressed]="tab() === 'alerts'" (click)="tab.set('alerts')">Avis de baisse ({{ alerts().length }})</button>
+        </div>
+
+        @switch (tab()) {
+          @case ('positions') {
+            @if (r.positions.length === 0) {
+              <p class="k-empty">Aucun turbo en portefeuille.</p>
+            } @else {
+              <div class="wide">
+                <table class="k-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Turbo</th>
+                      <th scope="col" class="r">Quantité</th>
+                      <th scope="col" class="r">Prix moyen</th>
+                      <th scope="col" class="r">Barrière</th>
+                      <th scope="col" class="r">Distance</th>
+                      <th scope="col" class="r">Valeur de revente</th>
+                      <th scope="col" class="r">Variation</th>
+                      <th scope="col"><span class="sr-only">Action</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (p of r.positions; track p.product) {
+                      <tr>
+                        <th scope="row">
+                          {{ turboName(p.side, initialStrikeOf(p.product)) }}
+                          <span class="faint code">{{ p.product }}</span>
+                        </th>
+                        <td class="r num">{{ formatNumber(p.quantity, 0) }}</td>
+                        <td class="r num">{{ eur(p.averagePrice) }}</td>
+                        <td class="r num">{{ p.quote ? formatNumber(p.quote.strike, 2) : '—' }}</td>
+                        <td class="r num">{{ p.quote ? pct(p.quote.distance) : '—' }}</td>
+                        <td class="r num">{{ eur(p.marketValue) }}</td>
+                        <td class="r num" [class.up]="(p.change ?? 0) > 0" [class.down]="(p.change ?? 0) < 0">{{ pct(p.change) }}</td>
+                        <td class="r">
+                          @if (p.quote && !p.quote.knockedOutAt) {
+                            <button type="button" class="k-pill small" (click)="sell(p)">Vendre</button>
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          }
+          @case ('trades') {
+            @if (trades().length === 0) {
+              <p class="k-empty">Aucune opération sur turbos.</p>
+            } @else {
+              <div class="wide">
+                <table class="k-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Date (jeu)</th>
+                      <th scope="col">Opération</th>
+                      <th scope="col">Turbo</th>
+                      <th scope="col" class="r">Quantité</th>
+                      <th scope="col" class="r">Prix</th>
+                      <th scope="col" class="r">CAC 40</th>
+                      <th scope="col" class="r">Frais</th>
+                      <th scope="col" class="r">Réalisé</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (t of trades(); track t.id) {
+                      <tr>
+                        <td class="num">{{ shortDateTime(t.executedAt) }}</td>
+                        <td [class.down]="t.kind === 'KNOCK_OUT'">{{ kindLabel(t) }}</td>
+                        <td>{{ turboName(t.side, initialStrikeOf(t.product)) }}</td>
+                        <td class="r num">{{ t.quantity > 0 ? '+' : '' }}{{ formatNumber(t.quantity, 0) }}</td>
+                        <td class="r num">{{ eur(t.price) }}</td>
+                        <td class="r num">{{ formatNumber(t.index, 2) }}</td>
+                        <td class="r num">{{ eur(t.fee) }}</td>
+                        <td class="r num" [class.up]="t.kind !== 'BUY' && t.realizedPnl > 0" [class.down]="t.kind !== 'BUY' && t.realizedPnl < 0">
+                          {{ t.kind === 'BUY' ? '—' : eur(t.realizedPnl) }}
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          }
+          @case ('alerts') {
+            @if (alerts().length === 0) {
+              <p class="k-empty">Aucun avis de baisse.</p>
+            } @else {
+              <ul class="notices">
+                @for (a of alerts(); track a.id) {
+                  <li>
+                    <span class="faint num">{{ shortDateTime(a.crossedAt) }}</span>
+                    {{ turboName(sideOf(a.product), initialStrikeOf(a.product)) }} : <strong class="down num">−{{ a.lossPct }} %</strong>
+                    <span class="muted num">({{ eur(a.initial) }} → {{ eur(a.value) }}, CAC 40 à {{ formatNumber(a.index, 2) }})</span>
+                  </li>
+                }
+              </ul>
+            }
+          }
+        }
+      </section>
+    </div>
+
+    <aside class="column">
+      <section class="k-card" aria-labelledby="tb-ticket">
+        <div class="k-cardHead"><h2 id="tb-ticket">Ticket de turbo</h2></div>
+        @if (ticket(); as t) {
+          <form class="ticket" #order (submit)="$event.preventDefault(); submit()" novalidate aria-labelledby="tb-ticket">
+            <div class="k-sides" role="group" aria-label="Sens">
+              <button type="button" class="k-side" data-side="BUY" [attr.aria-pressed]="t.side === 'BUY'" [disabled]="!forSale()" (click)="pick(t.quote, 'BUY')">Achat</button>
+              <button type="button" class="k-side" data-side="SELL" [attr.aria-pressed]="t.side === 'SELL'" [disabled]="!held()" (click)="sell(held()!)">Vente</button>
+            </div>
+
+            <div class="inputs">
+              <p>
+                <strong>{{ turboName(t.quote.side, t.quote.initialStrike) }}</strong>
+                <span class="muted"> · émis le {{ frDate(t.quote.issueDate) }}</span>
+                <span class="faint code">{{ t.quote.product }}</span>
+              </p>
+              <div class="group">
+                <label class="k-label" for="tb-quantity">Quantité <span class="k-tag">Turbos</span></label>
+                <div class="k-field">
+                  <input id="tb-quantity" class="num" type="number" min="1" max="1000000" step="1" [value]="quantity()" (input)="setQuantity($any($event.target).value)" (change)="showQuantity($event)" aria-describedby="tb-quantity-hint" />
+                </div>
+                <p id="tb-quantity-hint" class="k-hint">
+                  @if (held(); as p) {
+                    Vous détenez {{ formatNumber(p.quantity, 0) }} turbo{{ p.quantity > 1 ? 's' : '' }}.
+                  } @else {
+                    Vous n'en détenez pas : seul l'achat est possible.
+                  }
+                </p>
+              </div>
+            </div>
+
+            <dl class="k-lines">
+              <div>
+                <dt>Prix</dt>
+                <dd class="num">{{ eur(tradePrice()) }}</dd>
+              </div>
+              <div>
+                <dt>Montant</dt>
+                <dd class="num">{{ eur(amount()) }}</dd>
+              </div>
+              <div>
+                <dt>Courtage ({{ formatNumber(r.rules.feeBps / 100, 2) }} %, min. {{ eur(r.rules.minFee) }})</dt>
+                <dd class="num">{{ eur(fee()) }}</dd>
+              </div>
+              <div class="total">
+                <dt>{{ t.side === 'BUY' ? 'Total débité' : 'Net crédité' }}</dt>
+                <dd class="num">{{ eur(t.side === 'BUY' ? amount() + fee() : amount() - fee()) }}</dd>
+              </div>
+            </dl>
+
+            @if (t.side === 'BUY') {
+              <p class="k-banner inset" data-tone="amber">
+                Si le CAC 40 {{ t.quote.side === 'CALL' ? 'descend à' : 'monte à' }} {{ formatNumber(t.quote.strike, 2) }} points, même un instant, le
+                turbo est désactivé : vous perdez toute la mise.
+              </p>
+            }
+            @if (result(); as done) {
+              <p class="k-banner inset" data-tone="pos" role="status">{{ done }}</p>
+            }
+            @if (tradeError(); as e) {
+              <p class="k-banner inset" data-tone="neg" role="alert">{{ e }}</p>
+            }
+
+            <div class="actions">
+              <button type="submit" class="k-cta" [attr.data-side]="t.side" [disabled]="busy() || !t.quote.tradable">
+                {{ busy() ? "Passage de l'ordre…" : (t.side === 'BUY' ? 'Acheter ' : 'Vendre ') + formatNumber(quantity(), 0) + (quantity() > 1 ? ' turbos' : ' turbo') }}
+              </button>
+            </div>
+          </form>
+        } @else {
+          @if (result(); as done) {
+            <p class="k-banner inset" data-tone="pos" role="status">{{ done }}</p>
+          }
+          <p class="k-empty">Cliquez un prix « Acheter », ou « Vendre » sur une position, pour préparer un ordre.</p>
+        }
+      </section>
+
+      @if (ticket(); as t) {
+        <section class="k-card" aria-labelledby="tb-why">
+          <div class="k-cardHead"><h2 id="tb-why">Pourquoi ce prix ?</h2></div>
+          <dl class="k-lines why">
+            <div>
+              <dt>S, CAC 40</dt>
+              <dd class="num">{{ formatNumber(t.quote.index, 2) }}</dd>
+            </div>
+            <div>
+              <dt>K, prix d'exercice du jour</dt>
+              <dd class="num">{{ formatNumber(t.quote.strike, 2) }}</dd>
+            </div>
+            <div>
+              <dt>K à l'émission ({{ frDate(t.quote.issueDate) }})</dt>
+              <dd class="num">{{ formatNumber(t.quote.initialStrike, 0) }}</dd>
+            </div>
+            <div>
+              <dt>Valeur intrinsèque {{ t.quote.side === 'CALL' ? '(S − K)' : '(K − S)' }} / {{ r.rules.parity }}</dt>
+              <dd class="num">{{ eur3(t.quote.intrinsic) }}</dd>
+            </div>
+            <div>
+              <dt>Prime de gap ({{ pct(t.quote.index > 0 ? (t.quote.gap * r.rules.parity) / t.quote.index : null, 3) }} du CAC à {{ pct(t.quote.distance) }} de la barrière)</dt>
+              <dd class="num">{{ eur3(t.quote.gap) }}</dd>
+            </div>
+            <div class="total rule">
+              <dt>Prix de l'émetteur</dt>
+              <dd class="num">{{ eur3(t.quote.mid) }}</dd>
+            </div>
+            <div>
+              <dt>Revente / Achat (fourchette {{ eur(r.rules.spread) }})</dt>
+              <dd class="num">{{ eur(t.quote.bid) }} / {{ eur(t.quote.ask) }}</dd>
+            </div>
+            <div>
+              <dt>Levier, S / ({{ r.rules.parity }} × prix d'achat)</dt>
+              <dd class="num">× {{ formatNumber(t.quote.leverage, 1) }}</dd>
+            </div>
+          </dl>
+          <div class="night">
+            <dl class="k-lines"><div><dt>Financement, chaque nuit</dt><dd class="num">{{ pct(t.quote.financingRate) }} par an</dd></div></dl>
+          </div>
+        </section>
+      }
+    </aside>
+  </div>
+} @else if (!error() && (!loaded() || portfolioId())) {
+  <p class="k-card k-empty" role="status">Chargement de l'émission du jour…</p>
+}

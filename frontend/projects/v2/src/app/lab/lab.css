@@ -1,0 +1,178 @@
+/* Shared by the laboratory pages, on top of shared/accounts.css. */
+.switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 16px 24px 24px;
+}
+
+.verdict {
+  max-width: 70ch;
+  padding: 16px 24px 0;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.metrics.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.bars {
+  display: grid;
+  margin: 0;
+  padding: 0 0 8px;
+  list-style: none;
+}
+
+/* One line per share: name, bar, figure. The whole line is the button. */
+.pick {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) 76px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 24px;
+  border: 0;
+  border-left: 2px solid transparent;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pick:hover {
+  background: var(--k-field);
+}
+
+.pick[aria-pressed='true'] {
+  border-left-color: var(--k-cyan);
+  background: var(--k-head);
+}
+
+.pick .name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pick .num {
+  text-align: right;
+}
+
+.more {
+  padding: 8px 0;
+  text-align: center;
+}
+
+.list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0 0 0 16px;
+  color: var(--k-text-2);
+}
+
+details > summary {
+  padding: 16px 24px;
+  background: var(--k-head);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  cursor: pointer;
+}
+
+.waiting {
+  display: grid;
+  gap: 8px;
+  padding: 64px 24px;
+  color: var(--k-text-2);
+  text-align: center;
+}
+
+@media (max-width: 700px) {
+  .body {
+    padding: 12px;
+  }
+
+  .verdict {
+    padding-inline: 12px;
+  }
+
+  .metrics.three {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pick {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 68px;
+    gap: 8px;
+    padding-inline: 12px;
+  }
+
+  details > summary {
+    padding: 12px;
+  }
+}
+
+.news {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.news li {
+  display: grid;
+  grid-template-columns: 60px minmax(0, 1fr);
+  gap: 12px;
+}
+
+.news a {
+  color: inherit;
+}
+
+.news .faint {
+  display: block;
+}
+
+.tableBox {
+  overflow-x: auto;
+}
+
+.old {
+  opacity: 0.6;
+  transition: opacity 0.2s;
+}
+
+h3 {
+  margin-top: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 32px;
+}
+
+.k-lines.flat {
+  align-content: start;
+  padding: 8px 0 0;
+}
+
+.tall {
+  max-height: 360px;
+  overflow: auto;
+}
+
+@media (max-width: 700px) {
+  .two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

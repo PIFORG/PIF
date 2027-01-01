@@ -1,0 +1,206 @@
+.nr-note {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--mtr-brand);
+  background: var(--mtr-brand-soft);
+  color: var(--mtr-text);
+  font-size: 0.875rem;
+}
+
+.nr-muted,
+.nr-source {
+  margin: var(--space-2) 0 0;
+  color: var(--mtr-text-2);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.nr-source {
+  color: var(--mtr-text-3);
+  font-size: 0.75rem;
+}
+
+.nr-hint {
+  display: block;
+  color: var(--mtr-text-3);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.nr-analogy {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: var(--space-3);
+  margin: 0 0 var(--space-3);
+}
+
+.nr-step {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--mtr-border);
+  border-radius: 6px;
+}
+
+.nr-stepLabel {
+  color: var(--mtr-text-2);
+  font-size: 0.75rem;
+}
+
+.nr-step strong {
+  color: var(--mtr-text);
+  font-size: 1.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.nr-step small {
+  color: var(--mtr-text-2);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.nr-step strong.nr-sig,
+td.nr-sig {
+  color: var(--mtr-brand);
+}
+
+.nr-reading {
+  margin: 0;
+  padding-left: 1.1rem;
+  color: var(--mtr-text);
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+
+.nr-chart {
+  position: relative;
+  margin: 0;
+}
+
+.nr-svg {
+  display: block;
+  width: 100%;
+  height: clamp(200px, 30vw, 340px);
+  border: 1px solid var(--mtr-border);
+  border-radius: 6px;
+}
+
+.nr-axis,
+.nr-day,
+.nr-pos,
+.nr-neg,
+.nr-dot {
+  vector-effect: non-scaling-stroke;
+}
+
+.nr-axis {
+  stroke: var(--mtr-border-strong);
+  stroke-width: 1;
+}
+
+.nr-day {
+  stroke: var(--mtr-text-3);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+.nr-pos,
+.nr-neg {
+  fill: none;
+  stroke-width: 2.5;
+}
+
+.nr-pos {
+  stroke: var(--mtr-brand);
+}
+
+.nr-neg {
+  stroke: var(--mtr-neg);
+}
+
+.nr-dot {
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+
+.nr-dotPos {
+  stroke: var(--mtr-brand);
+}
+
+.nr-dotNeg {
+  stroke: var(--mtr-neg);
+}
+
+.nr-ticks {
+  position: relative;
+  height: 18px;
+  margin-top: 2px;
+  color: var(--mtr-text-3);
+  font-size: 0.75rem;
+}
+
+.nr-ticks span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.nr-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-2);
+  color: var(--mtr-text-2);
+  font-size: 0.8125rem;
+}
+
+.nr-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nr-key {
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+.nr-keyPos {
+  background: var(--mtr-brand);
+}
+
+.nr-keyNeg {
+  background: var(--mtr-neg);
+}
+
+.nr-tableWrap {
+  overflow-x: auto;
+}
+
+.nr-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.nr-table th,
+.nr-table td {
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--mtr-border);
+  text-align: right;
+  vertical-align: top;
+}
+
+.nr-table th:first-child {
+  text-align: left;
+}
+
+.nr-table thead th {
+  color: var(--mtr-text-2);
+  font-size: 0.75rem;
+  font-weight: 500;
+}

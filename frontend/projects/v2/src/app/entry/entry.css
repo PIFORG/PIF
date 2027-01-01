@@ -1,0 +1,132 @@
+/* Pages seen before signing in. Not encapsulated: the shared form fields come from the current front. */
+.entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  min-height: 100vh;
+}
+
+.entryTop {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 24px;
+}
+
+.entry a.k-cta,
+.entry a.k-pill {
+  text-decoration: none;
+}
+
+.entry a.k-cta {
+  display: grid;
+  place-items: center;
+}
+
+.entry a.k-pill {
+  color: var(--k-text);
+}
+
+.entryMain {
+  display: grid;
+  place-items: center;
+  padding: 24px 24px 64px;
+}
+
+.entryCard {
+  width: 100%;
+  max-width: 440px;
+  border: 1px solid var(--k-line);
+}
+
+.entryCard > header {
+  padding: 20px 24px;
+  background: var(--k-head);
+}
+
+.entryCard h1 {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+}
+
+.entryCard > header p {
+  margin-top: 4px;
+  color: var(--k-text-2);
+}
+
+.entryBody,
+.entryBody form {
+  display: grid;
+  gap: 16px;
+}
+
+.entryBody {
+  padding: 24px;
+}
+
+.entryFoot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 16px 24px;
+  border-top: 1px dashed var(--k-line);
+  color: var(--k-text-2);
+}
+
+.entryFoot:empty {
+  display: none;
+}
+
+.entryPair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  gap: 16px;
+}
+
+.entryLabelRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 16px;
+}
+
+.entry summary {
+  color: var(--k-text-2);
+  cursor: pointer;
+}
+
+.entryData ul {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding-left: 18px;
+  color: var(--k-text-2);
+  font-size: 12px;
+}
+
+@media (max-width: 700px) {
+  .entryTop {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px 16px;
+    padding: 12px;
+  }
+
+  .entryMain {
+    place-items: start center;
+    padding: 12px 12px 48px;
+  }
+
+  .entryBody,
+  .entryCard > header,
+  .entryFoot {
+    padding-inline: 16px;
+  }
+
+  .entryPair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

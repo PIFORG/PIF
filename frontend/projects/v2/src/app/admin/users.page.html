@@ -1,0 +1,90 @@
+<header class="k-top">
+  <div class="k-who">
+    <div class="k-account">
+      <h1>Utilisateurs</h1>
+    </div>
+  </div>
+</header>
+
+<mtr-admin-messages [error]="error()" />
+
+<section class="k-card" aria-labelledby="users-title">
+  <header class="k-cardHead">
+    <h2 id="users-title">Comptes</h2>
+    @if (data(); as d) {
+      <span class="num muted" aria-live="polite">{{ d.total }}</span>
+    }
+  </header>
+  <div class="k-tabs" role="group" aria-label="Statut">
+    @for (s of statuses; track s.id) {
+      <button type="button" class="k-switch" [attr.aria-pressed]="status() === s.id" (click)="setStatus(s.id)">{{ s.label }}</button>
+    }
+  </div>
+  <form class="filters" role="search" (submit)="onSearch($event)">
+    <label class="k-field">
+      <span class="sr-only">Nom ou adresse</span>
+      <input type="search" placeholder="Nom ou adresse" maxlength="100" [value]="q()" (input)="q.set($any($event.target).value)" />
+    </label>
+    <label class="k-field">
+      <span class="sr-only">Rôle</span>
+      <select [value]="role()" (change)="setRole($any($event.target).value)">
+        <option value="">Tous les rôles</option>
+        @for (r of roles; track r[0]) {
+          <option [value]="r[0]">{{ r[1] }}</option>
+        }
+      </select>
+    </label>
+    <label class="k-field">
+      <span class="sr-only">Adresse e-mail</span>
+      <select [value]="emailVerified()" (change)="setEmailVerified($any($event.target).value)">
+        <option value="">Toutes les adresses</option>
+        <option value="true">Vérifiées</option>
+        <option value="false">Non vérifiées</option>
+      </select>
+    </label>
+  </form>
+
+  @if (data(); as d) {
+    @if (d.items.length) {
+      <div class="tableBox old" [style.opacity]="loading() ? 0.6 : 1" [attr.aria-busy]="loading()">
+        <div class="wide whole">
+          <table class="k-table">
+            <thead>
+              <tr>
+                <th scope="col">Compte</th>
+                <th scope="col">Statut</th>
+                <th scope="col">Rôle</th>
+                <th scope="col">Deux étapes</th>
+                <th scope="col">Dernière connexion</th>
+                <th scope="col">Inscription</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (u of d.items; track u.id) {
+                <tr>
+                  <td><a class="name" [routerLink]="['/admin/users', u.id]"><strong>{{ u.firstName }} {{ u.lastName }}</strong></a><span class="faint">{{ u.email }}</span></td>
+                  <td><span class="state" [attr.data-tone]="tone[u.status]">{{ statusLabel[u.status] }}</span></td>
+                  <td>{{ roleLabel[u.role] }}</td>
+                  <td [class.muted]="!u.mfaEnabled">{{ u.mfaEnabled ? 'oui' : 'non' }}</td>
+                  <td [title]="atTime(u.lastLoginAt)">{{ ago(u.lastLoginAt) }}</td>
+                  <td>{{ onDay(u.createdAt) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+      @if (totalPages() > 1) {
+        <nav class="pager" aria-label="Pages">
+          <button type="button" class="k-pill" [disabled]="page() <= 1" (click)="page.set(page() - 1)">Précédents</button>
+          <span class="muted">Page {{ page() }} sur {{ totalPages() }}</span>
+          <button type="button" class="k-pill" [disabled]="page() >= totalPages()" (click)="page.set(page() + 1)">Suivants</button>
+        </nav>
+      }
+    } @else {
+      <p class="k-empty" role="status">Aucun compte ne correspond.</p>
+    }
+  } @else if (loading()) {
+    <p class="k-empty" role="status">Lecture des comptes…</p>
+  }
+</section>

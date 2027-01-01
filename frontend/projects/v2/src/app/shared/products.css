@@ -1,0 +1,229 @@
+/* Pages that sell a list of products next to a ticket (options, turbos, bonds). */
+:host {
+  display: block;
+  padding: 0 24px 24px;
+}
+
+.error {
+  margin-bottom: 16px;
+}
+
+.main,
+.column {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 24px;
+  background: var(--k-head);
+}
+
+h1 {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+h1 .muted {
+  margin-left: 4px;
+  font-weight: 400;
+}
+
+.spot {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.spot strong {
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 40px;
+}
+
+.expiries {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+}
+
+.inset {
+  margin: 16px 24px 0;
+}
+
+.foot {
+  padding: 12px 24px 16px;
+}
+
+/* ---- List of products: scrolls on its own, a price is a button that fills the ticket ---- */
+.rows {
+  position: relative;
+  max-height: min(56vh, 560px);
+  overflow: auto;
+}
+
+.chain {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.chain th,
+.chain td {
+  padding: 3px 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--k-line) 50%, transparent);
+  font-weight: 400;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.chain thead {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  background: var(--k-card);
+}
+
+.chain thead th {
+  padding: 8px;
+  color: var(--k-text-2);
+  font-size: 12px;
+}
+
+.chain .strike {
+  background: var(--k-field);
+  color: var(--k-text);
+  font-weight: 600;
+}
+
+.px {
+  min-width: 72px;
+  padding: 5px 10px;
+  border: 1px solid transparent;
+  border-radius: 100px;
+  background: none;
+  cursor: pointer;
+}
+
+.px.buy {
+  color: var(--k-up);
+}
+
+.px.sell {
+  color: var(--k-down);
+}
+
+.px:hover {
+  border-color: currentColor;
+}
+
+.px[aria-pressed='true'] {
+  color: var(--k-ink);
+  font-weight: 600;
+}
+
+.px.buy[aria-pressed='true'] {
+  background: var(--k-up);
+}
+
+.px.sell[aria-pressed='true'] {
+  background: var(--k-down);
+}
+
+/* ---- Positions and trades ---- */
+.wide {
+  position: relative;
+  overflow-x: auto;
+  padding: 0 24px;
+}
+
+.code {
+  display: block;
+}
+
+.small {
+  padding: 4px 12px;
+}
+
+/* ---- Ticket ---- */
+.ticket {
+  display: grid;
+  gap: 16px;
+  padding-bottom: 16px;
+}
+
+.ticket .inset {
+  margin-top: 0;
+}
+
+.inputs {
+  display: grid;
+  gap: 16px;
+  padding: 0 24px 16px;
+  border-bottom: 1px dashed var(--k-head);
+}
+
+.group {
+  display: grid;
+  gap: 4px;
+}
+
+.actions {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  padding: 0 24px;
+}
+
+.why {
+  padding-block: 16px;
+}
+
+.why dd {
+  white-space: nowrap;
+}
+
+.rule {
+  padding-top: 8px;
+  border-top: 1px dashed var(--k-line);
+}
+
+@media (max-width: 700px) {
+  :host {
+    padding: 0 12px 12px;
+  }
+
+  .head,
+  .foot {
+    padding-inline: 12px;
+  }
+
+  .spot {
+    flex-wrap: wrap;
+    gap: 0 12px;
+  }
+
+  .chain th,
+  .chain td {
+    padding-inline: 4px;
+  }
+
+  .chain thead th {
+    padding: 6px 4px;
+    white-space: normal;
+  }
+
+  .px {
+    min-width: 0;
+    padding-inline: 8px;
+  }
+}

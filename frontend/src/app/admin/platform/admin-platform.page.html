@@ -1,0 +1,556 @@
+@if (error()) {
+  <div class="form-error-banner" role="alert">{{ error() }}</div>
+}
+@if (notice()) {
+  <p class="tr-toast" data-tone="pos" role="status">{{ notice() }}</p>
+}
+
+@if (supervision(); as s) {
+  <section class="adm-section" aria-labelledby="adm-sup-title">
+    <div class="adm-sectionHead">
+      <div>
+        <h2 id="adm-sup-title">Supervision</h2>
+        <p>{{ s.note }}</p>
+      </div>
+    </div>
+    <ul class="db-modules">
+      @for (m of s.modules; track m.id) {
+        <li class="db-module">
+          <span class="db-moduleText"><strong>{{ m.label }}</strong><span>{{ m.status }}</span></span>
+        </li>
+      }
+    </ul>
+    @if (s.stats; as st) {
+      <dl class="adm-statStrip">
+        @for (entry of [
+          { k: 'Utilisateurs', v: st['users'] },
+          { k: 'Portefeuilles', v: st['portfolios'] },
+          { k: 'Sessions', v: st['learningSessions'] },
+          { k: 'Actualités admin', v: st['adminNews'] }
+        ]; track entry.k) {
+          @if (entry.v !== undefined) {
+            <div><dt>{{ entry.k }}</dt><dd>{{ entry.v }}</dd></div>
+          }
+        }
+      </dl>
+    }
+  </section>
+}
+
+<p class="adm-role" role="note">Connecté en tant que <strong>{{ roleLabel() }}</strong> : {{ roleScope() }}</p>
+
+@if (operations(); as op) {
+  <section class="adm-section" aria-labelledby="adm-ops-title">
+    <div class="adm-sectionHead">
+      <div>
+        <h2 id="adm-ops-title">Supervision en arrière-plan</h2>
+        <p>Tâches automatiques, fraîcheur des données et alertes, au {{ op.asOf | date: 'dd/MM/yyyy HH:mm' }}. Lecture seule.</p>
+      </div>
+    </div>
+    @if (op.alerts.length) {
+      <ul class="adm-alerts" aria-label="Alertes">
+        @for (a of op.alerts; track a.code + a.title) {
+          <li class="adm-alert" [attr.data-level]="a.level">
+            <strong>{{ alertLabels[a.level] }} · {{ a.title }}</strong>
+            <span>{{ a.detail }}</span>
+            <small>Seuil : {{ a.threshold }}</small>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p>Aucune alerte.</p>
+    }
+    @if (op.auditChain; as ch) {
+      <p class="adm-chain" [attr.data-intact]="ch.intact">
+        <strong>Journal d'audit : {{ ch.intact ? 'chaîne intacte' : 'chaîne rompue' }}</strong>
+        — {{ ch.rows }} lignes, dont {{ ch.linked }} chaînées (HMAC-SHA256 de chaque ligne et de la précédente)
+        @if (ch.beforeChain) {
+          et {{ ch.beforeChain }} écrites avant le chaînage
+        }
+        @if (ch.headSeq) {
+          ; tête n° {{ ch.headSeq }} · {{ ch.headTag }}
+        }
+        . Le journal refuse toute modification ; seules les lignes de plus d'un an peuvent être purgées.
+      </p>
+    }
+    <div class="table-scroll">
+      <table class="table">
+        <caption>Fraîcheur des données</caption>
+        <thead>
+          <tr><th scope="col">Source</th><th scope="col">État</th></tr>
+        </thead>
+        <tbody>
+          @for (f of op.freshness; track f.market) {
+            <tr>
+              <th scope="row">{{ f.label }}</th>
+              <td>
+                @if (f.market === 'DIRECT') {
+                  {{ f.configured ? 'configuré' : 'non configuré' }}
+                  · dernière transaction {{ f.lastTrade ? (f.lastTrade | date: 'dd/MM/yyyy HH:mm:ss') : '—' }}
+                  · phase {{ f.phase ?? '—' }}
+                  @if (f.lastError) {
+                    · erreur : {{ f.lastError }}
+                  }
+                } @else if (f.market === 'NEWS') {
+                  dernière collecte {{ f.lastCollected ? (f.lastCollected | date: 'dd/MM/yyyy HH:mm') : '—' }}
+                } @else {
+                  séance rejouée {{ f.replayedSession ?? '—' }} · {{ f.storedSessions }} séances du {{ f.firstStored }} au
+                  {{ f.lastStored }} · dernier import {{ f.lastImport ? (f.lastImport | date: 'dd/MM/yyyy HH:mm') : '—' }}
+                  @if (f.closedByOperator) {
+                    · <strong>fermé par l'opérateur</strong>
+                  }
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="table-scroll">
+      <table class="table">
+        <caption>Journal des tâches (50 dernières exécutions)</caption>
+        <thead>
+          <tr>
+            <th scope="col">Début</th>
+            <th scope="col">Tâche</th>
+            <th scope="col">Déclencheur</th>
+            <th scope="col">Statut</th>
+            <th scope="col" class="num">Durée</th>
+            <th scope="col">Résultat</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (j of op.jobs; track j.startedAt + j.job) {
+            <tr>
+              <td>{{ j.startedAt | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
+              <td>{{ j.job }}</td>
+              <td>{{ triggerLabels[j.trigger] }}</td>
+              <td>{{ jobStatusLabels[j.status] }}</td>
+              <td class="num">{{ j.durationMs }} ms</td>
+              <td>{{ j.message }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="6">Aucune exécution enregistrée pour l'instant.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+}
+
+@if (players(); as pp) {
+  <section class="adm-section" aria-labelledby="adm-players-title">
+    <div class="adm-sectionHead">
+      <div>
+        <h2 id="adm-players-title">Performances des joueurs</h2>
+        <p>Lecture seule, sous pseudonyme ; au {{ pp.asOf | date: 'dd/MM/yyyy HH:mm' }}.</p>
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="exportPlayers()" [disabled]="busy()">Exporter en CSV</button>
+    </div>
+    <ul class="adm-rules">
+      @for (m of pp.method; track m) {
+        <li>{{ m }}</li>
+      }
+    </ul>
+    <div class="table-scroll">
+      <table class="table">
+        <caption class="sr-only">Performances par portefeuille</caption>
+        <thead>
+          <tr>
+            <th scope="col">Joueur</th>
+            <th scope="col">Portefeuille</th>
+            <th scope="col" class="num">Valeur</th>
+            <th scope="col" class="num">Gain</th>
+            <th scope="col" class="num">Rendement</th>
+            <th scope="col" class="num">Perte max.</th>
+            <th scope="col" class="num">Ordres (refusés)</th>
+            <th scope="col" class="num">Exécutions</th>
+            <th scope="col">Dernière transaction</th>
+            <th scope="col">Dernière activité</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of pp.players; track r.portfolioRef) {
+            <tr>
+              <th scope="row">{{ r.player }}</th>
+              <td>{{ r.kind === 'ROOM' ? 'Salle' : 'Bureau' }} · {{ r.currency }} · {{ r.portfolioRef }}</td>
+              <td class="num">{{ r.lastValuation === null ? '—' : money(r.lastValuation, r.currency) }}</td>
+              <td class="num">{{ r.profit === null ? '—' : money(r.profit, r.currency) }}</td>
+              <td class="num">{{ percent(r.timeWeightedReturn) }}</td>
+              <td class="num">{{ percent(r.maxDrawdown) }}</td>
+              <td class="num">{{ r.orders }} ({{ r.rejectedOrders }})</td>
+              <td class="num">{{ r.executions }}</td>
+              <td>{{ r.lastTrade ? (r.lastTrade | date: 'dd/MM/yyyy HH:mm') : '—' }}</td>
+              <td>{{ r.lastActiveAt ? (r.lastActiveAt | date: 'dd/MM/yyyy HH:mm') : '—' }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="10">Aucun portefeuille actif.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+}
+
+@if (simulation(); as sim) {
+  <section class="adm-section" aria-labelledby="adm-sim-title">
+    <div class="adm-sectionHead">
+      <div>
+        <h2 id="adm-sim-title">Paramètres de simulation</h2>
+        <p>{{ sim['note'] }}</p>
+      </div>
+    </div>
+    <div class="adm-formRow">
+      <label class="field field-inline">
+        <input type="checkbox" [(ngModel)]="newsPaused" [disabled]="busy()" />
+        <span>Mettre le fil d'actualités en pause</span>
+      </label>
+      <button type="button" class="btn btn-primary btn-sm" (click)="saveSimulation()" [disabled]="busy() || !canRun()">Enregistrer</button>
+    </div>
+  </section>
+}
+
+@if (sessions(); as ss) {
+  <section class="adm-section" aria-labelledby="adm-sess-title">
+    <div class="adm-sectionHead">
+      <div>
+        <h2 id="adm-sess-title">Séance des marchés</h2>
+        <p>Fermer un marché rejoué refuse tout nouvel ordre et gèle les ordres en attente ; le motif est affiché aux joueurs.</p>
+      </div>
+    </div>
+    <ul class="adm-rules">
+      @for (r of ss.rules; track r) {
+        <li>{{ r }}</li>
+      }
+    </ul>
+    <div class="adm-sessions">
+      @for (m of ss.markets; track m.market) {
+        <div class="adm-session" [attr.data-open]="m.open">
+          <h3>{{ marketNames[m.market] }} : {{ m.open ? 'ouvert' : 'fermé' }}</h3>
+          @if (!m.open) {
+            <p>Fermé depuis {{ m.closedAt | date: 'dd/MM/yyyy HH:mm' }} — {{ m.reason }}</p>
+          }
+          <label class="field">
+            <span class="field-label">Motif affiché aux joueurs</span>
+            <input class="input" type="text" maxlength="500" [(ngModel)]="sessionForm[m.market].reason" [disabled]="busy()" />
+          </label>
+          <label class="field">
+            <span class="field-label">Mot de passe (confirmation)</span>
+            <input class="input" type="password" autocomplete="current-password" [(ngModel)]="sessionForm[m.market].password" [disabled]="busy()" />
+          </label>
+          <label class="field">
+            <span class="field-label">Code de l'application d'authentification (si activée)</span>
+            <input class="input" type="text" inputmode="numeric" maxlength="6" [(ngModel)]="sessionForm[m.market].totpCode" [disabled]="busy()" />
+          </label>
+          @if (m.open) {
+            <button type="button" class="btn btn-danger btn-sm" (click)="decideSession(m.market, 'CLOSE')" [disabled]="busy() || !canRun()">Fermer le marché</button>
+          } @else {
+            <button type="button" class="btn btn-primary btn-sm" (click)="decideSession(m.market, 'OPEN')" [disabled]="busy() || !canRun()">Rouvrir le marché</button>
+          }
+        </div>
+      }
+    </div>
+    @if (ss.history.length) {
+      <table class="table">
+        <caption>Dernières décisions</caption>
+        <thead><tr><th scope="col">Date</th><th scope="col">Marché</th><th scope="col">Décision</th><th scope="col">Motif</th></tr></thead>
+        <tbody>
+          @for (e of ss.history; track e.at + e.market) {
+            <tr>
+              <td>{{ e.at | date: 'dd/MM/yyyy HH:mm' }}</td>
+              <td>{{ marketNames[e.market] }}</td>
+              <td>{{ e.action === 'CLOSE' ? 'Fermeture' : 'Réouverture' }}</td>
+              <td>{{ e.reason }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </section>
+}
+
+@if (markets(); as mk) {
+  <section class="adm-section" aria-labelledby="adm-mkt-title">
+    <div class="adm-sectionHead">
+      <div>
+        <h2 id="adm-mkt-title">Instruments &amp; warehouse</h2>
+        <p>{{ mk.description }}</p>
+        <p class="field-hint">
+          {{ mk.instrumentCount ?? mk.instruments.length }} instruments
+          @if (mk.historicalCount !== undefined && mk.historicalCount !== null) {
+            · {{ mk.historicalCount }} historiques
+          }
+          @if (mk.fictionalCount !== undefined && mk.fictionalCount !== null) {
+            · {{ mk.fictionalCount }} fictifs
+          }
+        </p>
+      </div>
+    </div>
+    @if (mk.warehouse; as wh) {
+      <dl class="tr-fundGrid" style="margin-bottom: 1rem">
+        <div><dt>Barres</dt><dd class="num">{{ $any(wh)['bars'] ?? '—' }}</dd></div>
+        <div><dt>Référentiel ext.</dt><dd class="num">{{ $any(wh)['instruments'] ?? '—' }}</dd></div>
+        <div><dt>Actualités RSS</dt><dd class="num">{{ $any(wh)['news'] ?? '—' }}</dd></div>
+        <div><dt>Crises</dt><dd class="num">{{ $any(wh)['crises'] ?? '—' }}</dd></div>
+      </dl>
+      @if ($any(wh)['bySource']; as sources) {
+        <div class="table-wrap" style="margin-bottom: 1rem">
+          <table class="data-table">
+            <caption class="sr-only">Couverture par source</caption>
+            <thead>
+              <tr><th>Source</th><th class="num">Barres</th><th>De</th><th>À</th></tr>
+            </thead>
+            <tbody>
+              @for (s of $any(sources); track $any(s)['sourceId']) {
+                <tr>
+                  <td class="mono">{{ $any(s)['sourceId'] }}</td>
+                  <td class="num">{{ $any(s)['bars'] }}</td>
+                  <td>{{ $any(s)['minDate'] || '—' }}</td>
+                  <td>{{ $any(s)['maxDate'] || '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+    @if (mk.sources?.length) {
+      <div class="table-wrap" style="margin-bottom: 1rem">
+        <table class="data-table">
+          <caption class="sr-only">Sources configurées</caption>
+          <thead>
+            <tr><th>Id</th><th>Nom</th><th>Marché</th><th>Licence</th></tr>
+          </thead>
+          <tbody>
+            @for (s of mk.sources!; track $any(s)['id']) {
+              <tr>
+                <td class="mono">{{ $any(s)['id'] }}</td>
+                <td>{{ $any(s)['name'] }}</td>
+                <td>{{ $any(s)['market'] || $any(s)['kind'] }}</td>
+                <td>{{ $any(s)['licenseNotes'] || '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    @if (mk.importBatches?.length) {
+      <div class="table-wrap" style="margin-bottom: 1rem">
+        <table class="data-table">
+          <caption class="sr-only">Derniers imports</caption>
+          <thead>
+            <tr><th>Source</th><th>Statut</th><th class="num">Lus</th><th class="num">Insérés</th><th class="num">Rejetés</th><th>Début</th></tr>
+          </thead>
+          <tbody>
+            @for (b of mk.importBatches!; track $any(b)['id']) {
+              <tr>
+                <td class="mono">{{ $any(b)['sourceId'] }}</td>
+                <td>{{ $any(b)['status'] }}</td>
+                <td class="num">{{ $any(b)['rowsRead'] }}</td>
+                <td class="num">{{ $any(b)['rowsInserted'] }}</td>
+                <td class="num">{{ $any(b)['rowsRejected'] }}</td>
+                <td>{{ $any(b)['startedAt'] || '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Symbole</th>
+            <th>Nom</th>
+            <th>Classe</th>
+            <th>Provenance</th>
+            <th>Statut</th>
+            <th><span class="sr-only">Action</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (i of mk.instruments; track $any(i)['symbol']) {
+            <tr>
+              <td class="mono">{{ $any(i)['symbol'] }}</td>
+              <td>{{ $any(i)['name'] }}</td>
+              <td>{{ $any(i)['assetClass'] || $any(i)['sector'] }}</td>
+              <td>{{ $any(i)['provenance'] || ($any(i)['fictional'] ? 'FICTIONAL' : 'HISTORICAL') }}</td>
+              <td>{{ $any(i)['status'] || 'ACTIVE' }}</td>
+              <td>
+                @if (mk.writable && ($any(i)['status'] !== 'HALTED' || $any(i)['operatorHalted'])) {
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-sm"
+                    [disabled]="busy() || !isAdmin()"
+                    (click)="toggleInstrument('' + $any(i)['symbol'], '' + ($any(i)['status'] || 'ACTIVE'))"
+                  >
+                    {{ ($any(i)['status'] || 'ACTIVE') === 'HALTED' ? 'Réactiver' : 'Suspendre' }}
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+}
+
+@if (learning(); as l) {
+  <section class="adm-section" aria-labelledby="adm-learn-title">
+    <div class="adm-sectionHead">
+      <div>
+        <h2 id="adm-learn-title">Missions de formation</h2>
+        <p>{{ l.stats['implemented'] }} jouables · {{ l.stats['configured'] }} configurées · {{ l.stats['total'] }} au total</p>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Slug</th><th>Titre</th><th>Niveau</th><th>État</th><th><span class="sr-only">Action</span></th></tr>
+        </thead>
+        <tbody>
+          @for (m of l.missions; track m.slug) {
+            <tr>
+              <td class="mono">{{ m.slug }}</td>
+              <td>{{ m.title }}</td>
+              <td>{{ m.level }}</td>
+              <td>{{ m.adminDisabled ? 'Désactivée' : m.availability }}</td>
+              <td>
+                <button type="button" class="btn btn-ghost btn-sm" [disabled]="busy() || !canRun()" (click)="toggleMission(m.slug, !!m.adminDisabled)">
+                  {{ m.adminDisabled ? 'Réactiver' : 'Désactiver' }}
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+}
+
+@if (ai(); as a) {
+  <section class="adm-section" aria-labelledby="adm-ai-title">
+    <div class="adm-sectionHead">
+      <div>
+        <h2 id="adm-ai-title">Modèles IA</h2>
+        <p>{{ a.disclaimer || 'Modèles du laboratoire.' }}</p>
+      </div>
+    </div>
+    <ul class="db-sessionList">
+      @for (m of a.models || []; track m.id) {
+        <li>
+          <span class="db-sessionText">
+            <strong>{{ m.title }}</strong>
+            <span class="mono">{{ m.id }}{{ m.adminDisabled ? ' · désactivé' : '' }}</span>
+          </span>
+          <button type="button" class="btn btn-ghost btn-sm" [disabled]="busy() || !isAdmin()" (click)="toggleAi(m.id, !!m.adminDisabled)">
+            {{ m.adminDisabled ? 'Réactiver' : 'Désactiver' }}
+          </button>
+        </li>
+      }
+    </ul>
+  </section>
+}
+
+@if (stress(); as st) {
+  <section class="adm-section" aria-labelledby="adm-stress-title">
+    <div class="adm-sectionHead">
+      <div>
+        <h2 id="adm-stress-title">Scénarios de stress</h2>
+        <p>Scénarios proposés aux joueurs.</p>
+      </div>
+    </div>
+    <ul class="db-sessionList">
+      @for (p of st.presets || []; track p.id) {
+        <li>
+          <span class="db-sessionText">
+            <strong>{{ p.name }}</strong>
+            <span class="mono">{{ p.id }}{{ p.adminDisabled ? ' · désactivé' : '' }}</span>
+          </span>
+          <button type="button" class="btn btn-ghost btn-sm" [disabled]="busy() || !canRun()" (click)="toggleStress(p.id, !!p.adminDisabled)">
+            {{ p.adminDisabled ? 'Réactiver' : 'Désactiver' }}
+          </button>
+        </li>
+      }
+    </ul>
+  </section>
+}
+
+@if (actuarial(); as act) {
+  <section class="adm-section" aria-labelledby="adm-act-title">
+    <div class="adm-sectionHead">
+      <div>
+        <h2 id="adm-act-title">Actuariat</h2>
+        <p>{{ act.note }}</p>
+      </div>
+    </div>
+    <ul class="db-modules">
+      @for (m of act.modules; track m.id) {
+        <li class="db-module">
+          <span class="db-moduleText"><strong>{{ m.label }}</strong><span>{{ m.status }}</span></span>
+        </li>
+      }
+    </ul>
+  </section>
+}
+
+@if (news(); as n) {
+  <section class="adm-section" aria-labelledby="adm-news-title">
+    <div class="adm-sectionHead">
+      <div>
+        <h2 id="adm-news-title">Actualités pédagogiques</h2>
+        <p>{{ n.source.description }}</p>
+      </div>
+    </div>
+    <div class="adm-formGrid">
+      <label class="field"><span class="field-label">Titre</span><input class="input" [(ngModel)]="newsTitle" [disabled]="busy()" /></label>
+      <label class="field"><span class="field-label">Symbole (optionnel)</span><input class="input" [(ngModel)]="newsSymbol" [disabled]="busy()" /></label>
+      <label class="field adm-span2"><span class="field-label">Résumé</span><textarea class="input" rows="2" [(ngModel)]="newsSummary" [disabled]="busy()"></textarea></label>
+      <button type="button" class="btn btn-primary btn-sm" (click)="publishNews()" [disabled]="busy() || !canRun()">Publier</button>
+    </div>
+    <ul class="db-sessionList">
+      @for (item of n.items; track item.id || item.title) {
+        <li>
+          <span class="db-sessionText">
+            <strong>{{ item.title }}</strong>
+            <span>{{ item.publishedAt }} · {{ item.symbol || 'Macro' }}{{ item.adminManaged ? ' · admin' : '' }}</span>
+          </span>
+          @if (item.adminManaged && item.id) {
+            <button type="button" class="btn btn-ghost btn-sm" [disabled]="busy() || !canRun()" (click)="removeNews(item.id!)">Retirer</button>
+          }
+        </li>
+      }
+    </ul>
+  </section>
+}
+
+@if (challenges(); as ch) {
+  <section class="adm-section" aria-labelledby="adm-ch-title">
+    <div class="adm-sectionHead">
+      <div>
+        <h2 id="adm-ch-title">Défis virtuels</h2>
+        <p>{{ ch.note || 'Classement pédagogique, même capital de départ pour tous.' }}</p>
+      </div>
+    </div>
+    <div class="adm-formRow">
+      <label class="field"><span class="field-label">Titre</span><input class="input" [(ngModel)]="challengeTitle" [disabled]="busy()" /></label>
+      <label class="field"><span class="field-label">Capital (DT)</span><input class="input" type="number" [(ngModel)]="challengeCapital" [disabled]="busy()" /></label>
+      <button type="button" class="btn btn-primary btn-sm" (click)="createChallenge()" [disabled]="busy() || !canRun()">Créer</button>
+    </div>
+    @if (ch.challenges.length === 0) {
+      <p class="field-hint">Aucun défi pour l'instant.</p>
+    } @else {
+      <ul class="db-sessionList">
+        @for (c of ch.challenges; track c.id) {
+          <li>
+            <span class="db-sessionText">
+              <strong>{{ c.title }}</strong>
+              <span class="mono">{{ c.id }}{{ c.open === false ? ' · fermé' : ' · ouvert' }}</span>
+            </span>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+}

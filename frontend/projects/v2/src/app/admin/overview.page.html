@@ -1,0 +1,97 @@
+<header class="k-top">
+  <div class="k-who">
+    <div class="k-account">
+      <h1>Comptes</h1>
+    </div>
+  </div>
+</header>
+
+<mtr-admin-messages [error]="error()" />
+
+@if (data(); as d) {
+  <div class="k-layout">
+    <div class="main">
+      <section class="k-card" aria-labelledby="accounts-title">
+        <div class="head">
+          <div>
+            <h2 id="accounts-title" class="muted">Comptes ouverts</h2>
+            <p class="big num">{{ d.users.total }}</p>
+          </div>
+          <a class="k-pill go" routerLink="/admin/users">Voir les comptes</a>
+        </div>
+        <div class="stack" aria-hidden="true">
+          @for (s of shares(); track s.status) {
+            @if (s.count) {
+              <span [attr.data-status]="s.status" [style.flex-grow]="s.count"></span>
+            }
+          }
+        </div>
+        <ul class="shares">
+          @for (s of shares(); track s.status) {
+            <li [attr.data-status]="s.status">
+              <a routerLink="/admin/users" [queryParams]="{ statut: s.status }" [title]="s.title">
+                <span><i aria-hidden="true"></i>{{ s.label }}</span>
+                <strong class="num">{{ s.count }}</strong>
+              </a>
+            </li>
+          }
+        </ul>
+      </section>
+
+      <section class="k-card" aria-labelledby="week-title">
+        <header class="k-cardHead"><h2 id="week-title">Les {{ d.eventTotals.windowDays }} derniers jours</h2></header>
+        <div class="k-tabs" role="group" aria-label="Sujet">
+          <button type="button" class="k-switch" [attr.aria-pressed]="!group()" (click)="group.set('')">Tout</button>
+          @for (g of groups; track g.title) {
+            <button type="button" class="k-switch" [attr.aria-pressed]="group() === g.title" (click)="group.set(g.title)">{{ g.title }}</button>
+          }
+        </div>
+        <ul class="bars">
+          @for (e of week(); track e.eventType + e.outcome) {
+            <li>
+              <a class="pick" [class.refused]="e.refused" routerLink="/admin/audit" [queryParams]="{ type: e.eventType, resultat: e.outcome }">
+                <span class="name" [title]="e.label">{{ e.label }}@if (e.refused) { <span class="faint"> · {{ outcomeText(e.outcome) }}</span> }</span>
+                <span class="track" aria-hidden="true"><span [style.width.%]="e.width"></span></span>
+                <span class="num">{{ e.count }}</span>
+              </a>
+            </li>
+          } @empty {
+            <li class="k-empty">Rien sur ce sujet cette semaine.</li>
+          }
+        </ul>
+      </section>
+    </div>
+
+    <aside class="column">
+      <section class="k-card" aria-labelledby="protection-title">
+        <header class="k-cardHead"><h2 id="protection-title">Protection</h2></header>
+        <ul class="weights">
+          @for (p of protections(); track p.label) {
+            <li>
+              <span>{{ p.label }}</span>
+              <span class="num muted">{{ p.text }}</span>
+              <span class="bar" aria-hidden="true"><span [style.width.%]="p.width * 100"></span></span>
+            </li>
+          }
+        </ul>
+      </section>
+
+      <section class="k-card" aria-labelledby="recent-title">
+        <header class="k-cardHead"><h2 id="recent-title">Derniers événements</h2></header>
+        <dl class="k-lines">
+          @for (e of d.recentEvents; track e.id) {
+            <div>
+              <dt [class.down]="isRefusal(e.outcome)">{{ eventLabel(e.eventType) }}</dt>
+              <dd class="faint" [title]="atTime(e.createdAt)">{{ ago(e.createdAt) }}</dd>
+            </div>
+          } @empty {
+            <div><dt>Aucun événement.</dt></div>
+          }
+        </dl>
+        <p class="foot"><a class="k-pill go" routerLink="/admin/audit">Journal d'audit</a></p>
+      </section>
+    </aside>
+  </div>
+} @else if (loading()) {
+  <p class="waiting" role="status">Lecture des comptes…</p>
+}

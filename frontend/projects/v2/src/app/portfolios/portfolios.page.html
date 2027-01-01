@@ -1,0 +1,356 @@
+<header class="k-top">
+  <div class="k-who">
+    <span class="k-avatar" aria-hidden="true">{{ initials() }}</span>
+    <div class="k-account">
+      <h1>Portefeuilles</h1>
+    </div>
+  </div>
+  @if (portfolio()) {
+    <a routerLink="/trading" class="k-pill go">Négocier avec ce compte</a>
+  }
+</header>
+
+@if (error(); as e) {
+  <p class="k-banner notice" data-tone="neg" role="alert">{{ e }}</p>
+}
+@if (message(); as m) {
+  <p class="k-banner notice" data-tone="pos" role="status">
+    <span>{{ m }}</span>
+    <button type="button" class="k-ghost" (click)="message.set(null)">Fermer</button>
+  </p>
+}
+
+@if (portfolios(); as list) {
+  @if (list.length > 0) {
+    <div class="accounts" role="group" aria-label="Vos comptes">
+      @for (a of list; track a.id) {
+        <button type="button" class="account" [attr.aria-pressed]="a.id === activeId()" (click)="choose(a.id)">
+          <span class="name">{{ a.name }}</span>
+          <strong class="num">{{ amountIn(a.equity, a.baseCurrency) }}</strong>
+          <span class="faint">{{ accountKind(a) }}</span>
+        </button>
+      }
+      @if (list.length < 5) {
+        <button type="button" class="account add" [attr.aria-expanded]="creating()" (click)="creating.set(!creating())">{{ creating() ? 'Fermer' : '+ Ouvrir un compte' }}</button>
+      }
+    </div>
+  }
+
+  @if (showCreate() && list.length < 5) {
+    <section class="k-card create" aria-labelledby="pf-create">
+      <div class="k-cardHead"><h2 id="pf-create">Ouvrir un compte virtuel</h2></div>
+      <mtr-create-account [wanted]="wanted" (created)="onCreated($event)" />
+    </section>
+  } @else if (wanted && creating()) {
+    <p class="k-banner notice" data-tone="amber" role="status">Vous avez déjà 5 comptes, le maximum : il n'est pas possible d'en ouvrir un autre.</p>
+  }
+} @else {
+  <p class="k-card k-empty" role="status">Chargement de vos comptes…</p>
+}
+
+@if (detailError(); as e) {
+  <p class="k-banner notice" data-tone="neg" role="alert">
+    <span>{{ e }}</span>
+    <button type="button" class="k-ghost" (click)="retryDetail()">Réessayer</button>
+  </p>
+}
+
+@if (portfolio(); as p) {
+  <div class="k-layout">
+    <div class="main">
+      <section class="k-card" aria-labelledby="pf-value">
+        <div class="head">
+          <div>
+            <h2 id="pf-value" class="muted">Valeur du compte « {{ p.name }} »</h2>
+            <p class="big num">{{ dt(p.equity) }}</p>
+            <p>
+              <span class="num" [class.up]="p.profit > 0" [class.down]="p.profit < 0">{{ signed(p.profit) }}</span>
+              <span class="faint"> de gain, pour {{ dt(p.netContributions) }} apportés</span>
+            </p>
+          </div>
+          @if (analytics(); as a) {
+            <dl class="returns">
+              <div>
+                <dt>Rendement du temps (TWR)</dt>
+                @if (a.performance.timeWeightedReturn.value !== null) {
+                  <dd class="num">{{ signedPct(a.performance.timeWeightedReturn.value) }}</dd>
+                } @else {
+                  <dd class="why">{{ a.performance.timeWeightedReturn.unavailableReason }}</dd>
+                }
+              </div>
+              <div>
+                <dt>Rendement de l'argent (MWR)</dt>
+                @if (a.performance.moneyWeightedReturn.value !== null) {
+                  <dd class="num">{{ signedPct(a.performance.moneyWeightedReturn.value) }}</dd>
+                } @else {
+                  <dd class="why">{{ a.performance.moneyWeightedReturn.unavailableReason }}</dd>
+                }
+              </div>
+            </dl>
+          }
+        </div>
+        @if (!detail()) {
+          <p class="k-empty" role="status">Chargement…</p>
+        } @else if (equityChart(); as c) {
+          @if (c.enough) {
+            <div class="chart">
+              <figure mtr-line-chart [series]="c.series" [summary]="c.summary" [formatY]="wholeNumber" [xLabels]="c.xLabels" [minSpan]="c.minSpan" [height]="220"></figure>
+            </div>
+          } @else {
+            <p class="k-empty">{{ c.description }}</p>
+          }
+        }
+      </section>
+
+      <section class="k-card" aria-label="Contenu du compte">
+        <div class="k-tabs" role="group" aria-label="Contenu du compte">
+          <button type="button" class="k-switch" [attr.aria-pressed]="book() === 'positions'" (click)="book.set('positions')">Positions ({{ p.positions.length }})</button>
+          <button type="button" class="k-switch" [attr.aria-pressed]="book() === 'orders'" (click)="book.set('orders')">Ordres</button>
+          <button type="button" class="k-switch" [attr.aria-pressed]="book() === 'trades'" (click)="book.set('trades')">Exécutions</button>
+          <button type="button" class="k-switch" [attr.aria-pressed]="book() === 'cash'" (click)="book.set('cash')">Mouvements d'argent</button>
+        </div>
+        @if (book() === 'positions') {
+          @if (p.positions.length === 0) {
+            <p class="k-empty">Aucun titre pour l'instant. <a routerLink="/trading">Passer un premier ordre</a></p>
+          } @else {
+            <div class="wide">
+              <table class="k-table">
+                <thead>
+                  <tr><th scope="col">Titre</th><th scope="col" class="r">Quantité</th><th scope="col" class="r">Coût moyen</th><th scope="col" class="r">Prix</th><th scope="col" class="r">Valeur</th><th scope="col" class="r">Gain latent</th><th scope="col" class="r">Poids</th></tr>
+                </thead>
+                <tbody>
+                  @for (x of p.positions; track x.symbol) {
+                    <tr>
+                      <th scope="row">
+                        <a [routerLink]="x.assetClass === 'BOND' ? '/bonds' : '/trading'" [queryParams]="x.assetClass === 'BOND' ? null : { symbol: x.symbol }">{{ x.symbol | instrumentLabel: x.name }}</a>
+                        @if (!(x.symbol | isIsin)) {
+                          <span class="faint code">{{ x.name }}</span>
+                        }
+                      </th>
+                      <td class="r num">{{ units(x.quantity) }}</td>
+                      <td class="r num">{{ price(x.averageCost) }}</td>
+                      <td class="r num">{{ price(x.price) }}</td>
+                      <td class="r num">{{ dt(x.marketValue) }}</td>
+                      <td class="r num" [class.up]="x.unrealizedPnl > 0" [class.down]="x.unrealizedPnl < 0">
+                        {{ signed(x.unrealizedPnl) }}
+                        @if (x.unrealizedPct !== null) {
+                          <span class="faint code">{{ signedPct(x.unrealizedPct) }}</span>
+                        }
+                      </td>
+                      <td class="r num">{{ pct(x.weight) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        } @else if (detail(); as d) {
+          @switch (book()) {
+            @case ('orders') {
+              @if (d.orders.length === 0) {
+                <p class="k-empty">Aucun ordre. Les ordres refusés apparaissent ici aussi, avec leur raison.</p>
+              } @else {
+                <div class="wide">
+                  <table class="k-table">
+                    <thead>
+                      <tr><th scope="col">Ordre</th><th scope="col" class="r">Exécuté / demandé</th><th scope="col">Prix</th><th scope="col" class="r">Prix obtenu</th><th scope="col">Statut</th><th scope="col">Passé le</th></tr>
+                    </thead>
+                    <tbody>
+                      @for (o of d.orders; track o.id) {
+                        <tr>
+                          <th scope="row"><span [class.up]="o.side === 'BUY'" [class.down]="o.side === 'SELL'">{{ o.side === 'BUY' ? 'Achat' : 'Vente' }}</span> {{ o.symbol | instrumentLabel }} <span class="faint">{{ typeLabel[o.type] }}</span></th>
+                          <td class="r num">{{ units(o.filledQuantity) }} / {{ units(o.quantity) }}</td>
+                          <td class="num">{{ orderPrice(o) }}</td>
+                          <td class="r num">{{ price(o.averagePrice) }}</td>
+                          <td class="free">
+                            {{ statusLabel[o.status] }}
+                            @if (o.statusReason) {
+                              <span class="faint code">{{ o.statusReason }}</span>
+                            }
+                          </td>
+                          <td class="num">{{ dateTime(o.submittedAt) }}</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+            }
+            @case ('trades') {
+              @if (d.executions.length === 0) {
+                <p class="k-empty">Aucune exécution pour l'instant.</p>
+              } @else {
+                <div class="wide">
+                  <table class="k-table">
+                    <thead>
+                      <tr><th scope="col">Opération</th><th scope="col" class="r">Quantité</th><th scope="col" class="r">Prix</th><th scope="col" class="r">Frais</th><th scope="col" class="r">Gain réalisé</th><th scope="col" class="r">Effet sur le cash</th><th scope="col">Exécutée le</th></tr>
+                    </thead>
+                    <tbody>
+                      @for (x of d.executions; track x.id) {
+                        <tr>
+                          <th scope="row"><span [class.up]="x.side === 'BUY'" [class.down]="x.side === 'SELL'">{{ x.side === 'BUY' ? 'Achat' : 'Vente' }}</span> {{ x.symbol | instrumentLabel }}</th>
+                          <td class="r num">{{ units(x.quantity) }}</td>
+                          <td class="r num">{{ price(x.price) }}</td>
+                          <td class="r num">{{ dt(x.fee) }}</td>
+                          <td class="r num" [class.up]="(x.realizedPnl ?? 0) > 0" [class.down]="(x.realizedPnl ?? 0) < 0">{{ x.realizedPnl === null ? '—' : signed(x.realizedPnl) }}</td>
+                          <td class="r num">{{ signed(x.cashImpact) }}</td>
+                          <td class="num">{{ dateTime(x.executedAt) }}</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+            }
+            @case ('cash') {
+              @if (d.entries.length === 0) {
+                <p class="k-empty">Aucun mouvement d'argent.</p>
+              } @else {
+                <div class="wide">
+                  <table class="k-table">
+                    <thead>
+                      <tr><th scope="col">Mouvement</th><th scope="col">Détail</th><th scope="col" class="r">Montant</th><th scope="col" class="r">Solde après</th><th scope="col">Date</th></tr>
+                    </thead>
+                    <tbody>
+                      @for (x of d.entries; track x.id) {
+                        <tr>
+                          <th scope="row">{{ entryLabel[x.type] }}</th>
+                          <td class="free muted">{{ movement(x.description) }}</td>
+                          <td class="r num" [class.up]="x.amount > 0" [class.down]="x.amount < 0">{{ signed(x.amount) }}</td>
+                          <td class="r num">{{ dt(x.balanceAfter) }}</td>
+                          <td class="num">{{ dateTime(x.occurredAt) }}</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+                <p class="k-hint foot"><a routerLink="/bank">Comparer avec le relevé de la banque</a></p>
+              }
+            }
+          }
+        } @else {
+          <p class="k-empty" role="status">Chargement…</p>
+        }
+      </section>
+
+      <section class="k-card" aria-label="Risque et vérification">
+        <div class="k-tabs" role="group" aria-label="Risque et vérification">
+          <button type="button" class="k-switch" [attr.aria-pressed]="check() === 'risk'" (click)="check.set('risk')">Risque</button>
+          <button type="button" class="k-switch" [attr.aria-pressed]="check() === 'stress'" (click)="check.set('stress')">Et si le marché chutait ?</button>
+          <button type="button" class="k-switch" [attr.aria-pressed]="check() === 'proof'" (click)="check.set('proof')">Vérification des comptes</button>
+        </div>
+        @if (analytics(); as a) {
+          @switch (check()) {
+            @case ('risk') {
+              <dl class="metrics">
+                @for (m of riskRows(); track m.label) {
+                  <div>
+                    <dt>{{ m.label }}</dt>
+                    @if (m.metric.value !== null) {
+                      <dd class="value num">{{ m.format(m.metric.value) }}</dd>
+                    } @else {
+                      <dd class="none">Pas encore calculable</dd>
+                      <dd class="k-hint">{{ m.metric.unavailableReason }}</dd>
+                    }
+                  </div>
+                }
+              </dl>
+              <p class="k-hint foot"><a routerLink="/risk">Aller plus loin au laboratoire</a></p>
+            }
+            @case ('stress') {
+              <div class="wide">
+                <table class="k-table">
+                  <thead>
+                    <tr><th scope="col">Scénario</th><th scope="col" class="r">Effet</th><th scope="col" class="r">Valeur après</th></tr>
+                  </thead>
+                  <tbody>
+                    @for (s of a.stress; track s.id) {
+                      <tr>
+                        <th scope="row" class="free">{{ s.name }}</th>
+                        <td class="r num" [class.up]="s.impact > 0" [class.down]="s.impact < 0">
+                          {{ signed(s.impact) }}
+                          @if (s.impactPct !== null) {
+                            <span class="faint code">{{ signedPct(s.impactPct) }}</span>
+                          }
+                        </td>
+                        <td class="r num">{{ dt(s.equityAfter) }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              <p class="k-hint foot"><a routerLink="/risk">Voir le détail par titre</a></p>
+            }
+            @case ('proof') {
+              <dl class="k-lines">
+                <div><dt>Valeur du compte</dt><dd class="num">{{ dt(a.reconciliation.equity) }}</dd></div>
+                <div><dt>− Argent apporté</dt><dd class="num">{{ dt(a.reconciliation.netContributions) }}</dd></div>
+                <div class="total"><dt>= Gain</dt><dd class="num">{{ dt(a.reconciliation.profit) }}</dd></div>
+                <div class="rule"><dt>Gain réalisé</dt><dd class="num">{{ dt(a.reconciliation.realizedPnl) }}</dd></div>
+                <div><dt>+ Gain latent</dt><dd class="num">{{ dt(a.reconciliation.unrealizedPnl) }}</dd></div>
+                @if (a.reconciliation.income) {
+                  <div><dt>+ Dividendes et coupons reçus</dt><dd class="num">{{ dt(a.reconciliation.income) }}</dd></div>
+                }
+                <div class="total"><dt>Écart entre les deux calculs</dt><dd class="num">{{ dt(a.reconciliation.difference) }}</dd></div>
+                <div class="rule"><dt>Le cash correspond au journal des mouvements</dt><dd>{{ a.reconciliation.cashMatchesLedger ? 'Oui' : 'Non' }}</dd></div>
+              </dl>
+            }
+          }
+        } @else {
+          <p class="k-empty" role="status">Chargement…</p>
+        }
+      </section>
+    </div>
+
+    <aside class="column">
+      <section class="k-card" aria-labelledby="pf-flow">
+        <div class="k-cardHead"><h2 id="pf-flow">Déposer ou retirer</h2></div>
+        <mtr-cash-flow [portfolio]="p" (done)="onCashFlow($event)" />
+      </section>
+
+      <section class="k-card" aria-labelledby="pf-detail">
+        <div class="k-cardHead"><h2 id="pf-detail">Détail du compte</h2></div>
+        <dl class="k-lines">
+          <div><dt>Cash disponible</dt><dd class="num">{{ dt(p.availableCash) }}</dd></div>
+          <div><dt>Cash réservé (ordres, puts vendus)</dt><dd class="num">{{ dt(p.reservedCash) }}</dd></div>
+          <div><dt>Titres</dt><dd class="num">{{ dt(p.positionsValue) }}</dd></div>
+          @if (analytics()?.valuation?.derivativesValue; as v) {
+            <div><dt>Options et turbos</dt><dd class="num">{{ dt(v) }}</dd></div>
+          }
+          <div class="total rule"><dt>Valeur du compte</dt><dd class="num">{{ dt(p.equity) }}</dd></div>
+          @if (analytics(); as a) {
+            <div><dt>Si vous vendiez tout, frais compris</dt><dd class="num">{{ dt(a.valuation.liquidationValue) }}</dd></div>
+            <div><dt>Coût des fourchettes de prix</dt><dd class="num">{{ dt(a.valuation.spreadCost) }}</dd></div>
+          }
+          <div><dt>Frais payés</dt><dd class="num">{{ dt(p.feesPaid) }}</dd></div>
+          @if (p.frenchTax; as t) {
+            <div class="rule">
+              <dt>{{ t.account === 'PEA' ? "Impôt si vous fermiez aujourd'hui" : 'Impôt sur les gains réalisés' }} ({{ oneDecimal(t.ratePct) }} %)</dt>
+              <dd class="num">{{ dt(t.tax) }}</dd>
+            </div>
+            @if (t.account === 'PEA') {
+              <div><dt>Ancienneté du plan</dt><dd class="num">{{ t.sessionsHeld }} / {{ t.sessionsForExemption }} séances</dd></div>
+            }
+          }
+        </dl>
+      </section>
+
+      <section class="k-card" aria-labelledby="pf-alloc">
+        <div class="k-cardHead"><h2 id="pf-alloc">Répartition</h2></div>
+        @if (analytics()) {
+          <ul class="weights">
+            @for (w of allocationItems(); track w.label) {
+              <li>
+                <span>{{ w.label }}</span>
+                <span class="num">{{ pct(w.weight) }}</span>
+                <span class="bar" aria-hidden="true"><span [style.width.%]="w.weight * 100"></span></span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="k-empty" role="status">Chargement…</p>
+        }
+      </section>
+    </aside>
+  </div>
+}

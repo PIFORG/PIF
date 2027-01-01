@@ -1,0 +1,205 @@
+<header class="k-top">
+  <div class="k-who">
+    <div class="k-account">
+      <h1>IA de prédiction</h1>
+    </div>
+  </div>
+  <div class="switches" role="group" aria-label="Marché">
+    @for (p of places; track p.id) {
+      <button type="button" class="k-switch" [attr.aria-pressed]="p.id === choice.market()" (click)="chooseMarket(p.id)">{{ p.country }}</button>
+    }
+  </div>
+</header>
+
+@if (error(); as e) {
+  <p class="k-banner notice" data-tone="neg" role="alert">{{ e }}</p>
+}
+
+@if (overview(); as o) {
+  @if (!o.available) {
+    <section class="k-card"><p class="waiting">{{ readable(o.reason) }}</p></section>
+  } @else {
+    <div class="k-layout">
+      <div class="main">
+        @if (card(); as c) {
+          @if (verdict(); as v) {
+            <section class="k-card" aria-labelledby="ai-verdict">
+              <div class="head">
+                <div>
+                  <h2 id="ai-verdict" class="muted">Peut-on prévoir la prochaine séance {{ place().at }} ?</h2>
+                  <p class="big">{{ v.title }}</p>
+                </div>
+                <div class="switches" role="group" aria-label="Modèle">
+                  @for (m of models; track m.id) {
+                    <button type="button" class="k-switch" [attr.aria-pressed]="m.id === choice.model()" (click)="choice.model.set(m.id)">{{ m.label }}</button>
+                  }
+                </div>
+              </div>
+              <p class="verdict">{{ v.text }}</p>
+              @if (c.metrics.test; as t) {
+                @if (t.n > 0) {
+                  <dl class="metrics three">
+                    <div>
+                      <dt>Bonne direction</dt>
+                      <dd class="value num">{{ percent(t.hitRate ?? 0) }}</dd>
+                      <dd class="k-hint">En répondant toujours « {{ (t.upShare ?? 0) >= 0.5 ? 'hausse' : 'baisse' }} », on aurait {{ percent(t.majorityHitRate ?? 0) }}.</dd>
+                    </div>
+                    <div>
+                      <dt>Part expliquée (R²)</dt>
+                      <dd class="value num">{{ signed(t.r2OutOfSample ?? 0) }}</dd>
+                    </div>
+                    <div>
+                      <dt>Classement des titres</dt>
+                      <dd class="value num">{{ decimal(t.ic ?? 0, 3) }}</dd>
+                      <dd class="k-hint">Fiabilité : t = {{ decimal(t.icT ?? 0, 1) }}, il faut 3.</dd>
+                    </div>
+                  </dl>
+                }
+              }
+            </section>
+          }
+
+          @if (years().rows.length > 0) {
+            <section class="k-card" aria-labelledby="ai-years">
+              <div class="k-cardHead"><h2 id="ai-years">Année par année</h2></div>
+              <div class="wide" tabindex="0" role="region" aria-labelledby="ai-years">
+                <table class="k-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Année jugée</th>
+                      <th scope="col">Appris sur</th>
+                      <th scope="col">Écart à la réponse la plus fréquente</th>
+                      <th scope="col" class="r">Bonne direction</th>
+                      <th scope="col" class="r">Points</th>
+                      <th scope="col" class="r">R²</th>
+                      <th scope="col" class="r">t</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (y of years().rows; track y.year) {
+                      <tr>
+                        <th scope="row" class="num">{{ y.year }}</th>
+                        <td class="muted num">{{ readable(y.trainFrom) }} au {{ readable(y.trainTo) }}</td>
+                        <td><mtr-gap-bar [value]="y.gap" [low]="years().low" [high]="years().high" /></td>
+                        <td class="r num">{{ percent(y.hitRate ?? 0) }}</td>
+                        <td class="r num" [class.up]="y.gap > 0" [class.down]="y.gap < 0">{{ points(y.gap) }}</td>
+                        <td class="r num">{{ signed(y.r2OutOfSample ?? 0) }}</td>
+                        <td class="r num">{{ decimal(y.icT ?? 0, 1) }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          }
+        }
+
+        @if (predictions(); as p) {
+          <section class="k-card" aria-labelledby="ai-next">
+            <div class="k-cardHead"><h2 id="ai-next">Rendements attendus, séance du {{ readable(p.gameDate) }}</h2></div>
+            <ul class="bars">
+              @for (row of ranking().rows; track row.symbol) {
+                <li>
+                  <button type="button" class="pick" [attr.aria-pressed]="row.symbol === picked()" (click)="choice.share.set(row.symbol)">
+                    <span class="name">{{ row.name }}@if (row.newsTone !== undefined) {<span class="faint free">Ton des nouvelles {{ decimal(row.newsTone) }}, sur {{ row.newsCount }}</span>}</span>
+                    <mtr-gap-bar [value]="row.value" [low]="ranking().low" [high]="ranking().high" />
+                    <span class="num" [class.up]="row.value > 0" [class.down]="row.value < 0">{{ signed(row.value) }}</span>
+                  </button>
+                </li>
+                @if ($index === ranking().cutAfter) {
+                  <li class="more"><button type="button" class="k-ghost" (click)="all.set(true)">Afficher les {{ ranking().total }} titres</button></li>
+                }
+              }
+            </ul>
+            <p class="k-hint foot">Clôtures jusqu'au {{ readable(p.lastClose) }}</p>
+          </section>
+        }
+
+        @if (tone(); as t) {
+          <section class="k-card" aria-labelledby="ai-tone">
+            <div class="k-cardHead"><h2 id="ai-tone">Ton des vraies nouvelles</h2></div>
+            <div class="body">
+              <p>{{ readable(t.available ? t.verdict : t.summary) }}</p>
+              @if (t.measure; as m) {
+                <dl class="k-lines flat">
+                  <div><dt>Lien avec le cours de la même séance</dt><dd class="num">{{ m.sameSession.ic === null ? '—' : decimal(m.sameSession.ic, 3) }} <span class="faint">t = {{ m.sameSession.icT === null ? '—' : decimal(m.sameSession.icT, 1) }}</span></dd></div>
+                  <div><dt>Lien avec le cours de la séance suivante</dt><dd class="num">{{ m.nextSession.ic === null ? '—' : decimal(m.nextSession.ic, 3) }} <span class="faint">t = {{ m.nextSession.icT === null ? '—' : decimal(m.nextSession.icT, 1) }}</span></dd></div>
+                </dl>
+              }
+              @if (t.available && t.headlines?.length) {
+                <ul class="news">
+                  @for (h of t.headlines!.slice(0, 8); track h.headline + h.publishedAt) {
+                    <li>
+                      <span [class.up]="h.label === 'POSITIF'" [class.down]="h.label === 'NEGATIF'">{{ h.label === 'POSITIF' ? 'Positif' : h.label === 'NEGATIF' ? 'Négatif' : 'Neutre' }}</span>
+                      <span>
+                        @if (h.url) { <a [href]="h.url" target="_blank" rel="noopener noreferrer">{{ h.headline }}</a> } @else { {{ h.headline }} }
+                        <span class="faint">{{ h.tickers?.join(', ') }} · {{ readable(h.publishedAt?.slice(0, 10)) }}</span>
+                      </span>
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
+          </section>
+        }
+
+        @if (card(); as c) {
+          <details class="k-card">
+            <summary>Comment ces modèles sont faits</summary>
+            <div class="body">
+              <p class="muted">{{ readable(c.dataProvenance) }} {{ readable(c.split.protocol) }}</p>
+              @if (o.modelYear) {
+                <p class="muted">Modèle en service : celui de l'année de jeu {{ o.modelYear }}. {{ c.method }}</p>
+              }
+              <div class="tableBox" tabindex="0" role="region" aria-label="Erreurs du modèle">
+                <table class="k-table">
+                  <thead>
+                    <tr><th scope="col">Séances</th><th scope="col" class="r">Nombre</th><th scope="col" class="r">RMSE</th><th scope="col" class="r">MAE</th><th scope="col" class="r">R²</th></tr>
+                  </thead>
+                  <tbody>
+                    @for (r of [{ l: 'Apprentissage', s: c.metrics.train }, { l: 'Validation', s: c.metrics.validation }, { l: 'Test, années passées', s: c.metrics.test }, { l: 'Test, en répondant la moyenne passée', s: c.metrics.baselineMeanTest }]; track r.l) {
+                      <tr>
+                        <th scope="row">{{ r.l }}</th>
+                        <td class="r num">{{ number(r.s.n, 0) }}</td>
+                        <td class="r num">{{ r.s.n ? percent(r.s.rmse ?? 0, 2) : '—' }}</td>
+                        <td class="r num">{{ r.s.n ? percent(r.s.mae ?? 0, 2) : '—' }}</td>
+                        <td class="r num">{{ r.s.n ? signed(r.s.r2OutOfSample ?? 0) : '—' }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              <ul class="list">
+                @for (l of c.limitations; track l) { <li>{{ l }}</li> }
+              </ul>
+            </div>
+          </details>
+        }
+      </div>
+
+      <aside class="column">
+        <section class="k-card" aria-labelledby="ai-why" aria-live="polite">
+          <div class="k-cardHead"><h2 id="ai-why">{{ why() ? 'Pourquoi ' + why()!.name + ' ?' : 'Pourquoi ?' }}</h2></div>
+          <div class="body">
+            @if (whyError(); as e) {
+              <p class="k-error" role="alert">{{ e }}</p>
+            } @else if (why(); as w) {
+              <mtr-share-reasons [why]="w" />
+              <button type="button" class="k-pill" (click)="explore()">Faire varier</button>
+            } @else {
+              <p class="muted">Choisissez un titre pour voir ce qui pousse sa prévision.</p>
+            }
+          </div>
+        </section>
+        <section class="k-card" aria-labelledby="ai-use">
+          <div class="k-cardHead"><h2 id="ai-use">Et pour gagner de l'argent ?</h2></div>
+          <div class="body">
+            <a routerLink="/ai/agent" class="k-pill go">Voir l'agent</a>
+          </div>
+        </section>
+      </aside>
+    </div>
+  }
+} @else if (!error()) {
+  <section class="k-card"><p class="waiting" role="status">Lecture des modèles…</p></section>
+}

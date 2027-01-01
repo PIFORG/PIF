@@ -1,0 +1,262 @@
+:host {
+  display: block;
+  padding: 0 24px 24px;
+}
+
+.main,
+.column {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+}
+
+.notice {
+  margin-bottom: 16px;
+}
+
+.create {
+  margin-bottom: 16px;
+}
+
+h1 {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+/* ---- The accounts: one card each, the chosen one ringed ---- */
+.accounts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+  margin: 0 0 16px;
+}
+
+.account {
+  display: grid;
+  gap: 2px;
+  padding: 12px 16px;
+  border: 1px solid var(--k-line);
+  border-radius: 6px;
+  background: var(--k-card);
+  text-align: left;
+  cursor: pointer;
+}
+
+.account:hover {
+  border-color: var(--k-text-3);
+}
+
+.account[aria-pressed='true'] {
+  border-color: var(--k-cyan);
+  background: var(--k-head);
+}
+
+.account .name {
+  overflow: hidden;
+  color: var(--k-text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account strong {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 26px;
+}
+
+.account.add {
+  align-content: center;
+  border-style: dashed;
+  background: none;
+  color: var(--k-cyan);
+  text-align: center;
+}
+
+/* ---- Value of the account ---- */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px 32px;
+  padding: 16px 24px;
+  background: var(--k-head);
+}
+
+.head h2 {
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.big {
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 40px;
+}
+
+.returns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+}
+
+.returns dt {
+  color: var(--k-text-2);
+  font-size: 12px;
+}
+
+.returns dd {
+  max-width: 260px;
+  font-weight: 600;
+}
+
+.returns .why {
+  color: var(--k-text-3);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.chart {
+  padding: 24px 24px 8px;
+}
+
+.foot {
+  padding: 0 24px 16px;
+}
+
+/* ---- Tables ---- */
+.wide {
+  position: relative;
+  max-height: 440px;
+  overflow: auto;
+  padding: 0 24px 8px;
+}
+
+.wide thead {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  background: var(--k-card);
+}
+
+.wide .free {
+  min-width: 220px;
+  white-space: normal;
+}
+
+.code {
+  display: block;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 32px;
+  padding: 16px 24px;
+}
+
+.metrics dt {
+  color: var(--k-text-2);
+}
+
+.metrics dd.value {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.metrics dd.none {
+  color: var(--k-text-2);
+}
+
+/* ---- Right column ---- */
+.k-lines {
+  padding-block: 16px;
+}
+
+.k-lines dd {
+  white-space: nowrap;
+}
+
+.rule {
+  padding-top: 8px;
+  border-top: 1px dashed var(--k-line);
+}
+
+.weights {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 16px 24px;
+  list-style: none;
+}
+
+.weights li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+}
+
+.weights .bar {
+  grid-column: 1 / -1;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--k-field);
+}
+
+.weights .bar span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--k-blue);
+}
+
+.go {
+  display: inline-block;
+  color: var(--k-text);
+  text-decoration: none;
+}
+
+@media (max-width: 700px) {
+  :host {
+    padding: 0 12px 12px;
+  }
+
+  .head,
+  .chart,
+  .foot,
+  .wide,
+  .metrics {
+    padding-inline: 12px;
+  }
+
+  /* One swipeable line: the figures of the chosen account stay on the first screen. */
+  .accounts {
+    grid-auto-columns: 82%;
+    grid-auto-flow: column;
+    grid-template-columns: none;
+    overflow-x: auto;
+    padding: 2px;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+
+  .account {
+    scroll-snap-align: center;
+  }
+
+  .account[aria-pressed='true'] {
+    scroll-initial-target: nearest;
+  }
+
+  .metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+ul.metrics {
+  margin: 0;
+  list-style: none;
+}

@@ -1,0 +1,57 @@
+/* Issue of the day: direction and distance to the barrier choose which turbos are listed. */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--k-line);
+}
+
+.filters > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+}
+
+.ko {
+  opacity: 0.55;
+}
+
+.px:disabled {
+  color: var(--k-text-3);
+  cursor: default;
+}
+
+.px:disabled:hover {
+  border-color: transparent;
+}
+
+.k-side:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.notice {
+  margin-bottom: 16px;
+}
+
+.notices {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 16px 24px 0;
+  list-style: none;
+}
+
+.night {
+  padding-bottom: 16px;
+}
+
+@media (max-width: 700px) {
+  .filters {
+    padding-inline: 12px;
+  }
+}

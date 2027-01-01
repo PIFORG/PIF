@@ -1,0 +1,714 @@
+@if (room(); as r) {
+  <header class="k-top">
+    <div class="k-who">
+      <span class="k-avatar" aria-hidden="true">{{ initials() }}</span>
+      <div class="k-account">
+        <a class="back" routerLink="/rooms">Toutes les salles</a>
+        <h1>{{ r.title }}</h1>
+        <span class="faint">
+          {{ kindLabel(roomKind()) }}, {{ statusLabel(r.status).toLowerCase() }}@if (r.simClockDate) {, séance du {{ frDate(r.simClockDate) }}}@if (r.sessionMinutes; as pace) {, une séance dure {{ pace === 1440 ? '24 h' : pace === 60 ? '1 h' : pace + ' min' }}}
+        </span>
+        <span class="faint">Code {{ r.code }}@if (r.market?.['label']; as market) {, {{ str(market) }}}, {{ streamText[streamStatus()] }}</span>
+      </div>
+    </div>
+    @if (r.you) {
+      <dl class="k-balances">
+        <div><dt>Valeur nette</dt><dd class="num">{{ netWorth() === null ? '—' : dt(netWorth()) }}</dd></div>
+        <div><dt>Argent disponible</dt><dd class="num">{{ has(portfolio()?.['availableCash']) ? dt(portfolio()!['availableCash']) : '—' }}</dd></div>
+        <div><dt>Rendement</dt><dd class="num" [class.up]="(returnPct() ?? 0) > 0" [class.down]="(returnPct() ?? 0) < 0">{{ returnPct() === null ? '—' : signedPct(returnPct()) }}</dd></div>
+        <div title="Gain rapporté au risque : c'est lui qui classe les joueurs."><dt>Sharpe</dt><dd class="num">{{ has(r.you['sharpe']) ? formatNumber(num(r.you['sharpe']), 2) : '—' }}</dd></div>
+        <div [title]="learningScoreText"><dt>Bilan pédagogique</dt><dd class="num">{{ has(r.you['ipg']) ? formatNumber(num(r.you['ipg']), 1) + ' / 100' : '—' }}</dd></div>
+      </dl>
+    }
+    <div class="tools">
+      @if (confirming(); as what) {
+        <span>{{ confirmText[what] }}</span>
+        <button type="button" class="k-pill" (click)="confirm()" [disabled]="busy()">{{ confirmYes[what] }}</button>
+        <button type="button" class="k-ghost" (click)="confirming.set(null)">Annuler</button>
+      } @else {
+        @if (r.you) {
+          <button type="button" class="k-ghost" (click)="confirming.set('leave')" [disabled]="busy()">Quitter</button>
+        } @else if (!ended()) {
+          <button type="button" class="k-cta cta" (click)="joinRoom()" [disabled]="busy()">Rejoindre la salle</button>
+        }
+        @if (r.canModerate && !ended()) {
+          <button type="button" class="k-ghost" (click)="confirming.set('end')" [disabled]="busy()">Terminer</button>
+          @if (roomKind() === 'ARCHIVE' && replay()?.['moreEvents'] === true) {
+            <button type="button" class="k-ghost" (click)="confirming.set('trough')" [disabled]="busy()">Aller au creux</button>
+          }
+          @if (active()) {
+            <button type="button" class="k-pill" (click)="pause()" [disabled]="busy()">Pause</button>
+            @if (onRoomClock()) {
+              <button type="button" class="k-pill" (click)="advance()" [disabled]="busy()">Séance suivante</button>
+            }
+            @if (replay()?.['moreEvents'] === true) {
+              <button type="button" class="k-pill" (click)="nextShock()" [disabled]="busy()">Événement suivant</button>
+            }
+            @if (roomKind() === 'ARENA') {
+              <button type="button" class="k-pill" (click)="agentTick()" [disabled]="busy()">Déclencher un choc</button>
+            }
+          } @else {
+            <button type="button" class="k-cta cta" (click)="start()" [disabled]="busy()">{{ r.status === 'PAUSED' ? 'Reprendre' : 'Commencer la partie' }}</button>
+          }
+        }
+      }
+    </div>
+  </header>
+
+  @if (error()) {
+    <p class="k-banner notice" data-tone="neg" role="alert">{{ error() }}</p>
+  }
+  @if (notice()) {
+    <p class="k-banner notice" data-tone="pos" role="status">{{ notice() }}</p>
+  }
+  @if (r.status === 'LOBBY') {
+    <p class="k-banner notice" role="status">
+      <span>
+        {{ r.canModerate ? "La partie n'a pas commencé. Lancez-la quand tout le monde est là." : "La partie n'a pas commencé : l'hôte la lancera." }}
+        @if (r.maxParticipants !== 1) { Code à donner aux joueurs : <strong>{{ r.code }}</strong> }
+      </span>
+    </p>
+  } @else if (ended()) {
+    <p class="k-banner notice" role="status">La partie est terminée. Le classement et le bilan restent consultables.</p>
+  }
+  @if (suspension(); as hs) {
+    <p class="k-banner notice" data-tone="amber" role="alert">
+      <span>
+        @if (hs['level'] === 2) {
+          Séance arrêtée : l'indice a perdu plus de 5 % ({{ signedPct(hs['indexPct']) }} à {{ roomHour(hs['at']) }}). La cotation reprend à la séance suivante.
+        } @else {
+          Cotation suspendue une heure : l'indice a perdu plus de 3 % ({{ signedPct(hs['indexPct']) }} à {{ roomHour(hs['at']) }}). Reprise à {{ roomHour(hs['until']) }}, cinq minutes plus tard pour les valeurs réservées.
+        }
+        En attendant, vous pouvez seulement annuler des ordres (règlement de parquet, art. 3.7).
+      </span>
+    </p>
+  }
+  @if (direct()) {
+    <p class="k-banner notice" [attr.data-tone]="liveError() ? 'neg' : null" role="status">
+      <span>
+        @if (liveError()) {
+          {{ liveError() }}
+        } @else if (liveMarket()?.clock; as ck) {
+          @if (ck.open) {
+            Le marché américain est ouvert. Clôture {{ tunisTime(ck.nextClose) }}, heure de Tunis. Cours relus toutes les {{ liveMarket()?.refreshSeconds }} s.
+          } @else {
+            Le marché américain est fermé. Réouverture {{ tunisTime(ck.nextOpen) }}, heure de Tunis. Vos positions gardent leur dernier cours réel.
+            En attendant, le rejeu américain continue dans <a routerLink="/trading">Négocier</a>, avec un compte en dollars.
+          }
+        } @else {
+          Horaires du marché américain indisponibles.
+        }
+      </span>
+    </p>
+  }
+
+  @if (latestNews(); as news) {
+    <button type="button" class="wire" aria-live="polite" (click)="openPanel('story')">
+      <span class="k-tag">{{ news.label }}</span><span class="line">{{ news.text }}</span>
+    </button>
+  }
+
+  <div class="k-layout">
+    <div class="main">
+      <section class="k-card" aria-labelledby="ro-share">
+        <div class="head">
+          <div class="ident">
+            <h2 id="ro-share" class="muted">{{ selected() ? (selected()!.name || symbol()) : 'Marché de la salle' }}</h2>
+            <p class="big num">{{ fmtPrice(mid(symbol(), selected()?.quote?.mid)) }}</p>
+            @let ch = changeOf(symbol(), selected()?.changePct);
+            @if (ch !== null) {
+              <p class="num" [class.up]="ch > 0" [class.down]="ch < 0">{{ signedPct(ch) }} {{ direct() ? 'depuis la veille' : 'sur la séance' }}</p>
+            }
+          </div>
+          <dl class="returns">
+            @if (roomIndex()?.['movePct'] !== undefined && onRoomClock()) {
+              <div>
+                <dt>Indice de la salle</dt>
+                <dd class="num" [class.up]="num(roomIndex()!['movePct']) > 0" [class.down]="num(roomIndex()!['movePct']) < 0">{{ signedPct(roomIndex()!['movePct']) }}</dd>
+              </div>
+            }
+            @if (replay(); as rp) {
+              <div>
+                <dt>Baisse depuis le plus haut</dt>
+                <dd class="num" [class.down]="num(rp['drawdownFromPeakPct']) < 0">{{ signedPct(rp['drawdownFromPeakPct']) }}</dd>
+                <dd class="why">au pire jusqu'ici : {{ signedPct(rp['maxDrawdownPct']) }}</dd>
+              </div>
+            } @else if (chart()?.rangeChange; as move) {
+              <div>
+                <dt>Sur la courbe</dt>
+                <dd class="num" [class.up]="move > 0" [class.down]="move < 0">{{ signedPct(move * 100) }}</dd>
+              </div>
+            }
+            @if (!onRoomClock() && !direct() ? selected()?.quote : null; as q) {
+              <div>
+                <dt>Achat / vente</dt>
+                <dd class="num">{{ fmtPrice(q.bid) }} / {{ fmtPrice(q.ask) }}</dd>
+                <dd class="why">écart {{ formatNumber(num(q.spreadBps) / 100, 2) }} %, séance du {{ frDate(q.asOf) }}</dd>
+              </div>
+            }
+            @if (direct() ? liveQuote() : null; as lq) {
+              <div><dt>Achat / vente</dt><dd class="num">{{ fmtPrice(lq.bid) }} / {{ fmtPrice(lq.ask) }}</dd><dd class="why">dernier échange il y a {{ lq.ageSeconds }} s</dd></div>
+            }
+          </dl>
+        </div>
+        @if (!replay() && !direct()) {
+          <div class="marks ranges" role="group" aria-label="Durée affichée">
+            @for (span of ranges; track span) {
+              <button type="button" class="k-pill" [attr.aria-pressed]="range() === span" (click)="range.set(span)">{{ rangeLabel[span] }}</button>
+            }
+          </div>
+        }
+        <div class="chart">
+          @if (historyError()) {
+            <p class="k-empty">{{ historyError() }}</p>
+          } @else if (chart(); as c) {
+            @if (c.enough) {
+              <mtr-pro-terminal-chart [symbol]="c.symbol" [points]="c.points" [height]="400" [palette]="kitChart()" [shocks]="chartShocks()" />
+            } @else {
+              <p class="k-empty">Il faut au moins deux séances pour tracer une courbe.</p>
+            }
+          } @else {
+            <p class="k-empty">{{ marketError() ?? 'Chargement de la courbe…' }}</p>
+          }
+        </div>
+      </section>
+
+      <section class="k-card" aria-label="Vie de la salle">
+        <div class="k-tabs" role="tablist" aria-label="Vie de la salle">
+          @for (p of panels(); track p.id) {
+            <button type="button" role="tab" class="k-switch" [attr.aria-selected]="panel() === p.id" (click)="openPanel(p.id)">{{ p.label }}</button>
+          }
+        </div>
+
+        @switch (panel()) {
+          @case ('story') {
+            @if (roomKind() === 'ARCHIVE') {
+              <div class="block">
+                @if ($any(archive()?.['episode'])?.['summary']; as summary) {
+                  <article class="item">
+                    <strong>Ce qui s'est passé</strong>
+                    <p class="muted">{{ str(summary) }}</p>
+                  </article>
+                }
+                @for (b of historicalBriefs().slice().reverse(); track str(b['date']) + str(b['title'])) {
+                  <article class="item">
+                    <span class="state">{{ frDate(b['date']) }}</span>
+                    <strong>{{ str(b['title']) }}</strong>
+                    <p class="muted">{{ str(b['body']) }}</p>
+                  </article>
+                } @empty {
+                }
+                @if (replay()?.['moreEvents'] === true) {
+                  <p class="faint">D'autres événements viendront. Leur date n'est pas annoncée.</p>
+                }
+              </div>
+            } @else if (roomKind() === 'ARENA') {
+              <div class="block">
+                @for (p of perturbations(); track str(p['perturbationId'] ?? p['headline'])) {
+                  <article class="item">
+                    <span class="state" [attr.data-tone]="p['verification'] === 'FALSE' ? 'neg' : p['verification'] === 'CONFIRMED' ? 'pos' : 'amber'">{{ verificationBadge(p['verification']).toLowerCase() }}</span>
+                    <strong>{{ str(p['headline']) }}</strong>
+                    <p class="muted">{{ str(p['body']) }}</p>
+                    @if (has(p['shockPct'])) {
+                      <p class="num">Cours {{ signedPct(p['shockPct']) }}{{ p['reservedUntil'] ? ', cotation réservée 10 min' : '' }}</p>
+                    }
+                    <p class="faint">{{ str(p['disclaimer']) }}</p>
+                  </article>
+                } @empty {
+                  <p class="muted">Aucune information pour l'instant.</p>
+                }
+              </div>
+            } @else if (forecast(); as fc) {
+              <div class="block">
+                <p>{{ str(fc['briefingFr']) }}</p>
+                <p class="faint">Séance {{ num(fc['revealedDay'] ?? 1) }} sur {{ num(fc['horizonDays'] ?? 1) }}{{ fc['archetypeLabel'] ? ' : ' + str(fc['archetypeLabel']) : '' }}</p>
+                @for (e of $any(fc)['events'] ?? []; track str(e['day']) + str(e['title'])) {
+                  <article class="item">
+                    <span class="state">Séance {{ str(e['day']) }}</span>
+                    <strong>{{ str(e['title']) }}</strong>
+                    <p class="muted">{{ str(e['body']) }}</p>
+                  </article>
+                }
+              </div>
+              @if ($any(fc)['objectives']?.length) {
+                <h3 class="sub">Objectifs</h3>
+                <ul class="points">
+                  @for (o of $any(fc)['objectives']; track $any(o)['id']) {
+                    <li>{{ $any(o)['label'] }}</li>
+                  }
+                </ul>
+              }
+              @if (fc['archetypeLabel'] && !forecastDebrief()) {
+                <form class="block" (ngSubmit)="submitForecastDebrief()">
+                  <h3>Votre partie, vue par vous</h3>
+                  <label class="check"><input type="checkbox" name="chased" [(ngModel)]="debriefChased" /> J'ai suivi la première nouvelle sans la vérifier</label>
+                  <label class="check"><input type="checkbox" name="sized" [(ngModel)]="debriefSized" /> Mes positions tenaient compte d'une baisse</label>
+                  <button type="submit" class="k-pill" [disabled]="busy()">Voir le débrief</button>
+                </form>
+              }
+              @if (forecastDebrief(); as db) {
+                <p class="copy">{{ str(db['coachingFr']) }}</p>
+              }
+            }
+          }
+          @case ('board') {
+            <p class="copy muted">{{ r.scoreExplanation?.fr || 'Classement au ratio de Sharpe.' }}</p>
+            <div class="wide" tabindex="0" role="region" aria-label="Classement de la salle">
+              <table class="k-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Rang</th>
+                    <th scope="col">Joueur</th>
+                    <th scope="col" class="r">Sharpe</th>
+                    <th scope="col" class="r">Rendement</th>
+                    <th scope="col" class="r">Volatilité</th>
+                    <th scope="col" class="r">Perte maximale</th>
+                    <th scope="col" class="r">Valeur nette</th>
+                    <th scope="col" class="r" [title]="learningScoreText">Bilan pédagogique</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of $any(r.leaderboard); track $index) {
+                    @let risk = row['riskAdjusted'];
+                    <tr [class.me]="row['me']">
+                      <td class="num">{{ row['rank'] ?? '—' }}</td>
+                      <td class="free">
+                        {{ row['displayName'] }}{{ row['me'] ? ' (vous)' : '' }}
+                        @if (row['rankNote']) {
+                          <span class="faint code">{{ row['rankNote'] }}</span>
+                        }
+                      </td>
+                      <td class="r num">{{ has(risk?.sharpe) ? formatNumber(num(risk.sharpe), 2) : '—' }}</td>
+                      <td class="r num">{{ has(risk?.returnPct) ? signedPct(risk.returnPct) : '—' }}</td>
+                      <td class="r num">{{ has(risk?.volatilityPct) ? formatNumber(num(risk.volatilityPct), 1) + ' %' : '—' }}</td>
+                      <td class="r num">{{ has(risk?.maxDrawdownPct) ? formatNumber(num(risk.maxDrawdownPct), 1) + ' %' : '—' }}</td>
+                      <td class="r num">{{ dt(row['netWorth']) }}</td>
+                      <td class="r num">{{ has(row['ipg']) ? formatNumber(num(row['ipg']), 1) : '—' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            @if (events().length) {
+              <h3 class="sub">Depuis votre arrivée</h3>
+              <ul class="feed">
+                @for (e of events().slice().reverse(); track $any(e)['seq']) {
+                  @if (eventText(e); as line) {
+                    <li>{{ line }}</li>
+                  }
+                }
+              </ul>
+            }
+          }
+          @case ('committee') {
+            <div class="block">
+              @for (d of r.decisions ?? []; track d.id) {
+                <article class="item">
+                  <span class="state" [attr.data-tone]="d.status === 'REJECTED' ? 'neg' : d.status === 'PROPOSED' ? 'blue' : 'pos'">{{ decisionLabel(d.status) }}, {{ d.votesFor }} pour sur {{ d.votesRequired }}</span>
+                  <strong>{{ d.side === 'BUY' ? 'Acheter' : 'Vendre' }} {{ units(d.quantity) }} {{ d.symbol | instrumentLabel }}{{ has(d.limitPrice) ? ' à ' + fmtPrice(d.limitPrice) + (d.side === 'BUY' ? ' au plus' : ' au moins') : ' au marché' }}</strong>
+                  <p class="muted">{{ d.rationale }}</p>
+                  @if (d.riskNote) {
+                    <p class="muted">Risque : {{ d.riskNote }}</p>
+                  }
+                  @if (r.you && d.status === 'PROPOSED') {
+                    <div class="row">
+                      <button type="button" class="k-pill" (click)="vote(d.id, 'FOR')" [disabled]="busy()">Pour</button>
+                      <button type="button" class="k-pill" (click)="vote(d.id, 'AGAINST')" [disabled]="busy()">Contre</button>
+                      <button type="button" class="k-ghost" (click)="vote(d.id, 'ABSTAIN')" [disabled]="busy()">M'abstenir</button>
+                    </div>
+                  }
+                  @if (canExecute(d)) {
+                    <button type="button" class="k-pill" (click)="executeDecision(d.id)" [disabled]="busy() || !active()">Envoyer l'ordre</button>
+                  }
+                </article>
+              } @empty {
+                <p class="muted">Aucune proposition. Remplissez le ticket, puis soumettez-le au vote.</p>
+              }
+            </div>
+          }
+          @case ('review') {
+            @if (review(); as rv) {
+              <p class="copy muted">{{ str(rv['method']) }}</p>
+              @for (mv of reviewMoves(); track str(mv['id'])) {
+                <h3 class="sub">{{ str(mv['headline']) }}, séance du {{ frDate(mv['session']) }}{{ mv['windowOpen'] ? ' (encore en cours)' : '' }}</h3>
+                <div class="wide" tabindex="0" role="region" [attr.aria-label]="'Réactions : ' + str(mv['headline'])">
+                  <table class="k-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Joueur</th>
+                        <th scope="col">Réaction</th>
+                        <th scope="col" class="r">Titres exposés</th>
+                        <th scope="col" class="r">Effet du choc</th>
+                        <th scope="col" class="r">Effet de la réaction</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (pl of $any(mv['players']); track $any(pl)['memberId']) {
+                        <tr>
+                          <td>{{ $any(pl)['displayName'] }}</td>
+                          <td>{{ reactionLabel($any(pl)['reaction']) }}</td>
+                          <td class="r num">{{ dt($any(pl)['exposure']) }}</td>
+                          <td class="r num">{{ dt($any(pl)['hit']) }}</td>
+                          <td class="r num">{{ dt($any(pl)['reactionEffect']) }}</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              } @empty {
+                <p class="k-empty">Aucun choc pour l'instant.</p>
+              }
+            } @else {
+              <p class="k-empty">Chargement du bilan…</p>
+            }
+          }
+          @case ('master') {
+            @if (gameMaster(); as gm) {
+              <form class="block" (ngSubmit)="launchCrash()">
+                <h3>Faire baisser le marché</h3>
+                <div class="marks" role="group" aria-label="Ce qui baisse">
+                  <button type="button" class="k-pill" [attr.aria-pressed]="crashScope() === 'MARKET'" (click)="setCrashScope('MARKET')">Tout le marché</button>
+                  <button type="button" class="k-pill" [attr.aria-pressed]="crashScope() === 'SECTOR'" (click)="setCrashScope('SECTOR')">Un secteur</button>
+                  <button type="button" class="k-pill" [attr.aria-pressed]="crashScope() === 'SHARE'" (click)="setCrashScope('SHARE')">{{ selected()?.name || symbol() }}</button>
+                </div>
+                @if (crashScope() === 'SECTOR') {
+                  <div class="group">
+                    <label class="k-label" for="ro-sector">Secteur (classification officielle)</label>
+                    <div class="k-field">
+                      <select id="ro-sector" (change)="setCrashSector(value($event))">
+                        @for (sc of gm.sectors; track sc.name) {
+                          <option [value]="sc.name" [selected]="sc.name === crashSector()">{{ sc.name }}, {{ sc.shares }} {{ sc.shares > 1 ? 'actions' : 'action' }}</option>
+                        }
+                      </select>
+                    </div>
+                  </div>
+                }
+                <div class="group">
+                  <label class="k-label" for="ro-fall">Baisse, en % (au plus {{ formatNumber(crashMax(), 1) }}, la pire mesurée)</label>
+                  <div class="k-field"><input id="ro-fall" type="number" min="0.1" step="0.1" [max]="crashMax()" name="fall" [(ngModel)]="crashFall" /></div>
+                </div>
+                <div class="marks" role="group" aria-label="Baisses mesurées">
+                  @for (mk of crashMarkers(); track mk.label) {
+                    <button type="button" class="k-pill" [attr.aria-pressed]="crashFall() === mk.fallPct" [title]="mk.source" (click)="crashFall.set(mk.fallPct)">{{ mk.label }}, {{ formatNumber(mk.fallPct, 1) }} %</button>
+                  }
+                </div>
+                <fieldset class="targets">
+                  <legend class="k-label">Joueurs visés (aucun coché : tous)</legend>
+                  @for (p of gm.players; track p.memberId) {
+                    <label class="check"><input type="checkbox" [checked]="crashTargets().includes(p.memberId)" (change)="toggleTarget(p.memberId)" /> {{ p.displayName }}</label>
+                  }
+                </fieldset>
+                <button type="submit" class="k-pill" [disabled]="busy() || !active()">Lancer la baisse</button>
+              </form>
+              @if (gm.massiveOrder; as mo) {
+                <form class="block" (ngSubmit)="launchMassiveOrder()">
+                  <h3>Passer un ordre massif sur {{ selected()?.name || symbol() }}</h3>
+                  <div class="marks" role="group" aria-label="Sens">
+                    <button type="button" class="k-pill" [attr.aria-pressed]="massiveSide() === 'BUY'" (click)="massiveSide.set('BUY')">Achat</button>
+                    <button type="button" class="k-pill" [attr.aria-pressed]="massiveSide() === 'SELL'" (click)="massiveSide.set('SELL')">Vente</button>
+                  </div>
+                  <div class="group">
+                    <label class="k-label" for="ro-size">Taille, en volume moyen d'une séance (au plus {{ formatNumber(mo.maxMultiple, 0) }})</label>
+                    <div class="k-field"><input id="ro-size" type="number" min="0.1" step="0.1" [max]="mo.maxMultiple" name="size" [(ngModel)]="massiveMultiple" /></div>
+                  </div>
+                  <div class="marks" role="group" aria-label="Tailles mesurées">
+                    @for (mk of mo.markers; track mk.label) {
+                      <button type="button" class="k-pill" [attr.aria-pressed]="massiveMultiple() === mk.multiple" [title]="mk.source" (click)="massiveMultiple.set(mk.multiple)">{{ mk.label }}, {{ formatNumber(mk.multiple, 1) }} fois</button>
+                    }
+                  </div>
+                  <button type="submit" class="k-pill" [disabled]="busy() || !active()">Passer l'ordre massif</button>
+                </form>
+              }
+            }
+          }
+          @case ('chat') {
+            <div class="block">
+              <div class="chat" aria-live="polite">
+                @for (msg of messages(); track msg.id) {
+                  <p><strong>{{ msg.senderName }}</strong> <span class="muted">{{ msg.body }}</span></p>
+                } @empty {
+                  <p class="muted">Aucun message.</p>
+                }
+              </div>
+              @if (r.you && !ended()) {
+                <form class="row" (ngSubmit)="sendChat()">
+                  <label class="sr-only" for="ro-chat">Votre message</label>
+                  <div class="k-field"><input id="ro-chat" name="chat" autocomplete="off" maxlength="1000" placeholder="Votre message" [(ngModel)]="chatBody" /></div>
+                  <button type="submit" class="k-pill" [disabled]="busy() || !chatBody().trim()">Envoyer</button>
+                </form>
+              }
+            </div>
+          }
+        }
+      </section>
+
+      @if (r.you) {
+        <section class="k-card" aria-labelledby="ro-positions">
+          <div class="k-cardHead"><h2 id="ro-positions">{{ r.teamEnabled ? 'Titres du comité' : 'Vos titres' }}</h2></div>
+          @if (positions().length) {
+            <div class="wide" tabindex="0" role="region" aria-label="Titres détenus">
+              <table class="k-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Titre</th>
+                    <th scope="col" class="r">Quantité</th>
+                    <th scope="col" class="r">Coût moyen</th>
+                    <th scope="col" class="r">Cours</th>
+                    <th scope="col" class="r">Valeur</th>
+                    <th scope="col" class="r">Gain ou perte</th>
+                    <th scope="col"><span class="sr-only">Vendre</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (p of positions(); track p.symbol) {
+                    <tr>
+                      <td><button type="button" class="pick" (click)="selectSymbol(p.symbol)">{{ p.symbol | instrumentLabel: p.name }}</button></td>
+                      <td class="r num">{{ units(p.quantity) }}</td>
+                      <td class="r num">{{ fmtPrice(p.averageCost) }}</td>
+                      <td class="r num">{{ fmtPrice(p.price) }}</td>
+                      <td class="r num">{{ dt(p.marketValue) }}</td>
+                      <td class="r num" [class.up]="num(p.unrealizedPnl) > 0" [class.down]="num(p.unrealizedPnl) < 0">{{ dt(p.unrealizedPnl) }}</td>
+                      <td class="r">
+                        @if (active()) {
+                          <button type="button" class="k-ghost" (click)="sell(p.symbol, p.quantity)">Vendre</button>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <p class="k-empty">Aucun titre : tout l'argent est disponible.</p>
+          }
+        </section>
+
+        <section class="k-card" aria-labelledby="ro-orders">
+          <div class="k-cardHead"><h2 id="ro-orders">Ordres</h2></div>
+          @if (orders().length) {
+            <div class="wide" tabindex="0" role="region" aria-label="Ordres passés dans la salle">
+              <table class="k-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Ordre</th>
+                    <th scope="col">Prix demandé</th>
+                    <th scope="col" class="r">Exécuté</th>
+                    <th scope="col" class="r">Prix moyen</th>
+                    <th scope="col">État</th>
+                    <th scope="col"><span class="sr-only">Annuler</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (o of orders(); track o.id) {
+                    <tr>
+                      <td>{{ o.side === 'BUY' ? 'Achat' : 'Vente' }} {{ units(o.quantity) }} {{ o.symbol | instrumentLabel }}</td>
+                      <td class="num">{{ orderPrice(o) }}</td>
+                      <td class="r num">{{ units(o.filledQuantity) }}</td>
+                      <td class="r num">{{ fmtPrice(o.averagePrice) }}</td>
+                      <td class="free">
+                        <span class="state" [attr.data-tone]="o.status === 'FILLED' ? 'pos' : o.status === 'REJECTED' ? 'neg' : o.status === 'OPEN' || o.status === 'PARTIALLY_FILLED' ? 'blue' : null">{{ orderStatus[o.status] }}</span>
+                        @if (o.statusReason) {
+                          <span class="faint code">{{ o.statusReason }}</span>
+                        }
+                      </td>
+                      <td class="r">
+                        @if (cancelsOrders() && !ended() && (o.status === 'OPEN' || o.status === 'PARTIALLY_FILLED')) {
+                          <button type="button" class="k-ghost" (click)="cancelOrder(o.id)" [disabled]="busy()">Annuler</button>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <p class="k-empty">Aucun ordre pour le moment.</p>
+          }
+        </section>
+      }
+    </div>
+
+    <aside class="column" aria-label="Agir">
+      @if (r.you && !ended()) {
+        <section #ticketRef class="k-card ticket" [attr.aria-label]="ordersDirectly() ? 'Ticket d\'ordre' : 'Proposer un ordre au comité'">
+          <form (ngSubmit)="submitTicket()" novalidate>
+            <div class="k-sides" role="group" aria-label="Sens">
+              <button type="button" class="k-side" data-side="BUY" [attr.aria-pressed]="draft().side === 'BUY'" (click)="update({ side: 'BUY', type: draft().type === 'LIMIT' ? 'LIMIT' : 'MARKET' })">Achat</button>
+              <button type="button" class="k-side" data-side="SELL" [attr.aria-pressed]="draft().side === 'SELL'" (click)="update({ side: 'SELL' })">Vente</button>
+            </div>
+            <div class="inputs">
+              <div class="group">
+                <label class="k-label" for="ro-symbol">Titre</label>
+                <div class="k-field">
+                  <select id="ro-symbol" (change)="selectSymbol(value($event))">
+                    @for (i of tape(); track i.symbol) {
+                      <option [value]="i.symbol" [selected]="i.symbol === symbol()">{{ i.symbol | instrumentLabel: i.name }}@if (!(i.symbol | isIsin) && i.name !== i.symbol) {, {{ i.name }}}</option>
+                    }
+                  </select>
+                </div>
+                @if (showTicketErrors() && ticketErrors().symbol) {
+                  <p class="k-error">{{ ticketErrors().symbol }}</p>
+                }
+              </div>
+              <div class="group">
+                <label class="k-label" for="ro-quantity">Quantité</label>
+                <div class="k-field">
+                  <input id="ro-quantity" class="num" inputmode="numeric" autocomplete="off" aria-describedby="ro-quantity-hint" [value]="draft().quantity" (input)="update({ quantity: value($event) })" [attr.aria-invalid]="showTicketErrors() && !!ticketErrors().quantity" />
+                </div>
+                <p id="ro-quantity-hint" [class]="showTicketErrors() && ticketErrors().quantity ? 'k-error' : 'k-hint'">{{ showTicketErrors() && ticketErrors().quantity ? ticketErrors().quantity : 'Vous en détenez ' + units(held()) + '.' }}</p>
+              </div>
+              @if (orderTypes().length > 1) {
+                <div class="group">
+                  <label class="k-label" for="ro-type">Type d'ordre</label>
+                  <div class="k-field">
+                    <select id="ro-type" (change)="update({ type: $any(value($event)) })">
+                      @for (t of orderTypes(); track t) {
+                        @if (draft().side === 'SELL' || t === 'MARKET' || t === 'LIMIT') {
+                          <option [value]="t" [selected]="draft().type === t">{{ t === 'MARKET' ? 'Au marché' : typeLabel[t] }}</option>
+                        }
+                      }
+                    </select>
+                  </div>
+                </div>
+              }
+              @if (draft().type !== 'MARKET') {
+                <div class="group">
+                  <label class="k-label" for="ro-price">{{ draft().type === 'LIMIT' ? 'Cours limite' : 'Cours de déclenchement' }}</label>
+                  <div class="k-field">
+                    <input id="ro-price" class="num" inputmode="decimal" autocomplete="off" [value]="draft().type === 'LIMIT' ? draft().limitPrice : draft().stopPrice" (input)="update(draft().type === 'LIMIT' ? { limitPrice: value($event) } : { stopPrice: value($event) })" [attr.aria-invalid]="showTicketErrors() && !!priceError()" />
+                  </div>
+                  @if (showTicketErrors() && priceError()) {
+                    <p class="k-error">{{ priceError() }}</p>
+                  }
+                </div>
+              }
+              @if (!ordersDirectly()) {
+                <div class="group">
+                  <label class="k-label" for="ro-why">Pourquoi cet ordre</label>
+                  <div class="k-field"><textarea id="ro-why" name="why" rows="3" [(ngModel)]="rationale"></textarea></div>
+                </div>
+                <div class="group">
+                  <label class="k-label" for="ro-risk">Le risque (facultatif)</label>
+                  <div class="k-field"><textarea id="ro-risk" name="risk" rows="2" [(ngModel)]="riskNote"></textarea></div>
+                </div>
+              }
+            </div>
+
+            @if (estimate(); as e) {
+              @if (e.rejection) {
+                <p class="k-banner" data-tone="neg" role="alert">{{ e.rejection.message }}</p>
+              } @else {
+                <dl class="k-lines">
+                  <div><dt>Cours retenu</dt><dd class="num">{{ fmtPrice(e.referencePrice) }}</dd></div>
+                  <div><dt>Exécuté tout de suite</dt><dd class="num">{{ e.executesNow ? units(e.fillableNow) : 'Non, il attend' }}</dd></div>
+                  <div><dt>Frais</dt><dd class="num">{{ dt(e.estimate.fee) }}</dd></div>
+                  <div class="total"><dt>{{ draft().side === 'BUY' ? 'Coût total estimé' : 'Produit estimé' }}</dt><dd class="num">{{ dt(e.estimate.total) }}</dd></div>
+                </dl>
+              }
+              @for (warning of e.warnings; track warning) {
+                <p class="k-banner" data-tone="amber">{{ warning }}</p>
+              }
+            }
+
+            <div class="actions">
+              <button type="submit" class="k-cta cta full" [attr.data-side]="draft().side" [disabled]="busy() || !active() || (!ordersDirectly() && !rationale().trim())">
+                {{ busy() ? 'Un instant…' : ordersDirectly() ? (draft().side === 'BUY' ? 'Acheter' : 'Vendre') : 'Soumettre au vote' }}
+              </button>
+              <button type="button" class="k-ghost" (click)="estimateOrder()" [disabled]="busy() || !active()">Estimer le coût</button>
+              @if (!active()) {
+                <p class="k-hint">{{ r.status === 'PAUSED' ? 'La partie est en pause.' : "Les ordres s'ouvrent quand la partie commence." }}</p>
+              }
+            </div>
+          </form>
+        </section>
+      }
+
+      <section class="k-card" aria-labelledby="ro-quotes">
+        <div class="k-cardHead"><h2 id="ro-quotes">Cours de la salle</h2></div>
+        @if (tape().length) {
+          <div class="quotes" tabindex="0" role="region" aria-label="Cours de la salle">
+            <table class="k-table">
+              <thead>
+                <tr>
+                  <th scope="col">Titre</th>
+                  <th scope="col" class="r">Cours</th>
+                  <th scope="col" class="r">Variation</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (i of tape(); track i.symbol) {
+                  @let move = changeOf(i.symbol, i.changePct);
+                  <tr [class.on]="i.symbol === symbol()">
+                    <td><button type="button" class="pick" [title]="i.name" [attr.aria-pressed]="i.symbol === symbol()" (click)="selectSymbol(i.symbol)">{{ i.symbol | instrumentLabel: i.name }}</button></td>
+                    <td class="r num">{{ fmtPrice(mid(i.symbol, i.quote?.mid)) }}</td>
+                    <td class="r num" [class.up]="(move ?? 0) > 0" [class.down]="(move ?? 0) < 0">{{ move === null ? '—' : signedPct(move) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="k-empty">{{ marketError() ?? 'Chargement des cours…' }}</p>
+        }
+      </section>
+
+      @if (r.you && !direct()) {
+        <section class="k-card" aria-labelledby="ro-points">
+          <div class="k-cardHead"><h2 id="ro-points">Points et crédit</h2></div>
+          <dl class="k-lines">
+            <div><dt>Points gagnés</dt><dd class="num">{{ units(num(r.you['learningPoints'])) }}</dd></div>
+            <div><dt>Encore convertibles</dt><dd class="num">{{ units(num(r.you['convertiblePoints'])) }}</dd></div>
+            <div><dt>Crédit possible</dt><dd class="num">{{ credit() ? dt(credit()!['availableCredit']) : '—' }}</dd></div>
+            <div><dt>Dette</dt><dd class="num">{{ dt(r.you['creditDebt']) }}</dd></div>
+          </dl>
+          @if (!ended()) {
+            <div class="block">
+              @for (m of claimable(); track m.slug) {
+                <div class="row">
+                  <span>{{ m.title }}</span>
+                  <button type="button" class="k-pill" (click)="claimMission(m.slug)" [disabled]="busy()">Prendre ses points</button>
+                </div>
+              }
+              @if (num(r.you['convertiblePoints']) > 0) {
+                <form class="group" (ngSubmit)="convert()">
+                  <label class="k-label" for="ro-convert">Points à convertir ({{ num(r.you['dtPerPmf']) }} DT chacun)</label>
+                  <div class="row">
+                    <div class="k-field"><input id="ro-convert" type="number" min="1" name="points" [(ngModel)]="convertPts" /></div>
+                    <button type="submit" class="k-pill" [disabled]="busy() || !active()">Convertir</button>
+                  </div>
+                </form>
+              }
+              @if (credit()?.['eligible']) {
+                <form class="group" (ngSubmit)="askCredit()">
+                  <label class="k-label" for="ro-credit">Montant à emprunter, en DT</label>
+                  <div class="row">
+                    <div class="k-field"><input id="ro-credit" type="number" min="1" name="credit" [(ngModel)]="creditAmount" /></div>
+                    <button type="submit" class="k-pill" [disabled]="busy() || !active()">Emprunter</button>
+                  </div>
+                </form>
+              } @else if (credit(); as cr) {
+                <p class="k-hint">Le crédit s'ouvre à {{ num(cr['minLearningPoints']) }} points, gagnés en réussissant des <a routerLink="/learn">missions</a>.</p>
+              }
+              @if (num(r.you['creditDebt']) > 0) {
+                <form class="group" (ngSubmit)="repay()">
+                  <label class="k-label" for="ro-repay">Montant à rembourser, en DT</label>
+                  <div class="row">
+                    <div class="k-field"><input id="ro-repay" type="number" min="1" name="repay" [(ngModel)]="repayAmount" /></div>
+                    <button type="submit" class="k-pill" [disabled]="busy()">Rembourser</button>
+                  </div>
+                </form>
+              }
+            </div>
+          }
+        </section>
+      }
+    </aside>
+  </div>
+} @else if (error()) {
+  <section class="k-card lost">
+    <p class="k-empty" role="alert">{{ error() }}</p>
+    <a class="k-pill go" routerLink="/rooms">Toutes les salles</a>
+  </section>
+} @else {
+  <p class="k-card k-empty wait" role="status">Chargement de la salle…</p>
+}

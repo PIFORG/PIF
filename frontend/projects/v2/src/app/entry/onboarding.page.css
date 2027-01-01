@@ -1,0 +1,386 @@
+.ob-panel {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  align-self: start;
+  width: calc(100% - 24px);
+  max-width: 800px;
+  margin: 8px auto 48px;
+  padding: 24px;
+  border: 1px solid var(--k-line);
+}
+
+.ob-panel h1 {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 32px;
+}
+
+.ob-panel h2 {
+  margin-bottom: 8px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.obWide {
+  width: calc(100% - 24px);
+  max-width: 800px;
+  margin: 0 auto 8px;
+}
+
+.ob-wait {
+  padding: 32px;
+}
+
+.ob-eyebrow {
+  margin-bottom: -12px;
+  color: var(--k-text-3);
+  font-size: 12px;
+}
+
+.ob-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--k-cyan);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.ob-link:disabled {
+  opacity: 0.5;
+}
+
+/* Écran 1 */
+.ob-methods {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.ob-method {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+  padding: 18px;
+  border: 1px solid var(--k-line);
+  border-radius: 6px;
+  background: var(--k-field);
+  color: var(--k-text);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+
+.ob-method:hover:not(:disabled),
+.ob-method:focus-visible {
+  border-color: var(--k-cyan);
+  background: color-mix(in srgb, var(--k-cyan) 8%, transparent);
+}
+
+.ob-method-title {
+  font-weight: 600;
+  font-size: 16px;
+  color: var(--k-text);
+}
+
+.ob-method-text {
+  color: var(--k-text-2);
+}
+
+.ob-method-meta {
+  color: var(--k-text-3);
+  font-size: 12px;
+}
+
+/* Écran 2 */
+.ob-progress {
+  height: 4px;
+  border-radius: 4px;
+  background: var(--k-line);
+  overflow: hidden;
+}
+
+.ob-progress span {
+  display: block;
+  height: 100%;
+  background: var(--k-cyan);
+  transition: width 200ms ease;
+}
+
+.ob-lesson {
+  border-left: 3px solid var(--k-cyan);
+  background: color-mix(in srgb, var(--k-cyan) 8%, transparent);
+  border-radius: 0 6px 6px 0;
+  padding: 12px 14px;
+}
+
+.ob-lesson-title {
+  font-weight: 600;
+  margin: 0 0 6px;
+}
+
+.ob-lesson ul {
+  margin: 0 0 8px;
+  padding-left: 18px;
+  color: var(--k-text-2);
+}
+
+.ob-choices {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.ob-choices legend {
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+
+.ob-inline {
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+
+.ob-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--k-line);
+  border-radius: 6px;
+  cursor: pointer;
+  background: var(--k-field);
+}
+
+.ob-choice input {
+  margin-top: 3px;
+  accent-color: var(--k-cyan);
+}
+
+.ob-choice.is-on {
+  border-color: var(--k-cyan);
+  background: color-mix(in srgb, var(--k-cyan) 8%, transparent);
+}
+
+.ob-scroll {
+  overflow-x: auto;
+}
+
+.k-table tr.is-on td {
+  background: color-mix(in srgb, var(--k-cyan) 8%, transparent);
+}
+
+.ob-alloc {
+  display: grid;
+  gap: 8px;
+}
+
+.ob-alloc-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ob-alloc-row span {
+  flex: 1;
+}
+
+.ob-alloc-row small {
+  color: var(--k-text-3);
+  margin-left: 4px;
+}
+
+.ob-alloc-row input {
+  width: 84px;
+  height: 40px;
+  padding: 0 8px;
+  border: 0.5px solid var(--k-text);
+  border-radius: 6px;
+  background: var(--k-field);
+  text-align: right;
+}
+
+.ob-select {
+  display: grid;
+  gap: 6px;
+}
+
+.ob-select select {
+  width: 100%;
+  text-align: left;
+}
+
+.ob-total {
+  font-weight: 600;
+  text-align: right;
+  margin: 4px 0 0;
+}
+
+.ob-total.is-bad {
+  color: var(--k-down);
+}
+
+.ob-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+}
+
+.ob-kpis p {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: var(--k-field);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.ob-kpis span {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--k-text-3);
+}
+
+.ob-bars {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.ob-bars li {
+  display: grid;
+  grid-template-columns: minmax(120px, 1.4fr) 2fr 48px;
+  align-items: center;
+  gap: 10px;
+}
+
+.ob-bars small {
+  color: var(--k-text-3);
+}
+
+.ob-bar {
+  height: 8px;
+  border-radius: 8px;
+  background: var(--k-line);
+  overflow: hidden;
+}
+
+.ob-bar span {
+  display: block;
+  height: 100%;
+  background: var(--k-cyan);
+}
+
+.ob-bar span.is-low {
+  background: var(--k-amber);
+}
+
+.ob-actions .k-cta {
+  width: auto;
+  padding: 0 24px;
+}
+
+.ob-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Écran 3 */
+.ob-level span {
+  font-size: 16px;
+  color: var(--k-text-2);
+  margin-left: 8px;
+}
+
+.ob-split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.ob-split ul {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--k-text-2);
+}
+
+.ob-details {
+  border-top: 1px solid var(--k-line);
+  padding-top: 12px;
+}
+
+.ob-details summary {
+  cursor: pointer;
+  color: var(--k-cyan);
+}
+
+.ob-evidence {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.ob-evidence li {
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) 2fr 40px;
+  gap: 8px;
+}
+
+.ob-corrections {
+  padding-left: 18px;
+}
+
+.ob-corrections li {
+  margin-bottom: 10px;
+}
+
+.ob-corrections p {
+  margin: 2px 0;
+}
+
+.ob-corrections li.is-wrong b {
+  color: var(--k-amber);
+}
+
+.ob-footer {
+  display: flex;
+  justify-content: space-between;
+}
+
+@media (max-width: 480px) {
+  .ob-panel {
+    padding: 16px;
+  }
+
+  .ob-bars li,
+  .ob-evidence li {
+    grid-template-columns: 1fr 56px;
+  }
+
+  .ob-bars li .ob-bar,
+  .ob-evidence li > span:nth-child(2) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ob-progress span,
+  .ob-method {
+    transition: none;
+  }
+}

@@ -1,0 +1,58 @@
+<header class="k-top">
+  <div class="k-who">
+    <div class="k-account">
+      <h1>Appareils connectés</h1>
+    </div>
+  </div>
+</header>
+
+<mtr-form-error [message]="error()" />
+<mtr-form-success [message]="success()" />
+
+<div class="k-layout">
+  <div class="main">
+    <section class="k-card" aria-labelledby="devices-title">
+      <header class="k-cardHead">
+        <h2 id="devices-title">Sessions ouvertes</h2>
+        @if (sessions().length) {
+          <span class="num muted">{{ sessions().length }}</span>
+        }
+      </header>
+      @if (loading() && !sessions().length) {
+        <p class="k-empty" role="status">Lecture des sessions…</p>
+      } @else if (!sessions().length) {
+        <p class="k-empty" role="status">{{ error() ? 'Liste indisponible.' : 'Aucune session ouverte.' }}</p>
+      }
+      <ul class="devices">
+        @for (s of ordered(); track s.id) {
+          <li [class.here]="s.current">
+            <strong>{{ device(s) }} @if (s.current) { <span class="k-tag">cet appareil</span> }</strong>
+            <span class="faint" [title]="atTime(s.lastSeenAt)">Active {{ ago(s.lastSeenAt) }}, ouverte le {{ onDay(s.createdAt) }}, se ferme le {{ onDay(s.expiresAt) }}</span>
+            @if (!s.current) {
+              <button type="button" class="k-pill" [disabled]="busyId() === s.id" [attr.aria-label]="'Déconnecter ' + device(s) + ', active ' + ago(s.lastSeenAt)" (click)="onRevoke(s.id)">
+                {{ busyId() === s.id ? 'Fermeture…' : 'Déconnecter' }}
+              </button>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  </div>
+
+  <aside class="column">
+    <section class="k-card" aria-labelledby="all-title">
+      <header class="k-cardHead"><h2 id="all-title">Tout fermer</h2></header>
+      <div class="body">
+        <p class="muted">Garder seulement cet appareil. Votre mot de passe vous sera demandé.</p>
+        <button type="button" class="k-pill" [disabled]="others() === 0" (click)="open('others')">{{ others() ? 'Déconnecter les autres' : 'Aucun autre appareil' }}</button>
+        <p class="muted">Ou vous déconnecter partout, ici compris.</p>
+        <button type="button" class="k-pill stop" (click)="open('all')">Déconnecter partout</button>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<mtr-confirm-dialog [open]="dialog() === 'others'" heading="Déconnecter les autres appareils ?" description="Vous restez connecté ici ; les autres devront se reconnecter." confirmLabel="Déconnecter" [danger]="true" [busy]="busyDialog()" [error]="dialogError()" [hasFields]="true" (cancelled)="!busyDialog() && dialog.set(null)" (confirmed)="revokeOthers()">
+  <mtr-step-up-fields idPrefix="revoke-others" [mfaEnabled]="mfaEnabled()" [values]="stepUp.values()" (changed)="stepUp.patch($event)" />
+</mtr-confirm-dialog>
+<mtr-confirm-dialog [open]="dialog() === 'all'" heading="Se déconnecter partout ?" description="Toutes les sessions se ferment, celle-ci comprise." confirmLabel="Déconnecter partout" [danger]="true" [busy]="busyDialog()" [error]="dialogError()" (cancelled)="!busyDialog() && dialog.set(null)" (confirmed)="logoutEverywhere()" />

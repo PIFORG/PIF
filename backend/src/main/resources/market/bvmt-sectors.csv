@@ -1,0 +1,95 @@
+# Secteur d'activité des 85 actions BVMT rejouées (nomenclature ICB des indices sectoriels de la Bourse de Tunis).
+# Source BVMT : liste officielle « Liste & informations des sociétés cotées », tunis-stockexchange.com/emetteurs
+#   (secteur de chaque émetteur ; l'ISIN de l'action lu sur sa fiche), relevée le 22/12/2026 : 75 sociétés cotées.
+# Source ilboursa : ilboursa.com/marches/secteur/<valeur>, même nomenclature, pour 7 sociétés qui ne sont plus cotées
+#   (étiquette reprise seulement si elle désigne sans ambiguïté un secteur BVMT). Sur les 75 sociétés présentes dans les
+#   deux sources, 65 ont le même secteur (au libellé près), 4 portent chez ilboursa l'étiquette d'une autre bourse et 6
+#   diffèrent : la liste officielle l'emporte.
+# aucune : pas de secteur vérifiable (MIP : étiquette d'une autre bourse chez ilboursa ; SITEX et la Société
+#   tunisienne du sucre : absentes des deux sources) ; ces actions ne sont touchées par aucun crash sectoriel.
+isin,sector,source,name
+TN0001000108,Distribution,BVMT,MONOPRIX
+TN0001100254,Agroalimentaire et boissons,BVMT,SFBT
+TN0001200401,Voyage et loisirs,BVMT,TUNISAIR
+TN0001300557,Banques,BVMT,BTE (ADP)
+TN0001400704,Services financiers,BVMT,SPDIT - SICAF
+TN0001500859,Biens et services industriels,ilboursa,AMS
+TN0001600154,Banques,BVMT,Attijari Bank
+TN0001800457,Banques,BVMT,BIAT
+TN0001900604,Banques,BVMT,BH BANK
+TN0002100907,Services financiers,BVMT,Tunisie Leasing
+TN0002200053,Banques,BVMT,BT
+TN0002300358,Chimie,BVMT,AIR LIQUIDE TSIE
+TN0002400505,Banques,BVMT,UBCI
+TN0002500650,Services financiers,BVMT,PLAC. TSIE-SICAF
+TN0002600955,Banques,BVMT,STB
+TN0003000452,Assurance,BVMT,ASTREE
+TN0003100609,Banques,BVMT,BNA
+TN0003200755,Chimie,BVMT,ICF
+TN0003400058,Banques,BVMT,AMEN BANK
+TN0003600350,Banques,BVMT,ATB
+TN0003800703,Chimie,BVMT,ALKIMIA
+TN0003900107,Banques,BVMT,UIB
+TN0004000055,Bâtiment et matériaux de construction,BVMT,SIMPAR
+TN0004100202,Services financiers,BVMT,TUNINVEST-SICAR
+TN0004200853,Services financiers,BVMT,CIL
+TN0004300307,,aucune,SITEX
+TN0004700100,Services financiers,BVMT,ATL
+TN0005030010,Automobiles et équipementiers,BVMT,STIP
+TN0005700018,Agroalimentaire et boissons,BVMT,POULINA GP HOLDING
+TN0006060016,Assurance,BVMT,STAR
+TN0006170013,,aucune,STE TUN. DU SUCRE
+TN0006440010,Distribution,BVMT,MAGASIN GENERAL
+TN0006530018,Télécommunications,BVMT,SOTETEL
+TN0006550016,Assurance,BVMT,BH ASSURANCE
+TN0006560015,Biens et services industriels,BVMT,SOTUVER
+TN0006580013,Distribution,BVMT,SOTUMAG
+TN0006590012,Biens et services industriels,BVMT,SIAME
+TN0006610018,Services financiers,BVMT,ATTIJARI LEASING
+TN0006650014,Produits ménagers et de soin personnel,ilboursa,ELECTROSTAR
+TN0006660013,Pétrole et gaz,BVMT,SOTRAPIL
+TN0006670012,Santé,BVMT,SIPHAT
+TN0006720049,Services financiers,BVMT,BH LEASING
+TN0006780019,Bâtiment et matériaux de construction,BVMT,SOMOCER
+TN0007130016,Automobiles et équipementiers,ilboursa,GIF-FILTER
+TN0007140015,Automobiles et équipementiers,BVMT,ASSAD
+TN0007180011,Bâtiment et matériaux de construction,BVMT,SITS
+TN0007200017,Banques,BVMT,WIFACK INT BANK
+TN0007210016,Bâtiment et matériaux de construction,BVMT,ESSOUKNA
+TN0007250012,Santé,ilboursa,ADWYA
+TN0007270010,Matières premières,BVMT,TPR
+TN0007290018,Agroalimentaire et boissons,ilboursa,SOPAT
+TN0007300015,Distribution,BVMT,ARTES
+TN0007310139,Services financiers,BVMT,HANNIBAL LEASE
+TN0007340011,Télécommunications,ilboursa,SERVICOM
+TN0007350010,Bâtiment et matériaux de construction,BVMT,CIMENTS DE BIZERTE
+TN0007380017,Assurance,BVMT,TUNIS RE
+TN0007400013,Bâtiment et matériaux de construction,BVMT,CARTHAGE CEMENT
+TN0007410012,Distribution,BVMT,ENNAKL AUTOMOBILES
+TN0007440019,Technologie,BVMT,TELNET HOLDING
+TN0007500010,Technologie,BVMT,AETECH
+TN0007510019,Agroalimentaire et boissons,BVMT,LAND OR
+TN0007530017,Biens et services industriels,BVMT,One Tech Holding
+TN0007540016,Produits ménagers et de soin personnel,BVMT,NEW BODY LINE
+TN0007550015,Distribution,BVMT,CITY CARS
+TN0007570013,Produits ménagers et de soin personnel,BVMT,EURO-CYCLES
+TN0007580012,Services financiers,BVMT,BEST LEASE
+TN0007590011,Distribution,BVMT,CELLCOM
+TN0007600018,Bâtiment et matériaux de construction,BVMT,SOTEMAIL
+TN0007610017,Produits ménagers et de soin personnel,BVMT,SAH
+TN0007620016,Bâtiment et matériaux de construction,BVMT,MPBS
+TN0007630015,Matières premières,BVMT,SOTIPAPIER
+TN0007640014,Agroalimentaire et boissons,ilboursa,CEREALIS
+TN0007650013,Télécommunications,BVMT,TAWASOL GP HOLDING
+TN0007660012,,aucune,MAGHREB INTERN PUB
+TN0007670011,Agroalimentaire et boissons,BVMT,DELICE HOLDING
+TN0007680010,Assurance,BVMT,BNA ASSURANCES
+TN0007690019,Distribution,BVMT,UADH
+TN0007700016,Produits ménagers et de soin personnel,BVMT,OFFICEPLAST
+TN0007720014,Santé,BVMT,UNIMED
+TN0007730013,Bâtiment et matériaux de construction,BVMT,SANIMED
+TN0007740012,Produits ménagers et de soin personnel,BVMT,ATELIER MEUBLE INT
+TN0007830011,Assurance,BVMT,ASSUR MAGHREBIA
+TNDKJ8O68X14,Assurance,BVMT,ASSU MAGHREBIA VIE
+TNNGTFLC2986,Distribution,BVMT,STA
+TNQPQXRODTH8,Distribution,BVMT,SMART TUNISIE

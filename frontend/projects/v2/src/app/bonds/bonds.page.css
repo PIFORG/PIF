@@ -1,0 +1,65 @@
+/* The name of a line is long: it is read from the left, unlike a strike. */
+.chain .strike {
+  text-align: left;
+}
+
+.chain .strike,
+.chain thead th:first-child {
+  padding-left: 24px;
+}
+
+.chain thead th:first-child {
+  text-align: left;
+}
+
+.notice {
+  margin-bottom: 16px;
+}
+
+/* Rules are sentences, not figures. */
+.rules {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 16px 24px;
+}
+
+.rules dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.rules dd {
+  margin: 2px 0 0;
+}
+
+.k-tag[data-status='IMPOSED'] {
+  border-color: var(--k-amber);
+  color: var(--k-amber);
+}
+
+.k-tag[data-status='DESIGN'] {
+  border-color: var(--k-line);
+  color: var(--k-text-2);
+}
+
+.explain {
+  display: grid;
+  gap: 8px;
+  padding: 0 24px 16px;
+}
+
+@media (max-width: 700px) {
+  /* The buying price stays on screen; the rest is in « Pourquoi ce prix ? ». */
+  .more {
+    display: none;
+  }
+
+  .chain .strike,
+  .chain thead th:first-child {
+    padding-left: 12px;
+    white-space: normal;
+  }
+}

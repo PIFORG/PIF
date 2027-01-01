@@ -1,0 +1,54 @@
+.flows {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.flows li {
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr);
+  gap: 6px 16px;
+}
+
+.flows strong {
+  grid-row: span 2;
+  align-self: center;
+  font-weight: 600;
+}
+
+.in {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 132px;
+  align-items: center;
+  gap: 12px;
+}
+
+.in .k-field {
+  height: 30px;
+  border-color: var(--k-line);
+}
+
+.in .k-field.bad {
+  border-color: var(--k-down);
+}
+
+.in input {
+  text-align: right;
+}
+
+@media (max-width: 700px) {
+  .flows li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .flows strong {
+    grid-row: auto;
+  }
+
+  .in {
+    grid-template-columns: 44px minmax(0, 1fr) 112px;
+    gap: 8px;
+  }
+}

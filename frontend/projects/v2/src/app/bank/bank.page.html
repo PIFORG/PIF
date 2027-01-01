@@ -1,0 +1,269 @@
+<header class="k-top">
+  <div class="k-who">
+    <span class="k-avatar" aria-hidden="true">{{ initials() }}</span>
+    <div class="k-account">
+      <h1>Banque</h1>
+    </div>
+  </div>
+  @if (account()) {
+    <a routerLink="/portfolios" class="k-pill go">Déposer ou retirer</a>
+  }
+</header>
+
+@if (error(); as e) {
+  <p class="k-banner notice" data-tone="neg" role="alert">
+    <span>{{ e }}</span>
+    <button type="button" class="k-ghost" (click)="retry()">Réessayer</button>
+  </p>
+}
+
+@if (accounts().length > 0) {
+  <div class="accounts" role="group" aria-label="Vos comptes espèces">
+    @for (a of accounts(); track a.id) {
+      <button type="button" class="account" [attr.aria-pressed]="a.id === portfolioId()" (click)="selectPortfolio(a.id)">
+        <span class="name">{{ a.name }}</span>
+        <strong class="num">{{ amountIn(a.cash, a.baseCurrency) }}</strong>
+        <span class="faint">Espèces · {{ accountPlace(a) }}</span>
+      </button>
+    }
+  </div>
+} @else if (loaded()) {
+  <p class="k-card k-empty">Pas encore de compte-titres, donc pas de compte à la banque. <a routerLink="/portfolios">Ouvrir un compte</a></p>
+} @else if (!error()) {
+  <p class="k-card k-empty" role="status">Chargement de vos comptes…</p>
+}
+
+@if (account(); as p) {
+  <div class="k-layout">
+    <div class="main">
+      <section class="k-card" aria-labelledby="bq-balance">
+        @if (statement(); as s) {
+          <div class="head">
+            <div>
+              <h2 id="bq-balance" class="muted">Solde à la banque de « {{ p.name }} »</h2>
+              <p class="big num">{{ money(s.balance, currency()) }}</p>
+            </div>
+            <dl class="returns">
+              <div>
+                <dt>Cash vu par le courtier</dt>
+                <dd class="num">{{ money(s.portfolioCash, currency()) }}</dd>
+              </div>
+              <div>
+                <dt>Comparaison des deux</dt>
+                @if (gap() === 0) {
+                  <dd class="up">Identiques</dd>
+                } @else {
+                  <dd class="down num">Écart de {{ money(gap(), currency()) }}</dd>
+                }
+              </div>
+            </dl>
+          </div>
+          @if (flows().length > 0) {
+            <h3 class="sub">D'où vient ce solde</h3>
+            <dl class="flows">
+              @if (before() !== 0) {
+                <div>
+                  <dt>Solde avant les {{ s.entries.length }} dernières opérations</dt>
+                  <dd class="num">{{ money(before(), currency()) }}</dd>
+                </div>
+              }
+              @for (f of flows(); track f.kind) {
+                <div>
+                  <dt>{{ f.label }} <span class="faint count">{{ f.count }} opération{{ f.count > 1 ? 's' : '' }}</span></dt>
+                  <dd class="num" [class.up]="f.amount > 0" [class.down]="f.amount < 0">{{ signed(f.amount) }}</dd>
+                  <dd class="track" aria-hidden="true"><span [class.out]="f.amount < 0" [style.width.%]="(abs(f.amount) / widest()) * 100"></span></dd>
+                </div>
+              }
+              <div class="total">
+                <dt>Solde</dt>
+                <dd class="num">{{ money(s.balance, currency()) }}</dd>
+              </div>
+            </dl>
+          } @else {
+            <p class="k-empty">Aucun mouvement sur ce compte.</p>
+          }
+        } @else if (!error()) {
+          <p id="bq-balance" class="k-empty" role="status">Lecture du relevé…</p>
+        }
+      </section>
+
+      <section class="k-card" aria-label="Relevé et change">
+        <div class="k-tabs" role="group" aria-label="Relevé et change">
+          <button type="button" class="k-switch" [attr.aria-pressed]="book() === 'statement'" (click)="book.set('statement')">Relevé</button>
+          <button type="button" class="k-switch" [attr.aria-pressed]="book() === 'exchanges'" (click)="book.set('exchanges')">Changes de devises ({{ desk()?.conversions?.length ?? 0 }})</button>
+          <button type="button" class="k-switch" [attr.aria-pressed]="book() === 'safety'" (click)="book.set('safety')">Comment votre argent est protégé</button>
+        </div>
+        @switch (book()) {
+          @case ('statement') {
+            @if (statement(); as s) {
+              @if (s.entries.length === 0) {
+                <p class="k-empty">Aucun mouvement sur ce compte.</p>
+              } @else {
+                <div class="wide" tabindex="0" role="region" aria-label="Relevé, du plus récent au plus ancien">
+                  <table class="k-table">
+                    <thead>
+                      <tr><th scope="col">N°</th><th scope="col">Opération</th><th scope="col">Détail</th><th scope="col" class="r">Montant</th><th scope="col" class="r">Solde après</th><th scope="col">Date</th></tr>
+                    </thead>
+                    <tbody>
+                      @for (e of s.entries; track e.seq) {
+                        <tr>
+                          <td class="num faint">{{ e.seq }}</td>
+                          <th scope="row">{{ kindLabel(e.kind) }}</th>
+                          <td class="free muted">{{ movement(e.label) }}</td>
+                          <td class="r num" [class.up]="e.amount > 0" [class.down]="e.amount < 0">{{ signed(e.amount) }}</td>
+                          <td class="r num">{{ money(e.balanceAfter, currency()) }}</td>
+                          <td class="num">{{ dateTime(e.valueAt) }}</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+            } @else if (!error()) {
+              <p class="k-empty" role="status">Lecture du relevé…</p>
+            }
+          }
+          @case ('exchanges') {
+            @if (desk()?.conversions; as list) {
+              @if (list.length === 0) {
+                <p class="k-empty">Aucun change sur ce compte.</p>
+              } @else {
+                <div class="wide" tabindex="0" role="region" aria-label="Changes de devises de ce compte">
+                  <table class="k-table">
+                    <thead>
+                      <tr><th scope="col">Change</th><th scope="col" class="r">Débité</th><th scope="col" class="r">dont commission</th><th scope="col" class="r">Crédité</th><th scope="col">Cours du</th><th scope="col">Date</th></tr>
+                    </thead>
+                    <tbody>
+                      @for (c of list; track c.id) {
+                        <tr>
+                          <th scope="row">{{ c.from }} → {{ c.to }} <span class="faint code">{{ c.direction === 'OUT' ? 'Sorti de ce compte' : 'Entré sur ce compte' }}</span></th>
+                          <td class="r num">{{ money(c.debited, c.from) }}</td>
+                          <td class="r num">{{ money(c.commission, c.from) }}</td>
+                          <td class="r num">{{ money(c.credited, c.to) }}</td>
+                          <td class="num">{{ frDate(c.fixingDate) }}</td>
+                          <td class="num">{{ dateTime(c.occurredAt) }}</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+            }
+          }
+          @case ('safety') {
+            <ul class="metrics">
+              <li>La banque seule calcule le solde</li>
+              <li>Un avis ne compte qu'une fois</li>
+              <li>Une ligne n'est jamais modifiée</li>
+              <li>Banque et courtier sont comparés chaque soir</li>
+            </ul>
+          }
+        }
+      </section>
+    </div>
+
+    <aside class="column">
+      <section class="k-card" aria-labelledby="bq-fx">
+        <div class="k-cardHead"><h2 id="bq-fx">Changer des devises</h2></div>
+        @if (desk(); as d) {
+          @if (!d.fixing) {
+            <p class="k-empty">Les cours de la Banque Centrale de Tunisie ne sont pas chargés : le change est indisponible.</p>
+          } @else if (targets().length === 0) {
+            <p class="k-empty">Il faut un compte dans une autre devise. <a routerLink="/portfolios">Ouvrir un compte</a></p>
+          } @else {
+            <form class="fx" (submit)="convertNow($event)" novalidate aria-label="Changer des devises">
+              <div>
+                <label class="k-label" for="bq-to">Vers le compte</label>
+                <div class="k-field">
+                  <select id="bq-to" (change)="setTarget($any($event.target).value)">
+                    @for (t of targets(); track t.id) {
+                      <option [value]="t.id" [selected]="t.id === targetId()">{{ t.name }} ({{ t.baseCurrency }})</option>
+                    }
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label class="k-label" for="bq-amount">Montant à changer <span class="k-tag">{{ p.baseCurrency }}</span></label>
+                <div class="k-field">
+                  <input id="bq-amount" class="num" inputmode="decimal" autocomplete="off" [value]="amountText()" (input)="setAmount($any($event.target).value)"
+                    [attr.aria-invalid]="amountInvalid()" aria-describedby="bq-amount-hint" />
+                </div>
+                <p id="bq-amount-hint" [class]="amountInvalid() ? 'k-error' : 'k-hint'">
+                  {{ amountInvalid() ? 'Un montant positif, trois décimales au plus.' : 'Disponible : ' + money(p.availableCash, p.baseCurrency) + (p.reservedCash > 0 ? ' · réservé (ordres, puts vendus) : ' + money(p.reservedCash, p.baseCurrency) : '') }}
+                </p>
+              </div>
+              @if (p.availableCash > 0) {
+                <div class="shares" role="group" aria-label="Part du disponible">
+                  <button type="button" class="k-pill" (click)="useShare(0.25)">25 %</button>
+                  <button type="button" class="k-pill" (click)="useShare(0.5)">50 %</button>
+                  <button type="button" class="k-pill" (click)="useShare(1)">Tout</button>
+                </div>
+              }
+              <div aria-live="polite">
+                @if (quote(); as q) {
+                  <dl class="k-lines quote">
+                    <div><dt>Cours appliqué</dt><dd class="num">{{ q.rateText }}</dd></div>
+                    <div><dt>Commission (2 ‰)</dt><dd class="num">{{ money(q.commission, q.from) }}</dd></div>
+                    <div><dt>Coût de la fourchette</dt><dd class="num">{{ money(q.spreadCost, q.to) }}</dd></div>
+                    <div class="total rule"><dt>Vous recevez</dt><dd class="num">{{ money(q.credited, q.to) }}</dd></div>
+                  </dl>
+                  @if (cost(); as c) {
+                    <p class="k-hint">Coût total : {{ money(c.amount, q.to) }}, soit {{ pct(c.share) }} de la somme changée.</p>
+                  }
+                }
+              </div>
+              @if (quote()?.refusal; as why) {
+                <p class="k-banner" data-tone="amber" role="alert">{{ why }}</p>
+              }
+              @if (fxError(); as e) {
+                <p class="k-banner" data-tone="neg" role="alert">{{ e }}</p>
+              }
+              @if (done(); as m) {
+                <p class="k-banner" data-tone="pos" role="status">{{ m }}</p>
+              }
+              <button type="submit" class="k-cta" [disabled]="!convertible()">{{ busy() ? 'Change en cours…' : 'Convertir' }}</button>
+            </form>
+          }
+        } @else if (!error()) {
+          <p class="k-empty" role="status">Chargement…</p>
+        }
+      </section>
+
+      @if (desk(); as d) {
+        @if (d.fixing; as f) {
+          <section class="k-card" aria-labelledby="bq-rates">
+            <div class="k-cardHead"><h2 id="bq-rates">Cours du {{ frDate(f.date) }}</h2></div>
+            <div class="rates">
+              <table class="k-table">
+                <thead>
+                  <tr><th scope="col">Paire</th><th scope="col" class="r">La banque<br />achète</th><th scope="col" class="r">La banque<br />vend</th></tr>
+                </thead>
+                <tbody>
+                  @for (r of f.pairs; track r.pair) {
+                    <tr>
+                      <th scope="row">{{ r.pair }} <span class="faint code num">moyen {{ rate(r.mid) }}</span></th>
+                      <td class="r num">{{ rate(r.bid) }}</td>
+                      <td class="r num">{{ rate(r.ask) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <details class="origin">
+              <summary>D'où vient chaque réglage</summary>
+              <dl>
+                @for (r of d.rules; track r.label) {
+                  <div>
+                    <dt>{{ r.label }} <span class="k-tag" [attr.data-status]="r.status">{{ status[r.status].label }}</span></dt>
+                    <dd>{{ r.value }}</dd>
+                    <dd class="k-hint">Source : {{ r.source }}</dd>
+                  </div>
+                }
+              </dl>
+            </details>
+          </section>
+        }
+      }
+    </aside>
+  </div>
+}

@@ -1,0 +1,67 @@
+:host {
+  display: block;
+}
+
+form {
+  display: grid;
+  gap: 16px;
+  padding-bottom: 16px;
+}
+
+
+.inputs {
+  display: grid;
+  gap: 16px;
+  padding: 0 24px 16px;
+  border-bottom: 1px dashed var(--k-head);
+}
+
+.group {
+  display: grid;
+  gap: 4px;
+}
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.k-field[data-kind='STOP'] {
+  border-color: var(--k-cyan);
+}
+
+
+.review {
+  display: grid;
+  gap: 6px;
+  margin: 0 24px;
+  padding: 12px;
+  border: 1px solid var(--k-line);
+  border-radius: 4px;
+}
+
+.review[data-tone='neg'] {
+  border-color: color-mix(in srgb, var(--k-down) 50%, transparent);
+}
+
+.review h3 {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.warn {
+  color: var(--k-amber);
+}
+
+.k-banner {
+  margin: 0 24px;
+}
+
+.actions {
+  display: grid;
+  gap: 8px;
+  padding: 0 24px;
+  justify-items: center;
+}

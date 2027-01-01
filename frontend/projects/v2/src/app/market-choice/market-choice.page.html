@@ -1,0 +1,45 @@
+<div class="choice">
+  <mtr-market-globe [places]="places" [busy]="opening() !== null" (picked)="open($event)" />
+
+  <section aria-labelledby="choice-title">
+    <h1 id="choice-title">Sur quel marché négocier ?</h1>
+
+    @if (error()) {
+      <p class="k-banner" data-tone="neg" role="alert">{{ error() }}</p>
+    }
+
+    <ul>
+      @for (c of cards(); track c.id) {
+        <li class="k-card" [class.opening]="opening() === c.id">
+          <button type="button" class="country" [disabled]="loading() || opening() !== null" (click)="open(c.id)">
+            <span>
+              <strong>{{ c.country }}</strong>
+              <span class="faint">Compte en {{ c.currency }}</span>
+            </span>
+            <span class="num account">
+              @if (loading()) {
+                <span class="faint">…</span>
+              } @else if (c.account; as a) {
+                {{ dt(a.equity, a.baseCurrency) }}
+                <span class="faint">{{ a.name }}{{ c.count > 1 ? ' + ' + (c.count - 1) : '' }}</span>
+              } @else {
+                <span class="faint">{{ error() ? 'Compte non lu' : 'Aucun compte' }}</span>
+              }
+            </span>
+          </button>
+          @if (c.closure; as k) {
+            <p class="note down">Fermé par l'opérateur depuis {{ k.closedAt | date: 'dd/MM/yyyy HH:mm' }} ({{ k.reason }}).</p>
+          }
+          @if (missing() === c.id) {
+            <p class="note" role="status">
+              Il faut un compte en {{ c.currency }} pour négocier ici.
+              <a routerLink="/portfolios" [queryParams]="{ compte: c.account }">Ouvrir un compte</a>
+            </p>
+          } @else {
+            <p class="note faint">Aussi sur ce marché : <a [routerLink]="c.extra.href">{{ c.extra.label }}</a></p>
+          }
+        </li>
+      }
+    </ul>
+  </section>
+</div>

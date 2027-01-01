@@ -1,0 +1,263 @@
+<header class="k-top">
+  <div class="k-who">
+    <span class="k-avatar" aria-hidden="true">{{ initials() }}</span>
+    <div class="k-account">
+      @if (accounts()?.length) {
+        <label class="sr-only" for="bd-account">Compte en dinars</label>
+        <select id="bd-account" class="k-pick" (change)="selectAccount($any($event.target).value)">
+          @for (p of accounts(); track p.id) {
+            <option [value]="p.id" [selected]="p.id === accountId()">{{ p.name }}</option>
+          }
+        </select>
+      } @else {
+        <strong>Bons du Trésor</strong>
+      }
+    </div>
+  </div>
+
+  @if (account(); as a) {
+    <dl class="k-balances">
+      <div>
+        <dt>Capitaux</dt>
+        <dd class="num">{{ dt3(a.equity) }}</dd>
+      </div>
+      <div>
+        <dt>Cash disponible</dt>
+        <dd class="num">{{ dt3(a.availableCash) }}</dd>
+      </div>
+      <div>
+        <dt>Valeur des BTA</dt>
+        <dd class="num">{{ dt3(bondsValue()) }}</dd>
+      </div>
+    </dl>
+  }
+</header>
+
+@if (error() ?? accountError(); as e) {
+  <p class="k-banner error" data-tone="neg" role="alert">{{ e }}</p>
+}
+@if (toast(); as t) {
+  <p class="k-banner notice" [attr.data-tone]="t.tone" role="status">{{ t.text }}</p>
+}
+
+@if (panel(); as p) {
+  <div class="k-layout">
+    <div class="main">
+      <section class="k-card" aria-labelledby="bd-lines">
+        <div class="head">
+          <div>
+            <h1 id="bd-lines">BTA <span class="muted">Prêter à l'État tunisien</span></h1>
+            <p class="spot">
+              @if (yields(); as y) {
+                <strong class="num">{{ num(y.min, 2) }} à {{ num(y.max, 2) }} %</strong>
+              }
+              <span class="faint">
+                @if (p.session) {
+                  de rendement par an · {{ quotedCount() }} lignes cotées · séance rejouée du {{ date(p.session) }}
+                } @else {
+                  Le rejeu tunisien n'a pas de séance à cet instant.
+                }
+              </span>
+            </p>
+          </div>
+        </div>
+
+        <div class="rows" tabindex="0" role="region" aria-label="Lignes de BTA cotées">
+          <table class="chain num">
+            <caption class="sr-only">Lignes de BTA cotées à la séance rejouée</caption>
+            <thead>
+              <tr>
+                <th scope="col">Ligne</th>
+                <th scope="col" class="more">Échéance</th>
+                <th scope="col">Rendement</th>
+                <th scope="col" class="more">Duration</th>
+                <th scope="col" class="more">Prix (% du nominal)</th>
+                <th scope="col" class="more">Revente</th>
+                <th scope="col">Acheter</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (l of quoted(); track l.symbol) {
+                <tr>
+                  <th scope="row" class="strike">{{ l.name }}</th>
+                  <td class="more">{{ date(l.maturity) }}</td>
+                  <td>{{ num(l.yieldPct, 2) }} %</td>
+                  <td class="more">{{ num(l.modifiedDuration, 2) }}</td>
+                  <td class="more">{{ num(l.cleanPct, 3) }}</td>
+                  <td class="more muted">{{ num(l.bid, 3) }}</td>
+                  <td>
+                    <button type="button" class="px buy" [attr.aria-pressed]="draft().symbol === l.symbol && draft().side === 'BUY'" (click)="buy(l.symbol)" [attr.aria-label]="'Acheter ' + l.name + ' à ' + dt3(l.ask)">
+                      {{ num(l.ask, 3) }}
+                    </button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="7" class="k-empty">Aucune ligne cotée à cette séance.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="k-card" aria-label="Mes BTA et règles">
+        <div class="k-tabs" role="group" aria-label="Mes BTA et règles">
+          <button type="button" class="k-switch" [attr.aria-pressed]="tab() === 'positions'" (click)="tab.set('positions')">Positions ({{ holdings().length }})</button>
+          <button type="button" class="k-switch" [attr.aria-pressed]="tab() === 'unquoted'" (click)="tab.set('unquoted')">Lignes non cotées ({{ unquoted().length }})</button>
+          <button type="button" class="k-switch" [attr.aria-pressed]="tab() === 'rules'" (click)="tab.set('rules')">Règles du modèle</button>
+        </div>
+
+        @switch (tab()) {
+          @case ('positions') {
+            @if (holdings().length === 0) {
+              <p class="k-empty">Aucun BTA en portefeuille.</p>
+            } @else {
+              <div class="wide">
+                <table class="k-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Ligne</th>
+                      <th scope="col" class="r">Titres</th>
+                      <th scope="col" class="r">Coût moyen</th>
+                      <th scope="col" class="r">Valeur</th>
+                      <th scope="col" class="r">Gain latent</th>
+                      <th scope="col">Prochain versement (brut)</th>
+                      <th scope="col"><span class="sr-only">Action</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (h of holdings(); track h.position.symbol) {
+                      <tr>
+                        <th scope="row">{{ h.line?.name ?? h.position.name }}</th>
+                        <td class="r num">{{ num(h.position.quantity, 0) }}</td>
+                        <td class="r num">{{ dt3(h.position.averageCost) }}</td>
+                        <td class="r num">{{ dt3(h.position.marketValue) }}</td>
+                        <td class="r num" [class.up]="h.position.unrealizedPnl > 0" [class.down]="h.position.unrealizedPnl < 0">{{ signedDt(h.position.unrealizedPnl) }}</td>
+                        <td class="num">
+                          @if (h.line; as l) {
+                            {{ date(l.nextCoupon) }} · {{ dt3((l.nextCouponAmount ?? 0) * h.position.quantity) }}
+                          } @else {
+                            —
+                          }
+                        </td>
+                        <td class="r">
+                          @if (h.line) {
+                            <button type="button" class="k-pill small" (click)="sell(h.position.symbol, h.position.quantity)">Vendre<span class="sr-only"> {{ h.line.name }}</span></button>
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          }
+          @case ('unquoted') {
+            @if (unquoted().length === 0) {
+              <p class="k-empty">Toutes les lignes sont cotées à cette séance.</p>
+            } @else {
+              <div class="wide">
+                <table class="k-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Ligne</th>
+                      <th scope="col">Échéance</th>
+                      <th scope="col">Pourquoi</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (l of unquoted(); track l.symbol) {
+                      <tr>
+                        <th scope="row">{{ l.name }}</th>
+                        <td class="num">{{ date(l.maturity) }}</td>
+                        <td class="muted">{{ l.reason }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          }
+          @case ('rules') {
+            <dl class="rules">
+              @for (r of p.rules; track r.label) {
+                <div>
+                  <dt>{{ r.label }} <span class="k-tag" [attr.data-status]="r.status">{{ status[r.status].label }}</span></dt>
+                  <dd>{{ r.value }}</dd>
+                  <dd class="k-hint">Source : {{ r.source }}</dd>
+                </div>
+              }
+            </dl>
+          }
+        }
+      </section>
+    </div>
+
+    <aside class="column">
+      <section class="k-card" #order aria-labelledby="bd-ticket">
+        <div class="k-cardHead"><h2 id="bd-ticket">Ticket de BTA</h2></div>
+        @if (accounts()?.length === 0) {
+          <p class="k-empty">
+            Les BTA se négocient en Tunisie, depuis un compte en dinars.
+            <a routerLink="/portfolios" [queryParams]="{ compte: 'TND-CTO' }">Créer un compte en dinars</a>
+          </p>
+        } @else if (account() && line()) {
+          <mtr-desk-ticket [portfolio]="account()" [instruments]="offered()" [(draft)]="draft" (result)="onResult($event)" (stale)="onStale()" />
+        } @else {
+          <p class="k-empty">Cliquez un prix « Acheter », ou « Vendre » sur une position, pour préparer un ordre.</p>
+        }
+      </section>
+
+      @if (line(); as l) {
+        <section class="k-card" aria-labelledby="bd-why">
+          <div class="k-cardHead"><h2 id="bd-why">Pourquoi ce prix ?</h2></div>
+          <dl class="k-lines why">
+            <div>
+              <dt>Prix pied de coupon ({{ num(l.cleanPct, 3) }} % de {{ num(l.outstanding, 0) }} DT)</dt>
+              <dd class="num">{{ dt3(((l.cleanPct ?? 0) * (l.outstanding ?? 0)) / 100) }}</dd>
+            </div>
+            <div>
+              <dt>Coupon couru jusqu'au règlement ({{ date(l.settlement) }})</dt>
+              <dd class="num">{{ dt3(l.accrued) }}</dd>
+            </div>
+            <div class="total rule">
+              <dt>Prix plein coupon</dt>
+              <dd class="num">{{ dt3(l.dirty) }}</dd>
+            </div>
+            <div>
+              <dt>Revente</dt>
+              <dd class="num">{{ dt3(l.bid) }}</dd>
+            </div>
+            <div>
+              <dt>Achat</dt>
+              <dd class="num">{{ dt3(l.ask) }}</dd>
+            </div>
+            <div class="rule">
+              <dt>Rendement jusqu'à l'échéance</dt>
+              <dd class="num">{{ num(l.yieldPct, 2) }} %</dd>
+            </div>
+            <div>
+              <dt>Coupon annuel</dt>
+              <dd class="num">{{ num(l.couponRatePct, 2) }} %</dd>
+            </div>
+            <div>
+              <dt>{{ l.nextCoupon === l.maturity ? 'Dernier coupon et remboursement, brut' : 'Prochain coupon brut' }} ({{ date(l.nextCoupon) }})</dt>
+              <dd class="num">{{ dt3(l.nextCouponAmount) }}</dd>
+            </div>
+            @if (l.modifiedDuration !== undefined && l.convexity !== undefined) {
+              <div>
+                <dt>Prix si le rendement monte d'un point</dt>
+                <dd class="num down">−{{ num(-priceMove(l.modifiedDuration, l.convexity, 1), 2) }} %</dd>
+              </div>
+              <div>
+                <dt>Prix si le rendement baisse d'un point</dt>
+                <dd class="num up">+{{ num(priceMove(l.modifiedDuration, l.convexity, -1), 2) }} %</dd>
+              </div>
+            }
+          </dl>
+        </section>
+      }
+    </aside>
+  </div>
+} @else if (!error()) {
+  <p class="k-card k-empty" role="status">Chargement des BTA…</p>
+}

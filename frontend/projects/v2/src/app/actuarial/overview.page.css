@@ -1,0 +1,24 @@
+.questions {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+}
+
+.questions a {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 16px 20px;
+  border: 1px solid transparent;
+  color: inherit;
+  text-decoration: none;
+}
+
+.questions a:hover {
+  border-color: var(--k-cyan);
+}
+
+
+.saved li {
+  grid-template-columns: minmax(0, 1fr) auto;
+}

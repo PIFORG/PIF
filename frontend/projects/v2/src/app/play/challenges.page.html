@@ -1,0 +1,129 @@
+<header class="k-top">
+  <div class="k-who">
+    <span class="k-avatar" aria-hidden="true">{{ initials() }}</span>
+    <div class="k-account">
+      <h1>Défis et classement</h1>
+      <span class="faint">{{ note() ?? 'Le même capital fictif pour tous.' }}</span>
+    </div>
+  </div>
+</header>
+
+@if (error()) {
+  <p class="k-banner notice" data-tone="neg" role="alert">{{ error() }}</p>
+}
+
+<div class="k-layout">
+  <div class="main">
+    @if (selected(); as d) {
+      <section class="k-card" aria-labelledby="ch-title">
+        <div class="head">
+          <div>
+            <h2 id="ch-title" class="title">{{ d.title }}</h2>
+            <p class="faint">{{ d.participants }} {{ d.participants > 1 ? 'participants' : 'participant' }} · {{ formatMoney(d.startingCapital, 'TND') }} fictifs chacun</p>
+          </div>
+          @if (!d.me.joined) {
+            <button type="button" class="k-cta cta" (click)="join()" [disabled]="busy() || !d.open">{{ d.open ? 'Participer' : 'Défi fermé' }}</button>
+          } @else if (!d.me.submitted) {
+            <button type="button" class="k-cta cta" (click)="submit()" [disabled]="busy() || !ready()">Envoyer mon résultat</button>
+          } @else {
+            <span class="state" data-tone="pos">Résultat envoyé</span>
+          }
+        </div>
+        <div class="copy"><p>{{ d.description }}</p></div>
+        @if (d.me.joined && !d.me.submitted) {
+          <dl class="metrics">
+            <div>
+              <dt>Séances terminées</dt>
+              <dd class="value num">{{ sessions() }} sur {{ d.minSessions }}</dd>
+              @if (!ready()) {
+                <dd class="k-hint">Il en faut {{ d.minSessions }} pour envoyer votre résultat.</dd>
+              }
+            </div>
+            <div>
+              <dt>Valeur de votre compte</dt>
+              <dd class="value num">{{ progress() ? formatMoney(progress()!.equity, 'TND') : '—' }}</dd>
+            </div>
+            <div>
+              <dt>Ratio de Sharpe du moment</dt>
+              <dd class="value num">{{ sharpe() === null ? '—' : formatNumber(sharpe()!, 2) }}</dd>
+            </div>
+            <div>
+              <dt>Rendement</dt>
+              <dd class="value num">{{ pct(progress()?.metrics?.returnPct) }}</dd>
+            </div>
+          </dl>
+          <p class="foot muted">
+            Négociez depuis le <a routerLink="/trading">bureau</a> avec le compte « Défi : {{ d.title }} ». Vous n'enverrez votre
+            résultat qu'une fois.
+          </p>
+        }
+      </section>
+
+      <section class="k-card" aria-labelledby="ch-ranking">
+        <div class="k-cardHead"><h2 id="ch-ranking">Classement</h2></div>
+        @if (d.ranking.length) {
+          <div class="wide" tabindex="0" role="region" aria-label="Classement du défi">
+            <table class="k-table">
+              <thead>
+                <tr>
+                  <th scope="col">Rang</th>
+                  <th scope="col">Participant</th>
+                  <th scope="col" class="r">Sharpe</th>
+                  <th scope="col" class="r">Rendement</th>
+                  <th scope="col" class="r">Volatilité</th>
+                  <th scope="col" class="r">Perte maximale</th>
+                  <th scope="col" class="r" title="Nombre de titres à parts égales qui seraient aussi diversifiés">Titres équivalents</th>
+                  <th scope="col" class="r">Valeur finale</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (r of d.ranking; track $index) {
+                  <tr [class.me]="r.me">
+                    <td class="num">{{ $index + 1 }}</td>
+                    <td>{{ r.displayName }}{{ r.me ? ' (vous)' : '' }}</td>
+                    <td class="r num">
+                      {{ formatNumber(r.sharpe, 2) }}
+                      @if (r.metrics && r.metrics.sharpeStandardError !== null) {
+                        <span class="faint">± {{ formatNumber(r.metrics.sharpeStandardError, 2) }}</span>
+                      }
+                    </td>
+                    <td class="r num">{{ pct(r.metrics?.returnPct) }}</td>
+                    <td class="r num">{{ pct(r.metrics?.volatilityPct) }}</td>
+                    <td class="r num">{{ pct(r.metrics?.maxDrawdownPct) }}</td>
+                    <td class="r num">{{ r.metrics && r.metrics.effectivePositions !== null ? formatNumber(r.metrics.effectivePositions, 1) : '—' }}</td>
+                    <td class="r num">{{ formatMoney(r.finalEquity, 'TND') }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="k-empty">Personne n'a encore envoyé de résultat.</p>
+        }
+      </section>
+    } @else {
+      <p class="k-card k-empty">{{ loaded() ? 'Aucun défi ouvert.' : 'Chargement des défis…' }}</p>
+    }
+  </div>
+
+  <aside class="column" aria-label="Choisir un défi">
+    <section class="k-card" aria-labelledby="ch-list">
+      <div class="k-cardHead"><h2 id="ch-list">Défis</h2></div>
+      <div class="block">
+        @for (c of list(); track c.id) {
+          <button type="button" class="account" [attr.aria-pressed]="selected()?.id === c.id" (click)="open(c.id)">
+            <span>{{ c.title }}</span>
+            <span class="faint">{{ formatMoney(c.startingCapital, 'TND') }}{{ c.open ? '' : ', fermé' }}</span>
+          </button>
+        }
+      </div>
+      @if (isAdmin()) {
+        <form class="block" (submit)="$event.preventDefault(); create()">
+          <label class="k-label" for="ch-new">Nouveau défi</label>
+          <div class="k-field"><input id="ch-new" [value]="title()" (input)="title.set(value($event))" /></div>
+          <button type="submit" class="k-pill" [disabled]="busy() || title().trim().length < 3">Créer le défi</button>
+        </form>
+      }
+    </section>
+  </aside>
+</div>

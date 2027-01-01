@@ -1,0 +1,172 @@
+.part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 12px;
+  margin: 0 24px;
+  padding: 16px 0;
+  border-bottom: 1px dashed var(--k-line);
+}
+
+.part h3 {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.part .end {
+  text-align: right;
+}
+
+.part .bar {
+  grid-column: 1 / -1;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--k-field);
+}
+
+.part .bar span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--k-blue);
+}
+
+.part ul {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 8px;
+  margin: 0;
+  padding: 4px 0 0;
+  list-style: none;
+}
+
+.part li {
+  display: grid;
+  gap: 2px;
+}
+
+.part + .foot {
+  padding-top: 16px;
+}
+
+.block .k-pill {
+  justify-self: start;
+}
+
+.questions {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 18px;
+}
+
+.machine {
+  margin-top: 16px;
+}
+
+.machine .copy {
+  padding-bottom: 0;
+}
+
+.sides {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 32px;
+  padding: 16px 24px 24px;
+}
+
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.sides fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sides legend {
+  margin-bottom: 8px;
+  padding: 0;
+}
+
+.sides ol,
+.replays {
+  display: grid;
+  max-height: 280px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.sides ol label {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 12px;
+  border-left: 2px solid transparent;
+  cursor: pointer;
+}
+
+.sides ol label.on {
+  border-left-color: var(--k-cyan);
+  background: var(--k-head);
+}
+
+.sides ol input {
+  accent-color: var(--k-cyan);
+}
+
+.sides ol .faint {
+  display: inline-block;
+  min-width: 48px;
+}
+
+.replays li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+.k-cta.idle {
+  cursor: not-allowed;
+}
+
+.k-table tbody th {
+  font-weight: 400;
+}
+
+.lost {
+  display: grid;
+  justify-items: center;
+  max-width: 560px;
+  margin: 12vh auto 0;
+  padding-bottom: 24px;
+}
+
+.wait {
+  margin-top: 16px;
+}
+
+@media (max-width: 1100px) {
+  .sides {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 700px) {
+  .part {
+    margin-inline: 12px;
+  }
+
+  .sides {
+    padding-inline: 12px;
+  }
+}

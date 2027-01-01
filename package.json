@@ -1,35 +1,25 @@
 {
-  "name": "market-trading-room-simulator",
+  "name": "pif-platform",
   "version": "0.1.0",
   "private": true,
-  "description": "PIF MarketLab \u2014 Angular (apps/web) + Spring Boot (apps/api) + PostgreSQL.",
+  "description": "Market Trading Room — plateforme de simulation de marché : PostgreSQL (database) → Spring Boot (backend) → Angular (frontend).",
   "workspaces": [
-    "apps/web",
-    "packages/*",
-    "tools/db-harness"
+    "frontend"
   ],
   "scripts": {
-    "dev:web": "npm start -w @mtrs/web",
-    "dev:api": "cd apps/api && .\\\\mvnw.cmd spring-boot:run",
-    "build": "npm run build -w @mtrs/web",
+    "dev:api": "cd backend && .\\mvnw.cmd spring-boot:run",
+    "dev:web": "npm run start:v2 -w @mtrs/web",
+    "dev:web:ancien": "npm start -w @mtrs/web",
+    "dev:voix": "powershell -NoProfile -ExecutionPolicy Bypass -File voice-service\\start.ps1",
+    "build:api": "cd backend && .\\mvnw.cmd -q -DskipTests package",
     "build:web": "npm run build -w @mtrs/web",
-    "build:api": "cd apps/api && .\\\\mvnw.cmd -q -DskipTests package",
-    "test": "npm run test -w @mtrs/web",
+    "build": "npm run build:api && npm run build:web",
+    "test:api": "cd backend && .\\mvnw.cmd -q test",
     "test:web": "npm run test -w @mtrs/web",
-    "test:api": "cd apps/api && .\\\\mvnw.cmd -B -P database-tests test",
+    "test": "npm run test:api && npm run test:web",
     "lint": "npm run lint -w @mtrs/web",
     "typecheck": "npm run typecheck -w @mtrs/web",
-    "verify": "npm run typecheck && npm run lint && npm run test",
-    "test:journey:auth": "node scripts/migration/angular-auth-journey.mjs",
-    "test:journey:trading": "node scripts/migration/angular-trading-journey.mjs",
-    "test:journey:learning": "node scripts/migration/angular-learning-journey.mjs",
-    "test:journey:actuarial": "node scripts/migration/angular-actuarial-journey.mjs",
-    "test:openapi": "node scripts/migration/openapi-compare.mjs",
-    "test:visual": "node scripts/migration/visual-parity.mjs",
-    "harness:generate": "npm run harness:generate -w @pif/db-harness",
-    "e2e:provision": "node tools/e2e/provision-e2e-users.mjs",
-    "e2e": "npm run e2e:provision && npm run e2e -w @mtrs/web",
-    "e2e:public": "npm run e2e:public -w @mtrs/web"
+    "verify": "npm run typecheck && npm run lint && npm run test"
   },
   "engines": {
     "node": ">=20"

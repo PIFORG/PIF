@@ -1,0 +1,336 @@
+<div class="page-shell ai-lab ai-terminal">
+  <header class="ai-termHead">
+    <div>
+      <h1>Prévisions de marché</h1>
+      <p class="ai-termContext">Apprises sur les vraies séances d'avant l'année de jeu · jugées sur les années passées · limites affichées</p>
+    </div>
+    <p class="ai-synthChip" title="Cours réels rejoués : rien après la date de jeu n'est lu">Séances réelles</p>
+    <a routerLink="/ai/agent" class="btn btn-ghost btn-sm">Agent de trading</a>
+  </header>
+
+  @if (error()) {
+    <div class="form-error-banner" role="alert">{{ error() }}</div>
+  }
+
+  @if (loading()) {
+    <div mtr-panel-skeleton [rows]="8"></div>
+  } @else if (overview(); as ov) {
+    <div class="ai-workbench">
+      <aside class="ai-rail" aria-label="Contrôle du modèle">
+        <h2>Marché</h2>
+        <label class="ai-field">
+          <span>Marché rejoué</span>
+          <select class="select" [value]="market()" (change)="onMarketChange($event)">
+            @for (mk of markets; track mk.id) {
+              <option [value]="mk.id" [selected]="mk.id === market()">{{ mk.label }}</option>
+            }
+          </select>
+        </label>
+        <dl class="ai-railMeta">
+          <div><dt>Séance de jeu</dt><dd class="num">{{ ov.gameDate ?? '—' }}</dd></div>
+          <div><dt>Dernière clôture connue</dt><dd class="num">{{ ov.lastClose ?? '—' }}</dd></div>
+          <div><dt>Modèle en service</dt><dd class="num">{{ ov.modelYear ?? '—' }}</dd></div>
+        </dl>
+        <h2>Modèle</h2>
+        <label class="ai-field">
+          <span>Choix</span>
+          <select class="select" [value]="selectedModelId()" (change)="onModelChange($event)">
+            @for (m of ov.models; track m.id) {
+              <option [value]="m.id" [selected]="m.id === selectedModelId()">{{ m.title }}</option>
+            }
+          </select>
+        </label>
+        @if (model(); as m) {
+          <dl class="ai-railMeta">
+            <div><dt>Méthode</dt><dd>{{ m.method }}</dd></div>
+            <div><dt>Découpage</dt><dd class="num">{{ m.split.train }} / {{ m.split.validation }} / {{ m.split.test }}</dd></div>
+            <div><dt>Protocole</dt><dd>{{ m.split.protocol }}</dd></div>
+          </dl>
+          <p class="ai-railNote">{{ m.dataProvenance }}</p>
+        }
+        <h2>État</h2>
+        <ul class="ai-statusList">
+          <li>
+            <span>Technique</span>
+            <strong class="ai-ok">Exécutable</strong>
+          </li>
+          <li>
+            <span>Qualité prédictive</span>
+            <strong [attr.data-quality]="predictiveQuality()">{{ predictiveQualityLabel() }}</strong>
+          </li>
+          <li>
+            <span>Décision agent</span>
+            <strong [attr.data-quality]="decisionQuality()">{{ decisionQualityLabel() }}</strong>
+          </li>
+        </ul>
+      </aside>
+
+      @if (!ov.available) {
+        <section class="ai-main" aria-labelledby="ai-unavailable-title">
+          <h2 id="ai-unavailable-title">Pas encore de modèle</h2>
+          <p class="ai-interpret" role="note">{{ ov.reason }}</p>
+        </section>
+      }
+      <section class="ai-main" aria-labelledby="ai-metrics-title" [hidden]="!ov.available">
+        <div class="ai-sectionHead">
+          <h2 id="ai-metrics-title">Évaluation hors échantillon</h2>
+          <span class="ai-muted">R² face à la moyenne d'entraînement (Campbell et Thompson 2008)</span>
+        </div>
+        @if (model(); as m) {
+          <table class="data-table ai-metricsTable">
+            <thead>
+              <tr>
+                <th scope="col">Jeu</th>
+                <th class="num" scope="col">n</th>
+                <th class="num" scope="col">RMSE</th>
+                <th class="num" scope="col">MAE</th>
+                <th class="num" scope="col">R² hors éch.</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Entraînement</th>
+                <td class="num">{{ m.metrics.train.n }}</td>
+                @if (m.metrics.train.n > 0) {
+                  <td class="num">{{ formatNumber(m.metrics.train.rmse ?? 0, 5) }}</td>
+                  <td class="num">{{ formatNumber(m.metrics.train.mae ?? 0, 5) }}</td>
+                  <td class="num">{{ formatNumber(m.metrics.train.r2OutOfSample ?? 0, 4) }}</td>
+                } @else {
+                  <td class="num" colspan="3">aucune année passée</td>
+                }
+              </tr>
+              <tr>
+                <th scope="row">Validation</th>
+                <td class="num">{{ m.metrics.validation.n }}</td>
+                @if (m.metrics.validation.n > 0) {
+                  <td class="num">{{ formatNumber(m.metrics.validation.rmse ?? 0, 5) }}</td>
+                  <td class="num">{{ formatNumber(m.metrics.validation.mae ?? 0, 5) }}</td>
+                  <td class="num">{{ formatNumber(m.metrics.validation.r2OutOfSample ?? 0, 4) }}</td>
+                } @else {
+                  <td class="num" colspan="3">aucune année passée</td>
+                }
+              </tr>
+              <tr data-emphasis="true">
+                <th scope="row">Test (années passées)</th>
+                <td class="num">{{ m.metrics.test.n }}</td>
+                @if (m.metrics.test.n > 0) {
+                  <td class="num">{{ formatNumber(m.metrics.test.rmse ?? 0, 5) }}</td>
+                  <td class="num">{{ formatNumber(m.metrics.test.mae ?? 0, 5) }}</td>
+                  <td class="num" [attr.data-dir]="(m.metrics.test.r2OutOfSample ?? 0) > 0 ? 'up' : 'down'">{{ formatNumber(m.metrics.test.r2OutOfSample ?? 0, 4) }}</td>
+                } @else {
+                  <td class="num" colspan="3">aucune année passée</td>
+                }
+              </tr>
+              <tr>
+                <th scope="row">Réf. moyenne</th>
+                <td class="num">{{ m.metrics.baselineMeanTest.n }}</td>
+                @if (m.metrics.baselineMeanTest.n > 0) {
+                  <td class="num">{{ formatNumber(m.metrics.baselineMeanTest.rmse ?? 0, 5) }}</td>
+                  <td class="num">{{ formatNumber(m.metrics.baselineMeanTest.mae ?? 0, 5) }}</td>
+                  <td class="num">{{ formatNumber(m.metrics.baselineMeanTest.r2OutOfSample ?? 0, 4) }}</td>
+                } @else {
+                  <td class="num" colspan="3">aucune année passée</td>
+                }
+              </tr>
+            </tbody>
+          </table>
+          <p class="ai-interpret" role="note">{{ r2Interpretation() }}</p>
+
+          @if (m.walkForward.length > 0) {
+            <h3 class="ai-sub">Année par année, chaque modèle sur une année qu'il n'avait jamais vue</h3>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Année</th>
+                  <th scope="col">Appris sur</th>
+                  <th class="num" scope="col">n</th>
+                  <th class="num" scope="col">R² hors éch.</th>
+                  <th class="num" scope="col">Bon sens</th>
+                  <th class="num" scope="col">Sens majoritaire</th>
+                  <th class="num" scope="col">Corr. de rang (t)</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of m.walkForward; track row.year) {
+                  <tr>
+                    <th scope="row">{{ row.year }}</th>
+                    <td>{{ row.trainFrom }} → {{ row.trainTo }}</td>
+                    <td class="num">{{ row.n }}</td>
+                    <td class="num" [attr.data-dir]="(row.r2OutOfSample ?? 0) > 0 ? 'up' : 'down'">{{ formatNumber(row.r2OutOfSample ?? 0, 4) }}</td>
+                    <td class="num">{{ formatPercent(row.hitRate ?? 0, { digits: 1 }) }}</td>
+                    <td class="num">{{ formatPercent(row.majorityHitRate ?? 0, { digits: 1 }) }}</td>
+                    <td class="num">{{ formatNumber(row.ic ?? 0, 3) }} ({{ formatNumber(row.icT ?? 0, 1) }})</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+
+          @if (predictions(); as p) {
+            <h3 class="ai-sub">Séance du {{ p.gameDate }} : rendements attendus</h3>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Titre</th>
+                  <th class="num" scope="col">GBM</th>
+                  <th class="num" scope="col">Linéaire</th>
+                  @if (hasNewsTone()) {
+                    <th class="num" scope="col" title="Ton des vraies nouvelles du titre connues à la dernière clôture (Loughran-McDonald) ; mesuré, il ne prédit pas la séance suivante">Ton des nouvelles</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of bestAndWorst(); track row.symbol) {
+                  <tr>
+                    <th scope="row" [attr.title]="row.name">{{ row.ticker }}</th>
+                    <td class="num" [attr.data-dir]="row.predictionGbm >= 0 ? 'up' : 'down'">{{ formatPercent(row.predictionGbm, { signed: true, digits: 2 }) }}</td>
+                    <td class="num">{{ formatPercent(row.predictionLinear, { signed: true, digits: 2 }) }}</td>
+                    @if (hasNewsTone()) {
+                      <td class="num">
+                        @if (row.newsTone !== undefined) {
+                          {{ formatNumber(row.newsTone, 2) }} <span class="ai-muted">({{ row.newsCount }})</span>
+                        } @else {
+                          —
+                        }
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+            <p class="ai-muted">{{ p.note }}@if (p.predictions.length > 10) { Les cinq meilleurs et les cinq moins bons sur {{ p.predictions.length }} titres.}</p>
+          }
+
+          <h3 class="ai-sub">Importance globale (permutation)</h3>
+          <table class="data-table">
+            <thead>
+              <tr><th>Variable</th><th class="num">Δ RMSE</th><th aria-hidden="true"></th></tr>
+            </thead>
+            <tbody>
+              @for (f of importanceBars(); track f.feature) {
+                <tr>
+                  <td>{{ f.feature }}</td>
+                  <td class="num">{{ formatNumber(f.importanceMean, 5) }}</td>
+                  <td class="ai-barCell" aria-hidden="true">
+                    <span class="ai-bar" [style.width.%]="f.widthPct"></span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <ul class="ai-limits">
+            @for (l of m.limitations; track l) {
+              <li>{{ l }}</li>
+            }
+          </ul>
+        }
+      </section>
+
+      <aside class="ai-decision" aria-label="Décision et explications">
+        @if (insights(); as data) {
+          @if (data.agent; as agent) {
+            <section class="ai-agentBlock">
+              <h2>Agent à règles</h2>
+              <p class="ai-agentAction">Action simulée · <strong>{{ agent.action }}</strong></p>
+              <p>{{ agent.rationale }}</p>
+              <p class="ai-muted">
+                Confiance {{ formatNumber(agent.confidence, 2) }} · humain dans la boucle
+                · {{ decisionQualityLabel() }}
+              </p>
+            </section>
+          }
+
+          <section>
+            <h2>Insights</h2>
+            <ul class="ai-insights">
+              @for (item of data.insights; track item.id) {
+                <li [attr.data-active]="selectedInsight() === item.id ? 'true' : null">
+                  <div>
+                    <strong>{{ item.title }}</strong>
+                    <p>{{ item.detail }}</p>
+                    <span class="ai-kind">{{ item.kind }} · conf. {{ formatNumber(item.confidence, 2) }}</span>
+                  </div>
+                  @if (item.hasExplanation) {
+                    <button type="button" class="btn btn-secondary btn-sm" (click)="showExplanation(item.id)">Expliquer</button>
+                  }
+                </li>
+              }
+            </ul>
+          </section>
+
+          <section>
+            <div class="ai-sectionHead">
+              <h2>XAI locale</h2>
+              <a routerLink="/explainability" class="btn btn-ghost btn-sm">Vue dédiée</a>
+            </div>
+            @if (explanation(); as ex) {
+              <p>{{ ex.summary }}</p>
+              <p class="ai-muted">Identité Shapley : {{ ex.identityCheck ? 'respectée' : 'écart détecté' }}.</p>
+              <table class="data-table">
+                <thead>
+                  <tr><th>Variable</th><th class="num">Valeur</th><th class="num">φ</th></tr>
+                </thead>
+                <tbody>
+                  @for (c of ex.contributions; track c.feature) {
+                    <tr>
+                      <td>{{ c.feature }}</td>
+                      <td class="num">{{ formatNumber(c.value, 4) }}</td>
+                      <td class="num" [attr.data-dir]="c.contribution >= 0 ? 'up' : 'down'">{{ formatNumber(c.contribution, 5) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            } @else {
+              <p class="ai-muted">Sélectionnez un insight pour afficher les contributions.</p>
+            }
+          </section>
+
+          <section aria-labelledby="ai-news-title">
+            <h2 id="ai-news-title">Ton des vraies nouvelles</h2>
+            @if (sentiment(); as sn) {
+              <p class="ai-interpret" role="note">{{ sn.summary }}</p>
+              @if (sn.available && sn.measure) {
+                <table class="data-table">
+                  <thead>
+                    <tr><th scope="col">Sur les séances passées</th><th class="num" scope="col">Corrélation</th><th class="num" scope="col">t</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <th scope="row">Avec la même séance</th>
+                      <td class="num">{{ sn.measure.sameSession.ic === null ? '—' : formatNumber(sn.measure.sameSession.ic, 3) }}</td>
+                      <td class="num">{{ sn.measure.sameSession.icT === null ? '—' : formatNumber(sn.measure.sameSession.icT, 1) }}</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Avec la séance suivante</th>
+                      <td class="num">{{ sn.measure.nextSession.ic === null ? '—' : formatNumber(sn.measure.nextSession.ic, 3) }}</td>
+                      <td class="num">{{ sn.measure.nextSession.icT === null ? '—' : formatNumber(sn.measure.nextSession.icT, 1) }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              }
+              @if (sn.headlines && sn.headlines.length > 0) {
+                <ul class="ai-sentiment">
+                  @for (h of sn.headlines.slice(0, 12); track h.headline + h.publishedAt) {
+                    <li>
+                      <span class="ai-sentLabel" [attr.data-tone]="toneOf(h.label)">{{ h.label }}</span>
+                      <span>
+                        @if (h.url) {
+                          <a [href]="h.url" target="_blank" rel="noopener noreferrer">{{ h.headline }}</a>
+                        } @else {
+                          {{ h.headline }}
+                        }
+                        <span class="ai-muted"> · {{ h.tickers?.join(', ') }} · {{ h.publishedAt?.slice(0, 10) }}@if (h.tokens.length > 0) { · {{ h.tokens.join(', ') }}}</span>
+                      </span>
+                      <span class="num">{{ formatNumber(h.score, 2) }}</span>
+                    </li>
+                  }
+                </ul>
+              }
+              <p class="ai-muted">{{ sn.method }}</p>
+            }
+          </section>
+        }
+      </aside>
+    </div>
+  }
+</div>

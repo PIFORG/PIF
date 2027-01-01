@@ -1,0 +1,105 @@
+<header class="k-top">
+  <div class="k-who">
+    <div class="k-account">
+      <h1>Réaction aux actualités</h1>
+    </div>
+  </div>
+</header>
+<mtr-actuarial-nav />
+
+@if (error(); as e) {
+  <p class="k-banner notice" data-tone="neg" role="alert">{{ e }}</p>
+}
+
+@if (loading()) {
+  <p class="waiting" aria-live="polite">Mesure sur les séances réelles…</p>
+} @else if (study(); as s) {
+  @if (!s.available) {
+    <section class="k-card"><p class="k-empty">{{ s.summary }}</p></section>
+  } @else {
+    @let pos = s.byTone?.POSITIVE;
+    @let next = pos?.windows?.NEXT;
+    <div class="main">
+      <section class="k-card" aria-labelledby="nr-head">
+        <div class="head">
+          <div>
+            <h2 id="nr-head" class="muted">Acheter après une bonne nouvelle bat le marché le lendemain</h2>
+            <p class="big num">{{ pct(next?.shareAbove, 0) }} du temps</p>
+            <p class="faint">Marge : {{ pct(next?.shareAboveInterval?.lower, 0) }} à {{ pct(next?.shareAboveInterval?.upper, 0) }}. Pile ou face donnerait 50 %.</p>
+          </div>
+          <dl class="returns">
+            <div><dt>Nouvelles étudiées</dt><dd class="num">{{ count(s.events) }}</dd></div>
+            <div><dt>Séances</dt><dd class="num">{{ count(s.sessions) }}</dd></div>
+            <div><dt>Période</dt><dd>{{ date(s.from) }} au {{ date(s.to) }}</dd></div>
+          </dl>
+        </div>
+        <div class="steps">
+          @for (w of moments; track w.key) {
+            @let g = s.gap?.[w.key];
+            <div [class.sure]="significant(g?.p)">
+              <span class="muted">{{ w.title }}</span>
+              <strong class="num">{{ points(g?.gap) }}</strong>
+              <span class="faint">{{ significant(g?.p) ? 'Écart réel' : 'Peut être du hasard' }} ({{ pValue(g?.p) }})</span>
+            </div>
+          }
+        </div>
+      </section>
+
+      @if (path(); as c) {
+        <section class="k-card" aria-labelledby="nr-path">
+          <div class="k-cardHead"><h2 id="nr-path">Le cours, séance par séance</h2></div>
+          <div class="chart">
+            <figure mtr-line-chart [series]="c.series" summary="Rendement moyen cumulé par rapport au marché, de cinq séances avant la nouvelle à cinq séances après" [formatY]="axis" [xLabels]="['5 séances avant', '5 séances après']" [pointLabels]="c.labels" [height]="280"></figure>
+          </div>
+        </section>
+      }
+
+      <section class="k-card" aria-labelledby="nr-table">
+        <div class="k-cardHead"><h2 id="nr-table">Le détail</h2></div>
+        <div class="body">
+          <div class="tableBox" tabindex="0" role="region" aria-label="Rendements par ton et par période">
+            <table class="k-table">
+              <thead><tr><th scope="col">Nouvelles</th>@for (w of windows; track w) { <th scope="col" class="r">{{ pos?.windows?.[w]?.label }}</th> }</tr></thead>
+              <tbody>
+                @for (t of tones; track t.key) {
+                  @let g = s.byTone?.[t.key];
+                  <tr>
+                    <th scope="row">{{ t.label }}</th>
+                    @for (w of windows; track w) {
+                      @let v = g?.windows?.[w];
+                      <td class="r num">{{ signedPct(v?.mean) }}<span class="faint">{{ significant(v?.p) ? 'réel' : 'incertain' }}, t = {{ tStat(v?.t) }}</span></td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <p>Les jours de nouvelle sont plus agités : <strong class="num">{{ pct(s.extreme?.withNews) }}</strong> de séances extrêmes, contre <strong class="num">{{ pct(s.extreme?.withoutNews) }}</strong> sans nouvelle.</p>
+          @if (significant(s.gap?.BEFORE?.p)) {
+            <p class="muted">
+              Pourquoi le cours bouge-t-il avant ? Sur les {{ count(s.eventsOutsideSession) }} cas où tout est sorti marché fermé, l'écart d'avant est de {{ points(s.gapOutsideSession?.BEFORE?.gap) }} ({{ pValue(s.gapOutsideSession?.BEFORE?.p) }}).
+              @if (significant(s.gapOutsideSession?.BEFORE?.p)) {
+                Il subsiste : l'information circulait avant d'être publiée, sans que l'étude puisse dire comment.
+              } @else {
+                Il n'est plus mesurable : il vient surtout d'articles écrits sur un mouvement déjà commencé, ce n'est pas la preuve d'une fuite.
+              }
+            </p>
+          }
+        </div>
+      </section>
+
+      <details class="k-card">
+        <summary>Méthode et limites</summary>
+        <div class="body">
+          <ul class="list">
+            <li>{{ s.method }}</li>
+            <li>{{ s.scope }}</li>
+            <li>{{ pct(s.neutralShare, 0) }} des titres n'ont aucun mot de sentiment : ils sont comptés comme neutres.</li>
+            <li>Cours journaliers : une réaction de quelques minutes ne se voit pas. La Tunisie et la France n'ont pas de nouvelles par société en base.</li>
+            <li>Nouvelles et séances réelles ; ton lu avec des listes de mots financiers publiées par une université. Dernière séance : {{ date(s.lastSession) }}.</li>
+          </ul>
+        </div>
+      </details>
+    </div>
+  }
+}

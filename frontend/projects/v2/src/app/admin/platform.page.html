@@ -1,0 +1,428 @@
+<header class="k-top">
+  <div class="k-who">
+    <div class="k-account">
+      <h1>Supervision</h1>
+      <span class="faint">Vous êtes {{ roleLabel().toLowerCase() }} : {{ roleScope() }}</span>
+    </div>
+  </div>
+  @if (supervision()?.stats; as st) {
+    <dl class="k-balances">
+      @for (s of [{ k: 'Comptes', v: st['users'] }, { k: 'Portefeuilles', v: st['portfolios'] }, { k: 'Parties de missions', v: st['learningSessions'] }]; track s.k) {
+        @if (s.v !== undefined) {
+          <div><dt>{{ s.k }}</dt><dd class="num">{{ count($any(s.v)) }}</dd></div>
+        }
+      }
+    </dl>
+  }
+</header>
+
+<mtr-admin-messages [error]="session() ? null : error()" [success]="notice()" />
+
+<div class="k-card">
+  <div class="k-tabs" role="group" aria-label="Partie de la plateforme">
+    @for (t of tabs(); track t.id) {
+      <button type="button" class="k-switch" [attr.aria-pressed]="tab() === t.id" (click)="open(t.id)">{{ t.label }}@if (t.count) { <span class="k-tag" [attr.aria-label]="t.count + ' à regarder'">{{ t.count }}</span> }</button>
+    }
+    <button type="button" class="k-switch" [disabled]="loading() || busy()" (click)="refresh()">Actualiser</button>
+  </div>
+</div>
+
+@if (loading()) {
+  <p class="waiting" role="status">Lecture de l'état de la plateforme…</p>
+} @else {
+  <div class="full" style="margin-top: 16px">
+    @switch (tab()) {
+      @case ('health') {
+        @if (operations(); as op) {
+          <div class="k-layout">
+            <div class="main">
+              <section class="k-card" aria-labelledby="alerts-title">
+                <header class="k-cardHead"><h2 id="alerts-title">À regarder</h2><span class="faint">relevé {{ ago(op.asOf) }}</span></header>
+                @if (op.alerts.length) {
+                  <ul class="alerts">
+                    @for (a of op.alerts; track a.code + a.title) {
+                      <li [attr.data-level]="a.level">
+                        <strong>{{ plain(a.title) }} <span class="faint">{{ alertLabels[a.level] }}</span></strong>
+                        <span class="muted">{{ plain(a.detail) }}</span>
+                        <span class="faint">Signalé à partir de : {{ a.threshold }}</span>
+                      </li>
+                    }
+                  </ul>
+                } @else {
+                  <p class="k-empty">Rien à signaler.</p>
+                }
+              </section>
+
+              <section class="k-card" aria-labelledby="jobs-title">
+                <header class="k-cardHead"><h2 id="jobs-title">Tâches en arrière-plan</h2></header>
+                <ul class="jobs">
+                  @for (j of jobs(); track j.job) {
+                    <li>
+                      <button type="button" [attr.aria-expanded]="openedJob() === j.job" (click)="toggleJob(j.job)">
+                        <strong>{{ j.label }}</strong>
+                        <span class="runs" aria-hidden="true">
+                          @for (r of j.strip; track r.startedAt) {
+                            <i [attr.data-tone]="jobTone[r.status]" [title]="atTime(r.startedAt) + ' : ' + jobStatusLabels[r.status]"></i>
+                          }
+                        </span>
+                        <span class="state" [attr.data-tone]="jobTone[j.last.status]">{{ jobStatusLabels[j.last.status] }}</span>
+                        <span class="faint">{{ j.what }} Dernière fois {{ ago(j.last.startedAt) }}.</span>
+                      </button>
+                      @if (openedJob() === j.job) {
+                        <div class="wide tall">
+                          <table class="k-table">
+                            <thead><tr><th scope="col">Début</th><th scope="col">Lancée</th><th scope="col">Résultat</th><th scope="col" class="r">Durée</th><th scope="col">Compte rendu</th></tr></thead>
+                            <tbody>
+                              @for (r of j.runs; track r.startedAt) {
+                                <tr>
+                                  <td class="num">{{ atTime(r.startedAt) }}</td>
+                                  <td>{{ triggerLabels[r.trigger] }}</td>
+                                  <td>{{ jobStatusLabels[r.status] }}</td>
+                                  <td class="r num">{{ duration(r.durationMs) }}</td>
+                                  <td class="free">{{ plain(r.message) }}</td>
+                                </tr>
+                              }
+                            </tbody>
+                          </table>
+                        </div>
+                      }
+                    </li>
+                  } @empty {
+                    <li class="k-empty">Aucune tâche enregistrée.</li>
+                  }
+                </ul>
+              </section>
+            </div>
+
+            <aside class="column">
+              @if (op.auditChain; as ch) {
+                <section class="k-card" aria-labelledby="chain-title">
+                  <header class="k-cardHead"><h2 id="chain-title">Journal d'audit</h2></header>
+                  <div class="body">
+                    <p><span class="state" [attr.data-tone]="ch.intact ? 'ok' : 'bad'">{{ ch.intact ? 'Chaîne intacte' : ch.broken.length + (ch.broken.length > 1 ? ' ruptures' : ' rupture') }}</span></p>
+                    @if (!ch.intact) {
+                      <ul class="list">
+                        @for (b of ch.broken; track b.seq) {
+                          <li>Ligne n° {{ b.seq }} : {{ b.reason }}</li>
+                        }
+                      </ul>
+                    }
+                    <p class="faint">{{ count(ch.rows) }} lignes, dont {{ count(ch.linked) }} scellées avec la précédente (HMAC-SHA256){{ ch.beforeChain ? ' et ' + count(ch.beforeChain) + ' écrites avant ce sceau' : '' }}.</p>
+                  </div>
+                </section>
+              }
+              <section class="k-card" aria-labelledby="fresh-title">
+                <header class="k-cardHead"><h2 id="fresh-title">Fraîcheur des données</h2></header>
+                <ul class="items">
+                  @for (f of op.freshness; track f.market) {
+                    <li>
+                      <strong>{{ f.label }}</strong>
+                      @if (f.market === 'DIRECT') {
+                        <span class="state" [attr.data-tone]="f.lastError ? 'bad' : f.configured ? 'ok' : 'none'">{{ f.lastError ? 'en erreur' : f.configured ? 'relié' : 'non relié' }}</span>
+                        <span class="faint">Dernier échange lu {{ ago(f.lastTrade) }}{{ f.lastError ? ' ; ' + f.lastError : '' }}</span>
+                      } @else if (f.market === 'NEWS') {
+                        <span class="faint">Dernière collecte {{ ago(f.lastCollected) }}</span>
+                      } @else {
+                        <span class="state" [attr.data-tone]="f.closedByOperator ? 'bad' : 'ok'">{{ f.closedByOperator ? 'fermé' : 'ouvert' }}</span>
+                        <span class="faint">Séance rejouée : {{ onDay(f.replayedSession) }}. {{ count(f.storedSessions) }} séances jusqu'au {{ onDay(f.lastStored) }}.</span>
+                      }
+                    </li>
+                  }
+                </ul>
+              </section>
+            </aside>
+          </div>
+        } @else {
+          <p class="k-empty">État indisponible.</p>
+        }
+      }
+
+      @case ('markets') {
+        @if (sessions(); as ss) {
+          <div class="cards">
+            @for (m of ss.markets; track m.market) {
+              <section class="k-card" [attr.aria-label]="marketNames[m.market]">
+                <header class="k-cardHead"><h2>{{ marketNames[m.market] }}</h2><span class="state" [attr.data-tone]="m.open ? 'ok' : 'bad'">{{ m.open ? 'ouvert' : 'fermé' }}</span></header>
+                <div class="body">
+                  <p class="muted">{{ m.open ? 'Les ordres sont acceptés pendant la séance rejouée.' : 'Fermé ' + ago(m.closedAt) + '. Motif lu par les joueurs : ' + m.reason }}</p>
+                  @if (canRun()) {
+                    <button type="button" class="k-pill" [class.stop]="m.open" [disabled]="busy()" (click)="openSession(m)">{{ m.open ? 'Fermer le marché' : 'Rouvrir le marché' }}</button>
+                  }
+                </div>
+              </section>
+            }
+          </div>
+          <details class="k-card">
+            <summary>Règles et dernières décisions</summary>
+            <div class="body">
+              <ul class="list">
+                @for (r of ss.rules; track r) {
+                  <li>{{ r }}</li>
+                }
+              </ul>
+              @if (ss.history.length) {
+                <div class="tableBox">
+                  <table class="k-table">
+                    <thead><tr><th scope="col">Date</th><th scope="col">Marché</th><th scope="col">Décision</th><th scope="col">Motif</th></tr></thead>
+                    <tbody>
+                      @for (e of ss.history; track e.at + e.market) {
+                        <tr><td class="num">{{ atTime(e.at) }}</td><td>{{ marketNames[e.market] }}</td><td>{{ e.action === 'CLOSE' ? 'Fermeture' : 'Réouverture' }}</td><td class="free">{{ e.reason }}</td></tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              } @else {
+                <p class="faint">Aucune décision pour l'instant.</p>
+              }
+            </div>
+          </details>
+        }
+
+        @if (markets(); as mk) {
+          <section class="k-card" aria-labelledby="inst-title">
+            <header class="k-cardHead"><h2 id="inst-title">Titres</h2><span class="muted num">{{ count($any(mk)['activeCount']) }} en jeu sur {{ count(mk.instrumentCount) }}</span></header>
+            <div class="body">
+              <label class="k-field"><span class="sr-only">Chercher un titre</span><input type="search" placeholder="Chercher parmi tous les titres : nom ou code" [value]="instrumentQuery()" (input)="find($any($event.target).value)" /></label>
+            </div>
+            <div class="wide">
+              <table class="k-table">
+                <thead><tr><th scope="col">Titre</th><th scope="col">Nature</th><th scope="col">Devise</th><th scope="col">État</th><th scope="col"><span class="sr-only">Décision</span></th></tr></thead>
+                <tbody>
+                  @for (i of instruments(); track i.symbol) {
+                    <tr>
+                      <td><strong>{{ i.name }}</strong><span class="faint">{{ i.symbol }}</span></td>
+                      <td>{{ assetClass(i.assetClass) }}</td>
+                      <td>{{ i.currency }}</td>
+                      <td><span class="state" [attr.data-tone]="instrumentState(i).tone">{{ instrumentState(i).label }}</span></td>
+                      <td class="r">
+                        @if (isAdmin() && mk.writable && (i.status === 'ACTIVE' || i.operatorHalted)) {
+                          <button type="button" class="k-switch" [disabled]="busy()" [attr.aria-label]="(i.operatorHalted ? 'Remettre en jeu ' : 'Suspendre ') + i.name" (click)="askInstrument(i)">{{ i.operatorHalted ? 'Remettre en jeu' : 'Suspendre' }}</button>
+                        }
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr><td colspan="5" class="k-empty">Aucun titre ne correspond.</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <details class="k-card">
+            <summary>Sources et imports</summary>
+            <div class="body">
+              @if (coverage().length) {
+                <h3>Séances en base</h3>
+                <div class="tableBox">
+                  <table class="k-table">
+                    <thead><tr><th scope="col">Source</th><th scope="col" class="r">Cotations</th><th scope="col">Du</th><th scope="col">Au</th></tr></thead>
+                    <tbody>
+                      @for (c of coverage(); track c.sourceId) {
+                        <tr><td class="free">{{ sourceNames().get(c.sourceId) ?? c.sourceId }}</td><td class="r num">{{ count(c.bars) }}</td><td>{{ onDay(c.minDate) }}</td><td>{{ onDay(c.maxDate) }}</td></tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+              @if (batches().length) {
+                <h3>Derniers imports</h3>
+                <div class="wide tall">
+                  <table class="k-table">
+                    <thead><tr><th scope="col">Début</th><th scope="col">Source</th><th scope="col">Résultat</th><th scope="col" class="r">Lues</th><th scope="col" class="r">Nouvelles</th><th scope="col" class="r">Rejetées</th></tr></thead>
+                    <tbody>
+                      @for (b of batches(); track b.id) {
+                        <tr><td class="num">{{ atTime(b.startedAt) }}</td><td class="free">{{ sourceNames().get(b.sourceId) ?? b.sourceId }}</td><td>{{ jobStatusLabels[b.status] ?? b.status }}</td><td class="r num">{{ count(b.rowsRead) }}</td><td class="r num">{{ count(b.rowsInserted) }}</td><td class="r num">{{ count(b.rowsRejected) }}</td></tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+              <h3>Droits d'usage</h3>
+              <ul class="list">
+                @for (s of mk.sources; track s['id']) {
+                  <li><strong>{{ s['name'] }}</strong> ({{ marketName(s['market']) }}) : {{ s['licenseNotes'] || 'non précisé' }}</li>
+                }
+              </ul>
+            </div>
+          </details>
+        }
+      }
+
+      @case ('players') {
+        @if (players(); as pp) {
+          <section class="k-card" aria-labelledby="players-title">
+            <header class="k-cardHead">
+              <h2 id="players-title">Performances</h2>
+              <button type="button" class="k-pill" [disabled]="busy()" (click)="exportPlayers()">Exporter (CSV)</button>
+            </header>
+            <div class="k-tabs" role="group" aria-label="Trier">
+              <button type="button" class="k-switch" [attr.aria-pressed]="sort() === 'return'" (click)="sort.set('return')">Meilleur rendement</button>
+              <button type="button" class="k-switch" [attr.aria-pressed]="sort() === 'recent'" (click)="sort.set('recent')">Activité récente</button>
+              <button type="button" class="k-switch" [attr.aria-pressed]="sort() === 'refused'" (click)="sort.set('refused')">Ordres refusés</button>
+            </div>
+            <div class="wide">
+              <table class="k-table">
+                <thead>
+                  <tr><th scope="col">Joueur</th><th scope="col" class="r">Valeur</th><th scope="col" class="r">Gain</th><th scope="col" class="r">Rendement</th><th scope="col" class="r">Perte max.</th><th scope="col" class="r">Ordres</th><th scope="col" class="r">Refusés</th><th scope="col">Dernière activité</th></tr>
+                </thead>
+                <tbody>
+                  @for (r of ranked(); track r.portfolioRef) {
+                    <tr>
+                      <td><strong>{{ r.player }}</strong><span class="faint">{{ r.kind === 'ROOM' ? 'Salle' : 'Bureau' }}, {{ r.portfolioRef }}</span></td>
+                      <td class="r num" [title]="'Valeur du ' + atTime(r.valuedAt)">{{ r.lastValuation === null ? '—' : money(r.lastValuation, r.currency) }}</td>
+                      <td class="r num" [class]="'r num ' + directionOf(r.profit ?? 0)">{{ r.profit === null ? '—' : money(r.profit, r.currency) }}</td>
+                      <td [class]="'r num ' + directionOf(r.timeWeightedReturn ?? 0)">{{ percent(r.timeWeightedReturn) }}</td>
+                      <td class="r num">{{ percent(r.maxDrawdown) }}</td>
+                      <td class="r num">{{ r.orders }}</td>
+                      <td class="r num">{{ r.rejectedOrders }}</td>
+                      <td [title]="atTime(r.lastActiveAt)">{{ ago(r.lastActiveAt) }}</td>
+                    </tr>
+                  } @empty {
+                    <tr><td colspan="8" class="k-empty">Aucun portefeuille actif.</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+          <details class="k-card">
+            <summary>Comment ces chiffres sont calculés</summary>
+            <div class="body"><ul class="list">@for (m of pp.method; track m) { <li>{{ m }}</li> }</ul></div>
+          </details>
+        } @else {
+          <p class="k-empty">Performances indisponibles.</p>
+        }
+      }
+
+      @case ('contents') {
+        <div class="k-layout">
+          <div class="main">
+            @if (learning(); as l) {
+              <section class="k-card" aria-labelledby="missions-title">
+                <header class="k-cardHead"><h2 id="missions-title">Missions</h2><span class="muted num">{{ l.missions.length - (l.stats['adminDisabled'] || 0) }} ouvertes sur {{ l.missions.length }}</span></header>
+                <ul class="items">
+                  @for (m of l.missions; track m.slug) {
+                    <li>
+                      <strong>{{ m.title }}</strong>
+                      <button type="button" class="sw" role="switch" [attr.aria-checked]="!m.adminDisabled" [attr.aria-label]="'Mission ' + m.title" [disabled]="busy() || !canRun()" (click)="toggleMission(m.slug, !!m.adminDisabled, m.title)"></button>
+                      <span class="faint">Niveau {{ level(m.level) }}{{ m.adminDisabled ? ', fermée aux joueurs' : '' }}</span>
+                    </li>
+                  }
+                </ul>
+              </section>
+            }
+            @if (news(); as n) {
+              <section class="k-card" aria-labelledby="news-title">
+                <header class="k-cardHead"><h2 id="news-title">Fil d'actualités</h2><span class="muted num">{{ feedPaused() ? 'en pause' : n.items.length }}</span></header>
+                <ul class="items">
+                  @for (item of newsItems(); track item.id ?? item.title) {
+                    <li>
+                      <strong>{{ item.title }}@if (item.adminManaged) { <span class="k-tag">publiée ici</span> }</strong>
+                      @if (item.adminManaged && item.id && canRun()) {
+                        <button type="button" class="k-switch" [disabled]="busy()" (click)="askRemoval(item.id, item.title)">Retirer</button>
+                      }
+                      <span class="faint">{{ atTime(item.publishedAt) }}{{ item.symbol ? ', ' + item.symbol : '' }}</span>
+                    </li>
+                  } @empty {
+                    <li class="k-empty">{{ feedPaused() ? 'Le fil est en pause : les joueurs ne voient aucune actualité.' : 'Aucune actualité.' }}</li>
+                  }
+                </ul>
+                @if (n.items.length > 8) {
+                  <p class="more"><button type="button" class="k-switch" (click)="allNews.set(!allNews())">{{ allNews() ? 'Voir moins' : 'Voir les ' + n.items.length }}</button></p>
+                }
+              </section>
+            }
+          </div>
+
+          <aside class="column">
+            <section class="k-card" aria-labelledby="publish-title">
+              <header class="k-cardHead"><h2 id="publish-title">Publier une actualité</h2></header>
+              <form class="body" (submit)="$event.preventDefault(); publishNews()" novalidate>
+                <mtr-form-field fieldId="news-title" label="Titre" [maxlength]="160" hint="Au moins 8 caractères." [value]="newsTitle" (valueChange)="newsTitle = $event" />
+                <div class="stackField">
+                  <label class="k-label" for="news-text">Résumé</label>
+                  <textarea id="news-text" name="newsSummary" [(ngModel)]="newsSummary"></textarea>
+                </div>
+                <mtr-form-field fieldId="news-code" label="Code du titre concerné, facultatif" [value]="newsSymbol" (valueChange)="newsSymbol = $event" />
+                <button type="submit" class="k-cta" [disabled]="busy() || !canRun()">Publier pour tous</button>
+              </form>
+            </section>
+            <section class="k-card" aria-labelledby="pause-title">
+              <header class="k-cardHead"><h2 id="pause-title">Diffusion</h2></header>
+              <ul class="items">
+                <li>
+                  <strong>Fil d'actualités visible</strong>
+                  <button type="button" class="sw" role="switch" aria-label="Fil d'actualités visible" [attr.aria-checked]="!feedPaused()" [disabled]="busy() || !canRun() || !simulation()" (click)="setFeed(!feedPaused())"></button>
+                  <span class="faint">Le mettre en pause vide le fil de tous les joueurs.</span>
+                </li>
+              </ul>
+            </section>
+            @if (challenges(); as ch) {
+              <section class="k-card" aria-labelledby="challenge-title">
+                <header class="k-cardHead"><h2 id="challenge-title">Défis</h2><span class="muted num">{{ ch.challenges.length }}</span></header>
+                <form class="body" (submit)="$event.preventDefault(); createChallenge()" novalidate>
+                  <mtr-form-field fieldId="challenge-title-field" label="Nom du défi" [maxlength]="80" [value]="challengeTitle" (valueChange)="challengeTitle = $event" />
+                  <mtr-form-field fieldId="challenge-capital" label="Capital de départ (DT)" inputmode="numeric" hint="De 10 000 à 1 000 000, le même pour chacun." [value]="'' + challengeCapital" (valueChange)="challengeCapital = +$event || 0" />
+                  <button type="submit" class="k-cta" [disabled]="busy() || !canRun()">Créer le défi</button>
+                </form>
+                <ul class="items">
+                  @for (c of ch.challenges; track c.id) {
+                    <li><strong>{{ c.title }}</strong><span class="faint">{{ c.open === false ? 'Fermé' : 'Ouvert' }}{{ c.startingCapital ? ', ' + money(c.startingCapital, 'TND') + ' au départ' : '' }}</span></li>
+                  }
+                </ul>
+              </section>
+            }
+          </aside>
+        </div>
+      }
+
+      @case ('models') {
+        <div class="two">
+          <section class="k-card" aria-labelledby="ai-title">
+            <header class="k-cardHead"><h2 id="ai-title">Modèles d'IA</h2></header>
+            <ul class="items">
+              @for (m of models(); track m.id) {
+                <li>
+                  <strong>{{ m.title }}</strong>
+                  <button type="button" class="sw" role="switch" [attr.aria-checked]="!m.adminDisabled" [attr.aria-label]="m.title" [disabled]="busy() || !isAdmin()" (click)="toggleAi(m.id, !!m.adminDisabled, m.title)"></button>
+                  <span class="faint">@if (m.testR2 !== null && m.testR2 !== undefined) { R² de {{ r2(m.testR2) }} en Tunisie }</span>
+                </li>
+              } @empty {
+                <li class="k-empty">Modèles indisponibles.</li>
+              }
+            </ul>
+          </section>
+          <section class="k-card" aria-labelledby="stress-title">
+            <header class="k-cardHead"><h2 id="stress-title">Scénarios de crise</h2></header>
+            <ul class="items">
+              @for (p of presets(); track p.id) {
+                <li>
+                  <strong>{{ p.name }}</strong>
+                  <button type="button" class="sw" role="switch" [attr.aria-checked]="!p.adminDisabled" [attr.aria-label]="'Scénario ' + p.name" [disabled]="busy() || !canRun()" (click)="toggleStress(p.id, !!p.adminDisabled, p.name)"></button>
+                </li>
+              } @empty {
+                <li class="k-empty">Scénarios indisponibles.</li>
+              }
+            </ul>
+          </section>
+        </div>
+      }
+    }
+  </div>
+}
+
+<mtr-confirm-dialog [open]="!!pending()" [heading]="pending()?.heading ?? ''" [description]="pending()?.description ?? ''" [confirmLabel]="pending()?.label ?? ''" [danger]="!!pending()?.danger" (cancelled)="pending.set(null)" (confirmed)="confirmPending()" />
+<mtr-confirm-dialog
+  [open]="!!session()"
+  [heading]="session() ? (session()!.open ? 'Fermer ' : 'Rouvrir ') + marketNames[session()!.market] + ' ?' : ''"
+  [description]="session()?.open ? 'Aucun ordre ne sera accepté et les ordres en attente ne s\'exécuteront pas ; les joueurs peuvent encore annuler.' : 'Les ordres seront de nouveau acceptés pendant la séance rejouée.'"
+  [confirmLabel]="session()?.open ? 'Fermer le marché' : 'Rouvrir le marché'"
+  [danger]="!!session()?.open"
+  [busy]="busy()"
+  [error]="error()"
+  [hasFields]="true"
+  (cancelled)="closeSession()"
+  (confirmed)="confirmSession()"
+>
+  <mtr-form-field fieldId="session-reason" label="Motif, lu par les joueurs" [maxlength]="500" [value]="sessionReason()" (valueChange)="sessionReason.set($event)" [required]="true" />
+  <mtr-step-up-fields idPrefix="session" [mfaEnabled]="mfaEnabled()" [values]="stepUp.values()" (changed)="stepUp.patch($event)" />
+</mtr-confirm-dialog>

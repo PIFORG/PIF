@@ -1,0 +1,114 @@
+/* ---- Where the balance comes from: one bar per kind of operation, all on the same scale ---- */
+.sub {
+  padding: 16px 24px 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.flows {
+  display: grid;
+  gap: 12px;
+  padding: 12px 24px 24px;
+}
+
+.flows > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+}
+
+.flows .count {
+  white-space: nowrap;
+}
+
+.flows .track {
+  grid-column: 1 / -1;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--k-field);
+}
+
+.flows .track span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--k-up);
+}
+
+.flows .track .out {
+  background: var(--k-down);
+}
+
+.flows .total {
+  padding-top: 12px;
+  border-top: 1px dashed var(--k-line);
+  font-weight: 600;
+}
+
+/* ---- Exchange desk ---- */
+.fx {
+  display: grid;
+  gap: 16px;
+  padding: 16px 24px;
+}
+
+.fx .k-field {
+  margin: 4px 0;
+}
+
+.fx .shares {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.fx .quote {
+  padding: 0 0 8px;
+}
+
+.fx .k-cta:disabled {
+  cursor: not-allowed;
+}
+
+.rates {
+  padding: 8px 24px 16px;
+}
+
+.rates .k-table th,
+.rates .k-table td {
+  padding-inline: 4px;
+}
+
+.rates .k-hint {
+  margin-top: 12px;
+}
+
+.origin {
+  padding: 12px 24px 16px;
+  border-top: 1px solid var(--k-line);
+}
+
+.origin summary {
+  color: var(--k-cyan);
+  cursor: pointer;
+}
+
+.origin dl {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.origin dt {
+  color: var(--k-text-2);
+}
+
+@media (max-width: 700px) {
+  .sub,
+  .flows,
+  .fx,
+  .rates,
+  .origin {
+    padding-inline: 12px;
+  }
+}

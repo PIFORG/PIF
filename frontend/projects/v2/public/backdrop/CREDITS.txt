@@ -1,0 +1,3 @@
+marches.jpg
+Drawn for this project by design/fond/fond_marches.py from real daily sessions of SPY (16/12/2019 to 28/08/2020).
+No photograph and no third-party image in it.

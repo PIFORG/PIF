@@ -1,0 +1,334 @@
+@if (session(); as s) {
+  @if (draft(); as d) {
+    <header class="k-top">
+      <div class="k-who">
+        <span class="k-avatar" aria-hidden="true">{{ initials() }}</span>
+        <div class="k-account">
+          <a class="back" [routerLink]="'/learn/missions/' + s.missionSlug">Revoir la présentation</a>
+          <h1>{{ s.mission.title }}</h1>
+          @if (s.kind === 'REPLAY') {
+            <span class="faint">Rejeu, sans effet sur vos compétences</span>
+          }
+        </div>
+      </div>
+      <div class="tools">
+        @if (ended()) {
+          <a [routerLink]="'/learn/sessions/' + s.id + '/review'" class="k-cta cta">{{ s.status === 'ABANDONED' ? 'Voir le déroulé' : 'Voir le bilan' }}</a>
+        } @else if (confirmAbandon()) {
+          <span>Abandonner ? Cette tentative ne sera pas notée.</span>
+          <button type="button" class="k-pill" (click)="abandon()" [disabled]="busy() !== null">Oui, abandonner</button>
+          <button type="button" class="k-ghost" (click)="confirmAbandon.set(false)">Continuer</button>
+        } @else {
+          <button type="button" class="k-ghost" (click)="confirmAbandon.set(true)" [disabled]="busy() !== null">Abandonner</button>
+          @if (s.state.marketClosed) {
+            <button type="button" class="k-cta cta" (click)="send({ type: 'FINISH' }, 'finish')" [disabled]="disabled()">{{ busy() === 'finish' ? 'Notation…' : 'Terminer et voir ma note' }}</button>
+          } @else {
+            <button type="button" class="k-cta cta" (click)="send({ type: 'ADVANCE' }, 'advance')" [disabled]="disabled()">{{ busy() === 'advance' ? 'Le jour passe…' : nextStepLabel() }}</button>
+          }
+        }
+      </div>
+    </header>
+
+    @if (ended()) {
+      <p class="k-banner notice" [attr.data-tone]="s.status === 'COMPLETED' ? 'pos' : 'neg'" role="status">
+        <span>
+          {{ s.status === 'COMPLETED' ? 'Mission terminée.' : s.status === 'FAILED' ? 'Mission échouée.' : 'Mission abandonnée.' }}
+          {{ s.state.failureReason ?? '' }}
+        </span>
+      </p>
+    } @else if (s.state.marketClosed) {
+      <p class="k-banner notice" role="status">C'est fini pour ce marché : les ordres en attente ont expiré. Terminez la mission pour voir votre note.</p>
+    }
+    @if (notice(); as n) {
+      <p class="k-banner notice" [attr.data-tone]="n.tone === 'info' ? 'pos' : n.tone" [attr.role]="n.tone === 'neg' ? 'alert' : 'status'">{{ n.text }}</p>
+    }
+
+    <div class="k-layout">
+      <div class="main">
+        <section class="k-card" aria-labelledby="pl-value">
+          <div class="head">
+            <div>
+              <h2 id="pl-value" class="muted">{{ stepWord() }} {{ s.state.step }} sur {{ s.state.steps }}</h2>
+              <p class="big num">{{ formatDT(s.state.portfolio.equity, 3) }}</p>
+              <p class="num" [class.up]="s.state.metrics.totalReturnPct > 0" [class.down]="s.state.metrics.totalReturnPct < 0">
+                {{ s.state.metrics.totalReturnPct > 0 ? '+' : '' }}{{ pct(s.state.metrics.totalReturnPct, 2) }} depuis le départ
+              </p>
+            </div>
+            <dl class="returns">
+              <div>
+                <dt>Espèces</dt>
+                <dd class="num">{{ formatDT(s.state.portfolio.cash, 3) }}</dd>
+                @if (s.state.portfolio.reservedCash > 0) {
+                  <dd class="why num">dont {{ formatDT(s.state.portfolio.reservedCash, 3) }} réservés à vos achats en attente</dd>
+                }
+              </div>
+              @if (maxLoss(); as limit) {
+                <div>
+                  <dt>Perte, limite {{ limit }} %</dt>
+                  <dd class="num" [class.down]="lossUsed() > 70">{{ pct(lossPct() > 0 ? lossPct() : 0) }}</dd>
+                  <dd class="gauge" aria-hidden="true"><span [style.width.%]="lossUsed()" [class.hot]="lossUsed() > 70"></span></dd>
+                </div>
+              }
+            </dl>
+          </div>
+          <div class="chart">
+            @if (chart(); as c) {
+              <h3>{{ selectedName() }}</h3>
+              <figure mtr-line-chart [series]="c.series" [xCount]="c.xCount" [summary]="c.summary" [formatY]="formatPrice" [xLabels]="c.xLabels" [height]="240"></figure>
+            }
+          </div>
+        </section>
+
+        <section class="k-card" aria-labelledby="pl-market">
+          <div class="k-cardHead"><h2 id="pl-market">Marché</h2></div>
+          <div class="wide" tabindex="0" role="region" aria-label="Cours des titres de la mission">
+            <table class="k-table">
+              <thead>
+                <tr>
+                  <th scope="col">Titre</th>
+                  <th scope="col" class="r">Acheteur (bid)</th>
+                  <th scope="col" class="r">Vendeur (ask)</th>
+                  <th scope="col" class="r">Écart</th>
+                  <th scope="col" class="r">Titres offerts</th>
+                  <th scope="col" class="r">Variation</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (q of s.state.quotes; track q.symbol) {
+                  <tr [class.on]="q.symbol === selected()">
+                    <td>
+                      <button type="button" class="pick" [attr.aria-pressed]="q.symbol === selected()" (click)="selectSymbol(q.symbol)">{{ q.name }}</button>
+                      <span class="faint code">{{ q.symbol }}, {{ sectorLabel(q.sector) }}</span>
+                    </td>
+                    <td class="r num">{{ formatPrice3(q.bid) }}</td>
+                    <td class="r num">{{ formatPrice3(q.ask) }}</td>
+                    <td class="r num">{{ pct(q.spreadBps / 100, 2) }}</td>
+                    <td class="r num">{{ units(q.depth) }}</td>
+                    <td class="r num" [class.up]="q.changePct > 0" [class.down]="q.changePct < 0">{{ q.changePct > 0 ? '+' : '' }}{{ pct(q.changePct, 2) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="k-card" aria-labelledby="pl-positions">
+          <div class="k-cardHead"><h2 id="pl-positions">Vos titres</h2></div>
+          @if (s.state.portfolio.positions.length) {
+            <div class="wide" tabindex="0" role="region" aria-label="Vos titres">
+              <table class="k-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Titre</th>
+                    <th scope="col" class="r">Quantité</th>
+                    <th scope="col" class="r">Coût moyen</th>
+                    <th scope="col" class="r">Valeur</th>
+                    <th scope="col" class="r">Gain ou perte</th>
+                    <th scope="col" class="r">Poids</th>
+                    <th scope="col"><span class="sr-only">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (p of s.state.portfolio.positions; track p.symbol) {
+                    <tr>
+                      <td>{{ p.symbol }}</td>
+                      <td class="r num">{{ units(p.quantity) }}</td>
+                      <td class="r num">{{ formatPrice3(p.averageCost) }}</td>
+                      <td class="r num">{{ formatDT(p.marketValue, 3) }}</td>
+                      <td class="r num" [class.up]="p.unrealizedPnl > 0" [class.down]="p.unrealizedPnl < 0">{{ signedDt(p.unrealizedPnl) }}</td>
+                      <td class="r num">{{ pct(p.weightPct) }}</td>
+                      <td class="r">
+                        @if (!ended() && !s.state.marketClosed) {
+                          <button type="button" class="k-ghost" (click)="prefill({ symbol: p.symbol, side: 'SELL', type: 'MARKET', quantity: '' + p.quantity })">Vendre</button>
+                          @if (canStop()) {
+                            <button type="button" class="k-ghost" (click)="protect(p)">Protéger</button>
+                          }
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <p class="k-empty">Aucun titre : tout votre argent est en espèces.</p>
+          }
+        </section>
+
+        <section class="k-card" aria-labelledby="pl-orders">
+          <div class="k-cardHead"><h2 id="pl-orders">Vos ordres</h2></div>
+          @if (s.state.orders.length) {
+            <div class="wide" tabindex="0" role="region" aria-label="Vos ordres">
+              <table class="k-table">
+                <thead>
+                  <tr>
+                    <th scope="col">{{ stepWord() }}</th>
+                    <th scope="col">Ordre</th>
+                    <th scope="col" class="r">Exécuté</th>
+                    <th scope="col" class="r">Prix</th>
+                    <th scope="col">Raison</th>
+                    <th scope="col">État</th>
+                    <th scope="col"><span class="sr-only">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (o of s.state.orders; track o.id) {
+                    <tr>
+                      <td class="num">{{ o.createdStep }}</td>
+                      <td>{{ o.side === 'BUY' ? 'Achat' : 'Vente' }} {{ units(o.quantity) }} {{ o.symbol }}, {{ orderTypeWord(o.type) }}</td>
+                      <td class="r num">{{ units(o.filledQuantity) }}</td>
+                      <td class="r num">{{ orderPrice(o) }}</td>
+                      <td>{{ rationaleLabel[o.rationale] }}</td>
+                      <td class="free">
+                        <span class="state" [attr.data-tone]="orderTone(o.status)">{{ orderStatus(o) }}</span>
+                        @if (o.statusReason) {
+                          <span class="faint code">{{ o.statusReason }}</span>
+                        }
+                      </td>
+                      <td class="r">
+                        @if (o.status === 'OPEN' && !ended()) {
+                          <button type="button" class="k-ghost" (click)="send({ type: 'CANCEL_ORDER', orderId: o.id }, 'cancel')" [disabled]="disabled()">Annuler</button>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <p class="k-empty">Aucun ordre pour le moment.</p>
+          }
+        </section>
+
+        <section class="k-card" aria-labelledby="pl-risk">
+          <div class="k-cardHead"><h2 id="pl-risk">Valeur et risque</h2></div>
+          @if (equityChart(); as e) {
+            <div class="chart">
+              <figure mtr-line-chart [series]="e.series" [xCount]="e.xCount" [summary]="e.summary" [height]="180" [minSpan]="e.minSpan" [formatY]="formatEquity" [xLabels]="e.xLabels"></figure>
+            </div>
+          }
+          @let m = s.state.metrics;
+          <dl class="metrics">
+            <div><dt>Perte depuis le plus haut</dt><dd class="value num">{{ pct(m.maxDrawdownPct) }}</dd></div>
+            <div><dt>Part investie</dt><dd class="value num">{{ pct(m.exposurePct) }}</dd></div>
+            <div><dt>Plus grosse position</dt><dd class="value num">{{ pct(m.maxWeightPct) }}</dd></div>
+            <div>
+              <dt>Perte possible en un jour (VaR à 95 %)</dt>
+              <dd class="value num">{{ m.var95 === null ? '—' : formatDT(m.var95, 0) }}</dd>
+              <dd class="k-hint">{{ m.var95 === null ? 'Aucun titre, ou pas assez de jours passés.' : 'Mesurée sur ' + m.varObservations + ' jours passés.' }}</dd>
+            </div>
+            <div><dt>Frais payés</dt><dd class="value num">{{ formatDT(m.feesPaid, 3) }}</dd></div>
+            <div><dt>Coût de l'écart de cours</dt><dd class="value num">{{ formatDT(m.spreadCost, 3) }}</dd></div>
+          </dl>
+        </section>
+      </div>
+
+      <aside class="column" aria-label="Agir">
+        @if (!ended() && !s.state.marketClosed) {
+          <section #ticketRef class="k-card ticket">
+            <form mtr-learn-ticket [session]="s" [draft]="d" (draftChange)="setDraft($event)" [disabled]="disabled()" (submitted)="placeOrder()"></form>
+          </section>
+        }
+
+        <section class="k-card" aria-labelledby="pl-goals">
+          <div class="k-cardHead"><h2 id="pl-goals">Objectifs</h2></div>
+          <ul mtr-goals [goals]="s.state.objectives"></ul>
+        </section>
+
+        <section class="k-card" aria-labelledby="pl-news">
+          <div class="k-cardHead"><h2 id="pl-news">Actualités</h2></div>
+          @if (s.state.news.length) {
+            <div class="block">
+              @for (n of s.state.news; track n.id) {
+                <article class="item">
+                  <span class="state" [attr.data-tone]="n.step === s.state.step ? 'blue' : null">{{ stepWord() }} {{ n.step }}{{ n.step === s.state.step ? ', nouveau' : '' }}</span>
+                  <strong>{{ n.headline }}</strong>
+                  <p class="muted">{{ n.body }}</p>
+                </article>
+              }
+            </div>
+          } @else {
+            <p class="k-empty">Rien pour le moment. Les nouvelles paraissent le jour même, jamais avant.</p>
+          }
+        </section>
+
+        @if (s.state.stressScenarios.length) {
+          <section class="k-card" aria-labelledby="pl-stress">
+            <div class="k-cardHead"><h2 id="pl-stress">Tests de résistance</h2></div>
+            <ul class="list">
+              @for (sc of s.state.stressScenarios; track sc.id) {
+                <li>
+                  <span class="what">
+                    <span>{{ sc.name }}</span>
+                  </span>
+                  <button type="button" class="k-pill" (click)="send({ type: 'RUN_STRESS_TEST', scenarioId: sc.id }, 'stress')" [disabled]="disabled()">Lancer</button>
+                </li>
+              }
+            </ul>
+            @if (stressTests().length) {
+              <h3 class="sub">Résultats</h3>
+              <ul class="list">
+                @for (t of stressTests(); track $index) {
+                  <li>
+                    <span class="what">
+                      <span>{{ t.name }}</span>
+                      <span class="faint">{{ stepWord() }} {{ t.step }}</span>
+                    </span>
+                    <span class="end num">
+                      <span [class.down]="t.impact < 0">{{ formatDT(t.impact, 0) }}</span>
+                      <span class="faint">{{ pct(t.impactPct) }} du portefeuille</span>
+                    </span>
+                  </li>
+                }
+              </ul>
+            }
+          </section>
+        }
+
+        <section class="k-card" aria-labelledby="pl-mentor">
+          <div class="k-cardHead"><h2 id="pl-mentor">Mentor</h2></div>
+          <div class="block">
+            @if (mentor(); as m) {
+              <div class="item" aria-live="polite">
+                <strong>{{ m.topic }}</strong>
+                <p>{{ m.message }}</p>
+                @if (m.questions.length) {
+                  <ul class="questions">
+                    @for (q of m.questions; track q) {
+                      <li>{{ q }}</li>
+                    }
+                  </ul>
+                }
+                @for (e of m.evidence; track e) {
+                  <p class="faint">{{ e }}</p>
+                }
+              </div>
+            }
+            @if (!ended()) {
+              <label class="k-label" for="pl-mode">Style du mentor</label>
+              <div class="k-field">
+                <select id="pl-mode" (change)="mentorMode.set($any(value($event)))">
+                  @let mode = mentorMode() ?? s.mentorMode;
+                  <option value="GUIDED" [selected]="mode === 'GUIDED'">Un conseil direct</option>
+                  <option value="SOCRATIC" [selected]="mode === 'SOCRATIC'">Des questions pour réfléchir</option>
+                  <option value="CRITICAL" [selected]="mode === 'CRITICAL'">Une critique de mon plan</option>
+                </select>
+              </div>
+              <button type="button" class="k-pill" (click)="askMentor()" [disabled]="disabled()">{{ busy() === 'mentor' ? 'Un instant…' : 'Demander au mentor' }}</button>
+              <p class="k-hint">
+                {{ s.state.hintsUsed ? 'Vous l\'avez consulté ' + s.state.hintsUsed + ' fois : cette tentative compte moins.' : 'Si vous le consultez, cette tentative comptera moins dans vos compétences.' }}
+              </p>
+            }
+          </div>
+        </section>
+      </aside>
+    </div>
+  }
+} @else if (loadError(); as e) {
+  <section class="k-card lost">
+    <p class="k-empty" role="alert">{{ e }}</p>
+    <a class="k-pill go" routerLink="/learn">Toutes les missions</a>
+  </section>
+} @else {
+  <p class="k-card k-empty wait" role="status">Chargement de la mission…</p>
+}

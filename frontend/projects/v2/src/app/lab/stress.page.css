@@ -1,0 +1,196 @@
+/* One colour per bank on the chart; the kit's chart colours draw two of them alike. */
+:host {
+  --k-chart-mauve: var(--k-amber);
+}
+
+.k-layout {
+  align-items: stretch;
+}
+
+.main {
+  align-content: start;
+}
+
+.head {
+  align-items: center;
+}
+
+.head > div:first-child {
+  flex: 1 1 320px;
+}
+
+.force {
+  flex: 0 1 240px;
+  display: grid;
+  gap: 6px;
+}
+
+.force label {
+  display: flex;
+  justify-content: space-between;
+  color: var(--k-text-2);
+}
+
+.force strong {
+  color: var(--k-text);
+}
+
+.say {
+  padding: 16px 24px 0;
+}
+
+.banks {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  padding: 16px 24px;
+}
+
+.banks .account {
+  align-content: start;
+}
+
+.banks strong {
+  font-size: 24px;
+  line-height: 32px;
+}
+
+.gauge,
+.track {
+  position: relative;
+  display: block;
+  height: 6px;
+  margin: 6px 0;
+  border-radius: 4px;
+  background: var(--k-field);
+}
+
+.gauge i,
+.track i {
+  position: absolute;
+  inset-block: 0;
+}
+
+.fill {
+  left: 0;
+  border-radius: 4px;
+  background: var(--k-cyan);
+  transition: width 0.25s;
+}
+
+.fill.neg {
+  background: var(--k-down);
+}
+
+.gauge .mark,
+.track .mark {
+  inset-block: -3px;
+  width: 2px;
+  background: var(--k-text);
+}
+
+.gauge .mark.soft {
+  background: var(--k-text-3);
+}
+
+.fall {
+  display: grid;
+  gap: 10px;
+}
+
+.fall > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 12px;
+}
+
+.fall dt {
+  color: var(--k-text-2);
+}
+
+.fall .end dd {
+  font-weight: 600;
+}
+
+.fall .track {
+  grid-column: 1 / -1;
+  margin: 4px 0;
+}
+
+.step {
+  min-width: 2px;
+  border-radius: 3px;
+  background: var(--k-up);
+}
+
+.step.neg {
+  background: var(--k-down);
+}
+
+.step.blue {
+  background: var(--k-blue);
+}
+
+.origin th,
+.origin td {
+  min-width: 130px;
+  vertical-align: top;
+  white-space: normal;
+}
+
+.origin td:last-child {
+  min-width: 260px;
+}
+
+.origin .k-tag {
+  white-space: nowrap;
+}
+
+/* The shocks stay in view while the results scroll. */
+.side > section {
+  position: sticky;
+  top: 16px;
+}
+
+.shocks {
+  display: grid;
+  gap: 14px;
+  padding: 16px 24px 20px;
+}
+
+.shock {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+}
+
+.shock label {
+  color: var(--k-text-2);
+}
+
+.shock input {
+  grid-column: 1 / -1;
+  background: linear-gradient(90deg, var(--k-line) var(--from), var(--k-cyan) var(--from) var(--to), var(--k-line) var(--to)) left center / 100% 4px no-repeat;
+}
+
+.moved {
+  color: var(--k-cyan);
+  font-weight: 600;
+}
+
+@media (max-width: 1100px) {
+  .side > section {
+    position: static;
+  }
+}
+
+@media (max-width: 700px) {
+  .banks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .banks,
+  .shocks,
+  .say {
+    padding-inline: 12px;
+  }
+}

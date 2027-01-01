@@ -1,0 +1,30 @@
+# Fiches des lignes de BTA, relevées dans les avis de la Bourse de Tunis (tunis-stockexchange.com, rubrique Avis et décisions), téléchargés le 26/12/2026.
+# Toutes : nominal 1 000 DT, remboursement in fine. Coupon annuel à la date anniversaire de l'échéance ; avant le premier coupon, le coupon couru part de la date de jouissance.
+isin,mnemonique,libelle,taux_pct,jouissance,echeance,en_base,avis
+TN0008000259,B0313,"BTA 5% Mars 2013",5.00,2009-03-11,2013-03-11,non,avis-de-transfert-de-bta-sur-le-nsc-le-11032009.pdf
+TN0008000267,B0316,"BTA 5,25% Mars 2016",5.25,2009-03-11,2016-03-11,non,avis-de-transfert-de-bta-sur-le-nsc-le-11032009.pdf
+TN0008000275,B0319,"BTA 5,5% Mars 2019",5.50,2009-03-11,2019-03-11,non,avis-de-transfert-de-bta-sur-le-nsc-le-11032009.pdf
+TN0008000309,B1015,"BTA 5,00% Oct 2015",5.00,2011-10-12,2015-10-12,non,demarrage-de-negociation-de-deux-lignes-de-bta.pdf
+TN0008000317,B1018,"BTA 5,50% Oct 2018",5.50,2011-10-12,2018-10-12,non,demarrage-de-negociation-de-deux-lignes-de-bta.pdf
+TN0008000366,B0424,"BTA 6% avril 2024",6.00,2014-04-10,2024-04-10,oui,avis-de-transfert-de-bta-sur-le-nsc.pdf
+TN0008000564,B0121,"BTA 5,75% Janv2021",5.75,2015-01-13,2021-01-13,non,avis-de-transfert-de-bta-sur-le-nsc_0.pdf
+TN0008000598,B0124,"BTA 6% Janv 2024",6.00,2016-04-13,2024-01-13,oui,avis-de-transfert-de-bta-sur-le-nsc_1.pdf
+TN0008000606,B0428,"BTA 6.7% Avril 2028",6.70,2016-04-13,2028-04-13,oui,avis-de-transfert-de-bta-sur-le-nsc_1.pdf
+TN0008000614,B0222,"BTA 6% Fev 2022",6.00,2016-06-15,2022-02-15,non,avis-de-transfert-de-bta-sur-le-nsc_2.pdf
+TN0008000622,B0326,"BTA 6.3% Mars 2026",6.30,2016-06-15,2026-03-15,oui,avis-de-transfert-de-bta-sur-le-nsc_2.pdf
+TN0008000630,B1023,"BTA 6% Oct 2023",6.00,2016-10-12,2023-10-12,oui,avis-de-transfert-de-bta-sur-le-nsc_6.pdf
+TN0008000648,B0623,"BTA 6% Juin 2023",6.00,2017-03-15,2023-06-15,oui,avis-de-transfert-de-bta-sur-le-nsc_3.pdf
+TN0008000655,B0327,"BTA 6,6% Mars 2027",6.60,2017-03-29,2027-03-29,oui,avis-de-transfert-de-bta-sur-le-nsc_4.pdf
+TN0008000663,B0732,"BTA 7,5% Juil 2032",7.50,2017-03-29,2032-07-29,oui,avis-de-transfert-de-bta-sur-le-nsc_4.pdf
+TN0008000689,B1121,"BTA 6,1% Nov 2021",6.10,2018-01-31,2021-11-10,non,avis-de-transfert-de-bta-sur-le-nsc_7.pdf
+TN0008000697,B0728,"BTA 7% Juil 2028",7.00,2018-01-31,2028-07-10,oui,avis-de-transfert-de-bta-sur-le-nsc_7.pdf
+TNJL4N1SD7B2,B0932,"BTA 8,8% Sept 2032",8.80,2022-09-28,2032-09-28,oui,demarrage-de-negociation-dune-ligne-de-bta.pdf
+TNOODT102PF5,B1031,"BTA 9,87% Oct 2031",9.87,2024-10-22,2031-10-22,oui,demarrage-de-negociation-dune-ligne-de-bta_0.pdf
+TNCYAUILJ413,B0132,"BTA 9,87% Janv2032",9.87,2025-01-08,2032-01-08,oui,demarrage-des-negociations-dune-ligne-de-bta.pdf
+TNNC6SZ1UFM6,B0629,"BTA 9,37% juin2029",9.37,2025-06-23,2029-06-22,oui,demarrage-des-negociations-dune-ligne-de-bta_0.pdf
+TNRZET64V1L9,B0335,"BTA 7,75% Mars2035",7.75,2026-01-28,2035-03-05,oui,demarrage-des-negociations-de-trois-lignes-de-bta.pdf
+TN673BVAIR04,B0336,"BTA 7,75% Mars2036",7.75,2026-01-28,2036-03-05,oui,demarrage-des-negociations-de-trois-lignes-de-bta.pdf
+TNEF0249ZM68,B0338,"BTA 7,75% Mars2038",7.75,2026-01-28,2038-03-05,oui,demarrage-des-negociations-de-trois-lignes-de-bta.pdf
+TNLOAX3A72K6,B0936,"BTA 7,75% Sept2036",7.75,2026-09-16,2036-09-11,oui,Avis_transfert_BTA_B0936.pdf
+TN2TEWGVFXS0,B1136,"BTA 8,72% Nov 2036",8.72,2026-11-20,2036-11-14,non,Avis-transfert-BTA-B1136-1.pdf
+TN0008000242,Z1218,"BTA ZC Dec 2018",0.00,2008-12-10,2018-12-10,non,transfert-du-bons-de-tresor-zero-coupon-bta-zc-dec-2018-partir-du-16122008.pdf

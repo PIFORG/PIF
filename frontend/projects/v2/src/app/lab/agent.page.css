@@ -1,0 +1,88 @@
+.accounts {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.key {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--k-cyan);
+}
+
+.key[data-tone='muted'] {
+  background: var(--k-text-3);
+}
+
+.key[data-tone='violet'] {
+  background: var(--k-violet);
+}
+
+.choices {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.choices li {
+  border-bottom: 1px dashed var(--k-line);
+}
+
+.choices button {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 24px;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.choices button:hover {
+  background: var(--k-field);
+}
+
+.choices strong {
+  font-weight: 500;
+}
+
+.act {
+  color: var(--k-text-2);
+}
+
+.act[data-action='ACHETER'] {
+  color: var(--k-up);
+}
+
+.act[data-action='VENDRE'] {
+  color: var(--k-down);
+}
+
+.because {
+  display: grid;
+  gap: 6px;
+  padding: 0 24px 14px 108px;
+}
+
+.past {
+  padding: 0 16px 8px;
+}
+
+.past .k-table th,
+.past .k-table td {
+  padding-inline: 4px;
+}
+
+@media (max-width: 700px) {
+  .choices button {
+    padding-inline: 12px;
+  }
+
+  .because {
+    padding: 0 12px 12px;
+  }
+}

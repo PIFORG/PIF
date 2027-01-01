@@ -1,0 +1,103 @@
+<header class="k-top">
+  <div class="k-who">
+    <div class="k-account">
+      <h1>Actuariat</h1>
+    </div>
+  </div>
+</header>
+<mtr-actuarial-nav />
+
+@if (loadError(); as e) {
+  <p class="k-banner notice" data-tone="neg" role="alert">{{ e }}</p>
+}
+
+<div class="k-layout">
+  <div class="main">
+    <section class="k-card" aria-labelledby="ov-head" [class.old]="busy()">
+      <div class="k-tabs" role="group" aria-label="Portefeuille d'exemple">
+        @for (p of presets() ?? []; track p.id) {
+          <button type="button" class="k-switch" [attr.aria-pressed]="presetId() === p.id" (click)="choose(p.id)">{{ p.name }}</button>
+        }
+      </div>
+      <div class="head">
+        <div aria-live="polite">
+          <h2 id="ov-head" class="muted">Prime annuelle par contrat</h2>
+          <p class="big num">{{ dt(result()?.premium?.perPolicy?.grossPremium, 2) }}</p>
+        </div>
+        @if (result(); as r) {
+          <dl class="returns">
+            <div><dt>Primes du portefeuille</dt><dd class="num">{{ dt(r.premium.totals.grossPremium) }}</dd></div>
+            <div><dt>Sinistres attendus</dt><dd class="num">{{ dt(r.aggregate.mean) }}</dd></div>
+            <div><dt>Sinistres et frais sur prime</dt><dd class="num">{{ rate(r.premium.ratios.combined) }}</dd></div>
+          </dl>
+        }
+      </div>
+      @if (error(); as e) {
+        <p class="k-error say" role="alert">{{ e }}</p>
+      }
+      @if (result(); as r) {
+        @if (r.probabilities.underwritingLoss !== null) {
+          <p class="verdict">L'assureur perd de l'argent <strong>{{ oneIn(r.probabilities.underwritingLoss, 'année') }}</strong> : les sinistres dépassent alors ce que la prime prévoit pour eux.</p>
+        }
+        @if (r.aggregate.histogram; as h) {
+          <div class="chart">
+            <mtr-histogram [from]="h.from" [binWidth]="h.binWidth" [values]="h.probabilities" [markers]="markers()" [tailFrom]="r.premium.totals.claimsBudget" [summary]="'Coût total des sinistres sur la période : ' + dt(r.aggregate.mean) + ' en moyenne, probabilité de dépasser le budget ' + chance(r.probabilities.underwritingLoss)" />
+          </div>
+        }
+      } @else if (!loadError()) {
+        <p class="waiting">Calcul de la prime…</p>
+      }
+    </section>
+
+    <nav class="questions" aria-label="Questions de l'actuaire">
+      @for (q of questions; track q.href) {
+        <a class="k-card" [routerLink]="q.href">
+          <strong>{{ q.title }}</strong>
+          <span class="muted">{{ q.text }}</span>
+        </a>
+      }
+    </nav>
+  </div>
+
+  <aside class="column">
+    <section class="k-card" aria-labelledby="ov-saved">
+      <div class="k-cardHead"><h2 id="ov-saved">Vos travaux</h2></div>
+      @if (saved(); as s) {
+        <div class="body">
+          <h3>Primes</h3>
+          <ul class="saved">
+            @if (s.scenarios.available) {
+              @for (x of s.scenarios.recent; track x.id) {
+                <li><span>{{ x.name }}</span><span class="num">{{ dt(x.headline.grossPremiumPerPolicy, 2) }}</span></li>
+              } @empty {
+                <li class="muted">Aucun scénario enregistré.</li>
+              }
+            }
+          </ul>
+          <h3>Simulations</h3>
+          <ul class="saved">
+            @if (s.simulations.available) {
+              @for (x of s.simulations.recent; track x.id) {
+                <li><span>{{ x.label ?? 'Graine ' + x.seed }}</span><span class="faint">{{ shortDate(x.createdAt) }}</span></li>
+              } @empty {
+                <li class="muted">Aucune simulation lancée.</li>
+              }
+            }
+          </ul>
+          <h3>Provisions</h3>
+          <ul class="saved">
+            @if (s.reserving.available) {
+              @for (x of s.reserving.recent; track x.id) {
+                <li><span>{{ x.label }}</span><span class="faint">{{ shortDate(x.createdAt) }}</span></li>
+              } @empty {
+                <li class="muted">Aucun calcul enregistré.</li>
+              }
+            }
+          </ul>
+        </div>
+      } @else {
+        <p class="k-empty">Vos travaux enregistrés s'affichent ici.</p>
+      }
+    </section>
+  </aside>
+</div>

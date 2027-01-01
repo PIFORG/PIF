@@ -1,0 +1,233 @@
+[
+ {
+"id": "r1",
+"who": "KARIM",
+"sub": false,
+"text": "Précédemment : le spread dépasse 300. Lorenzo achète.",
+"say": "Précédemment : le spread dépasse trois cents. Lorenzo achète.",
+"voice": "fr-FR-HenriNeural",
+"rate": "+4%",
+"pitch": "-3Hz",
+"asr": "Précédemment, le spread dépasse 3 cents. Lorenzo achète.",
+"asr_note": "trois cents written « 3 cents » by Whisper"
+},
+ {
+"id": "h1",
+"who": "INÈS",
+"sub": false,
+"text": "Deux Inès, deux choix : regarde.",
+"say": "Deux Inès, deux choix : regarde !",
+"voice": "fr-FR-DeniseNeural",
+"rate": "+10%",
+"pitch": "+0Hz"
+},
+ {
+"id": "a0",
+"who": "INÈS",
+"sub": false,
+"text": "Mardi 17h30 · J'achète des BTP à 3,1 %",
+"say": "Mardi, dix-sept heures trente : j'achète des B.T.P. à trois virgule un pour cent.",
+"voice": "fr-FR-DeniseNeural",
+"rate": "+12%",
+"pitch": "+0Hz",
+"asr": "Mardi, 17h30, j'achète des BTP à 3,1%."
+},
+ {
+"id": "a1",
+"who": "INÈS",
+"sub": false,
+"text": "Vendredi 1er juin",
+"say": "Vendredi premier juin.",
+"voice": "fr-FR-DeniseNeural",
+"rate": "+8%",
+"pitch": "+0Hz",
+"asr": "Vendredi 1er juin."
+},
+ {
+"id": "a2",
+"who": "GIULIA",
+"text": "Le gouvernement prête serment. Le taux retombe à 2,63 %.",
+"say": "Le gouvernement prête serment. Le taux retombe à deux virgule soixante-trois pour cent.",
+"voice": "fr-FR-VivienneMultilingualNeural",
+"rate": "+2%",
+"pitch": "-2Hz",
+"asr": "Le gouvernement prête serment. Le taux retombe à 2,63%."
+},
+ {
+"id": "a3",
+"who": "INÈS",
+"text": "Je revends tout.",
+"voice": "fr-FR-DeniseNeural",
+"rate": "+6%",
+"pitch": "+0Hz"
+},
+ {
+"id": "a4",
+"who": "KARIM",
+"sub": false,
+"text": "INÈS +399 · LORENZO +399",
+"say": "Inès, plus trois cent quatre-vingt-dix-neuf ; Lorenzo, plus trois cent quatre-vingt-dix-neuf.",
+"voice": "fr-FR-HenriNeural",
+"rate": "+10%",
+"pitch": "-3Hz",
+"asr": "Inès, plus 399, Lorenzo, plus 399."
+},
+ {
+"id": "a5",
+"who": "LORENZO",
+"lang": "it",
+"text": "Égalité !",
+"say": "Pareggio!",
+"voice": "it-IT-GiuseppeMultilingualNeural",
+"rate": "+0%",
+"pitch": "+0Hz",
+"asr": "Pareggio",
+"asr_note": "italien, sous-titré en français"
+},
+ {
+"id": "b0",
+"who": "INÈS",
+"text": "J'attends un gouvernement…",
+"voice": "fr-FR-DeniseNeural",
+"rate": "+4%",
+"pitch": "+0Hz",
+"asr": "J'attends un gouvernement."
+},
+ {
+"id": "b1",
+"who": "INÈS",
+"text": "Gouvernement formé… mais le rebond est passé.",
+"voice": "fr-FR-DeniseNeural",
+"rate": "+4%",
+"pitch": "+0Hz",
+"asr": "Gouvernement formé, mais le rebond est passé."
+},
+ {
+"id": "b2",
+"who": "KARIM",
+"sub": false,
+"text": "INÈS 0 · LORENZO +399",
+"say": "Inès, zéro ; Lorenzo, plus trois cent quatre-vingt-dix-neuf.",
+"voice": "fr-FR-HenriNeural",
+"rate": "+10%",
+"pitch": "-3Hz",
+"asr": "Inès, 0, Lorenzo, plus 399."
+},
+ {
+"id": "g1",
+"who": "GIULIA",
+"text": "Tu as été payée pour avoir peur à la place des autres. À une condition : que le pays rembourse.",
+"voice": "fr-FR-VivienneMultilingualNeural",
+"rate": "+2%",
+"pitch": "-2Hz",
+"asr": "Tu as été payé pour avoir peur à la place des autres. À une condition que le pays rembourse.",
+"asr_note": "payée / payé: same sound"
+},
+ {
+"id": "g2",
+"who": "GIULIA",
+"text": "La Grèce, en 2012, a effacé plus de la moitié de sa dette privée.",
+"say": "La Grèce, en deux mille douze, a effacé plus de la moitié de sa dette privée.",
+"voice": "fr-FR-VivienneMultilingualNeural",
+"rate": "+2%",
+"pitch": "-2Hz",
+"asr": "La Grèce, en 2012, a effacé plus de la moitié de sa dette privée."
+},
+ {
+"id": "m0",
+"who": "GIULIA",
+"sub": false,
+"text": "MISSION 2 · INÈS 0 / LORENZO 0",
+"say": "Missione due. Inès, zero. Lorenzo, zero.",
+"voice": "it-IT-IsabellaNeural",
+"rate": "+14%",
+"pitch": "+0Hz",
+"asr": "Missione 2. Ines 0. Lorenzo 0.",
+"asr_note": "Giulia lit le tableau en italien (accent italien) ; le texte affiché reste « MISSION 2 · INÈS 0 / LORENZO 0 »",
+"lang": "it"
+},
+ {
+"id": "m1",
+"who": "INÈS",
+"sub": false,
+"text": "1er juin 2018 · Spread : 225",
+"say": "Premier juin deux mille dix-huit. Spread : deux cent vingt-cinq.",
+"voice": "fr-FR-DeniseNeural",
+"rate": "+8%",
+"pitch": "+0Hz",
+"asr": "1er juin 2018. Spread, 225."
+},
+ {
+"id": "m3",
+"who": "SAMI",
+"sub": false,
+"text": "L'Italie est sauvée !",
+"voice": "fr-BE-GerardNeural",
+"rate": "+10%",
+"pitch": "+8Hz"
+},
+ {
+"id": "m4",
+"who": "LORENZO",
+"lang": "it",
+"text": "À l'automne, il y a le budget.",
+"say": "In autunno arriva la manovra.",
+"voice": "it-IT-GiuseppeMultilingualNeural",
+"rate": "+0%",
+"pitch": "+0Hz",
+"asr": "In autunno arriva la manovra",
+"asr_note": "italien, sous-titré en français"
+},
+ {
+"id": "q0",
+"who": "GIULIA",
+"sub": false,
+"text": "Tout le monde est soulagé.",
+"voice": "fr-FR-VivienneMultilingualNeural",
+"rate": "+2%",
+"pitch": "-2Hz"
+},
+ {
+"id": "q1",
+"who": "GIULIA",
+"sub": false,
+"text": "Tu fais quoi ?",
+"voice": "fr-FR-VivienneMultilingualNeural",
+"rate": "-8%",
+"pitch": "-2Hz"
+},
+ {
+"id": "ca",
+"who": "INÈS",
+"sub": false,
+"text": "A : J'achète 10 000 € de BTP à dix ans : le pire est passé.",
+"say": "A. J'achète dix mille euros de B.T.P. à dix ans : le pire est passé.",
+"voice": "fr-FR-DeniseNeural",
+"rate": "+10%",
+"pitch": "+0Hz",
+"asr": "A. J'achète 10 000 euros de BTP à 10 ans, le pire est passé."
+},
+ {
+"id": "cb",
+"who": "INÈS",
+"sub": false,
+"text": "B : J'attends le budget de l'automne : le soulagement peut ne pas durer.",
+"say": "B. J'attends le budget de l'automne : le soulagement peut ne pas durer.",
+"voice": "fr-FR-DeniseNeural",
+"rate": "+10%",
+"pitch": "+0Hz",
+"asr": "B. J'attends le budget de l'automne, le soulagement peut ne pas durer."
+},
+ {
+"id": "cm",
+"who": "KARIM",
+"sub": false,
+"text": "Commente A ou B",
+"say": "Commente A ou B.",
+"voice": "fr-FR-HenriNeural",
+"rate": "-6%",
+"pitch": "-3Hz",
+"asr": "Comment taoubée",
+"asr_note": "homophone: « Commente A ou B » and « Comment t’as ou B » sound the same; same take as in Stories 1 and 2"
+}
+]

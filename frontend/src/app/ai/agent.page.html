@@ -1,0 +1,214 @@
+<div class="page-shell ai-lab ai-terminal">
+  <header class="ai-termHead">
+    <div>
+      <h1>Agent de trading</h1>
+      <p class="ai-termContext">Son propre portefeuille dans le rejeu · mêmes prix et mêmes coûts qu'un joueur · comparé à deux stratégies de référence</p>
+    </div>
+    <a routerLink="/ai" class="btn btn-ghost btn-sm">Prévisions de marché</a>
+  </header>
+
+  @if (error()) {
+    <div class="form-error-banner" role="alert">{{ error() }}</div>
+  }
+
+  <div class="ai-workbench">
+    <aside class="ai-rail" aria-label="Marché et règles">
+      <h2>Marché</h2>
+      <label class="ai-field">
+        <span>Marché rejoué</span>
+        <select class="select" [value]="market()" (change)="onMarketChange($event)">
+          @for (mk of markets; track mk.id) {
+            <option [value]="mk.id" [selected]="mk.id === market()">{{ mk.label }}</option>
+          }
+        </select>
+      </label>
+      @if (report(); as r) {
+        <dl class="ai-railMeta">
+          <div><dt>Séance de jeu</dt><dd class="num">{{ r.gameDate }}</dd></div>
+          <div><dt>Dernière clôture connue</dt><dd class="num">{{ r.lastClose }}</dd></div>
+          <div><dt>Capital de départ</dt><dd class="num">{{ formatNumber(r.capital, 0) }} {{ r.currency }}</dd></div>
+        </dl>
+        <h2>Règles</h2>
+        <ul class="ai-limits">
+          <li>{{ r.rules.entry }}</li>
+          <li>{{ r.rules.exit }}</li>
+          <li>{{ r.rules.execution }}</li>
+          <li>{{ r.rules.maxLines }} lignes au plus, un cinquième du portefeuille chacune.</li>
+        </ul>
+        <p class="ai-railNote">{{ r.note }}</p>
+      }
+    </aside>
+
+    @if (loading()) {
+      <section class="ai-main"><div mtr-panel-skeleton [rows]="8"></div></section>
+    } @else if (report(); as r) {
+      <section class="ai-main" aria-labelledby="agent-ytd-title">
+        <div class="ai-sectionHead">
+          <h2 id="agent-ytd-title">Depuis le 1er janvier {{ r.yearToDate.year }}</h2>
+          @if (r.yearToDate.from) {
+            <span class="ai-muted">{{ r.yearToDate.from }} → {{ r.yearToDate.to }}</span>
+          }
+        </div>
+        @if (r.yearToDate.strategies.length === 0) {
+          <p class="ai-interpret" role="note">La première séance de l'année n'est pas encore close : l'agent n'a encore rien joué cette année.</p>
+        } @else {
+          <svg class="agent-chart" [attr.viewBox]="'0 0 ' + width + ' ' + height" role="img"
+            aria-label="Valeur des trois portefeuilles depuis le début de l'année">
+            @for (line of chart(); track line.id) {
+              <polyline [attr.points]="line.points" fill="none" stroke-width="2" [attr.data-strategy]="line.id"></polyline>
+            }
+          </svg>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Stratégie</th>
+                <th class="num" scope="col">Rendement</th>
+                <th class="num" scope="col">Volatilité</th>
+                <th class="num" scope="col">Sharpe</th>
+                <th class="num" scope="col">Perte max.</th>
+                <th class="num" scope="col">Ordres</th>
+                <th class="num" scope="col">Frais</th>
+                <th class="num" scope="col">Impact</th>
+                <th class="num" scope="col">Dividendes</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (s of r.yearToDate.strategies; track s.id) {
+                <tr [attr.data-emphasis]="s.id === 'agent' ? 'true' : null">
+                  <th scope="row"><span class="agent-key" [attr.data-strategy]="s.id"></span>{{ s.label }}</th>
+                  <td class="num" [attr.data-dir]="s.totalReturn >= 0 ? 'up' : 'down'">{{ formatPercent(s.totalReturn, { signed: true }) }}</td>
+                  <td class="num">{{ formatPercent(s.volatility, { digits: 1 }) }}</td>
+                  <td class="num">{{ s.sharpe === null ? '—' : formatNumber(s.sharpe, 2) }}</td>
+                  <td class="num">{{ formatPercent(s.maxDrawdown, { digits: 1 }) }}</td>
+                  <td class="num">{{ s.trades }}</td>
+                  <td class="num">{{ formatNumber(s.fees, 0) }}</td>
+                  <td class="num">{{ formatNumber(s.impact, 0) }}</td>
+                  <td class="num">{{ formatNumber(s.dividends, 0) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <p class="ai-muted">Volatilité et Sharpe annualisés sur 252 séances, Sharpe sans taux sans risque ; frais, impact et dividendes en {{ r.currency }}.</p>
+        }
+
+        <h3 class="ai-sub">Décisions pour la séance du {{ r.gameDate }}</h3>
+        @if (actions().length === 0) {
+          <p class="ai-interpret" role="note">Aucun ordre : aucun rendement attendu ne paie le coût aller-retour, l'agent reste en liquidités.</p>
+        } @else {
+          <ul class="ai-insights">
+            @for (d of actions(); track d.ticker) {
+              <li>
+                <div>
+                  <strong><span class="ai-sentLabel" [attr.data-tone]="tone(d.action)">{{ d.action }}</span> {{ d.ticker }}</strong>
+                  <p>{{ d.reason }}</p>
+                  @if (d.news) {
+                    <span class="ai-kind" title="Contexte seulement : mesuré, le ton des nouvelles ne prédit pas la séance suivante et n'entre pas dans la décision">
+                      Nouvelles de la séance : {{ d.news.count }}, ton {{ formatNumber(d.news.tone, 2) }} — « {{ d.news.latest }} »
+                    </span>
+                  }
+                  @if (d.contributions) {
+                    <span class="ai-kind">
+                      Pourquoi :
+                      @for (c of d.contributions; track c.feature; let last = $last) {
+                        {{ c.feature }} {{ formatPercent(c.contribution, { signed: true }) }}@if (!last) { · }
+                      }
+                    </span>
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+        }
+        @if (waiting().length > 0) {
+          <table class="data-table">
+            <thead>
+              <tr><th scope="col">Écartés (les mieux classés)</th><th class="num" scope="col">Attendu</th><th class="num" scope="col">Coût aller-retour</th></tr>
+            </thead>
+            <tbody>
+              @for (d of waiting(); track d.ticker) {
+                <tr>
+                  <th scope="row" [attr.title]="d.name">{{ d.ticker }}</th>
+                  <td class="num">{{ formatPercent(d.expected, { signed: true }) }}</td>
+                  <td class="num">{{ formatPercent(d.threshold) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+
+        @if (r.yearToDate.journal && r.yearToDate.journal.length > 0) {
+          <h3 class="ai-sub">Journal des ordres de l'agent (les 20 derniers)</h3>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Séance</th>
+                <th scope="col">Titre</th>
+                <th scope="col">Sens</th>
+                <th class="num" scope="col">Quantité</th>
+                <th class="num" scope="col">Prix</th>
+                <th class="num" scope="col" title="Commission, taxes et écart entre le prix obtenu et le cours de référence">Frais + impact</th>
+                <th scope="col">Raison</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (t of r.yearToDate.journal; track $index) {
+                <tr>
+                  <td>{{ t.date }}</td>
+                  <th scope="row">{{ t.ticker }}</th>
+                  <td [attr.data-dir]="t.side === 'BUY' ? 'up' : 'down'">{{ t.side === 'BUY' ? 'Achat' : 'Vente' }}</td>
+                  <td class="num">{{ t.quantity }}</td>
+                  <td class="num">{{ formatNumber(t.price, 3) }}</td>
+                  <td class="num">{{ formatNumber(t.fees + t.impact, 2) }}</td>
+                  <td>{{ t.reason }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </section>
+
+      <aside class="ai-decision" aria-label="Positions et années passées">
+        <section>
+          <h2>Positions de l'agent</h2>
+          @if (r.yearToDate.positions && r.yearToDate.positions.length > 0) {
+            <table class="data-table">
+              <thead><tr><th scope="col">Titre</th><th class="num" scope="col">Quantité</th><th class="num" scope="col">Valeur</th></tr></thead>
+              <tbody>
+                @for (p of r.yearToDate.positions; track p.ticker) {
+                  <tr><th scope="row">{{ p.ticker }}</th><td class="num">{{ p.quantity }}</td><td class="num">{{ formatNumber(p.value, 0) }}</td></tr>
+                }
+              </tbody>
+            </table>
+          } @else {
+            <p class="ai-muted">Aucune position : tout en liquidités.</p>
+          }
+        </section>
+        <section>
+          <h2>Années passées</h2>
+          <p class="ai-muted">Chaque année jouée avec le modèle qui ne l'avait jamais vue.</p>
+          @if (r.pastYears.length === 0) {
+            <p class="ai-muted">Aucune année passée avec un modèle avant {{ r.yearToDate.year }}.</p>
+          } @else {
+            <table class="data-table">
+              <thead>
+                <tr><th scope="col">Année</th><th class="num" scope="col">Agent</th><th class="num" scope="col">Conserver</th><th class="num" scope="col">Moy. mobile</th></tr>
+              </thead>
+              <tbody>
+                @for (y of r.pastYears; track y.year) {
+                  <tr>
+                    <th scope="row">{{ y.year }}</th>
+                    @for (id of ['agent', 'buy-and-hold', 'moving-average']; track id) {
+                      @if (byId(y.strategies, id); as s) {
+                        <td class="num" [attr.data-dir]="s.totalReturn >= 0 ? 'up' : 'down'" [attr.title]="'Sharpe ' + (s.sharpe ?? '—')">{{ formatPercent(s.totalReturn, { signed: true, digits: 1 }) }}</td>
+                      }
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        </section>
+      </aside>
+    }
+  </div>
+</div>

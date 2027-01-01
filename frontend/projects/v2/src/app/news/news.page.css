@@ -1,0 +1,270 @@
+:host {
+  display: block;
+  padding: 0 24px 24px;
+}
+
+h1 {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.notice {
+  margin-bottom: 16px;
+}
+
+.live {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+/* The picture stays in view while the headlines are read. */
+.tv {
+  position: sticky;
+  top: 60px;
+}
+
+.on {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--k-down);
+  font-size: 12px;
+}
+
+.on i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: beat 2s ease-in-out infinite;
+}
+
+@keyframes beat {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.screen {
+  aspect-ratio: 16 / 9;
+  background: var(--k-field);
+}
+
+.screen iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.start {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  padding: 16px;
+  background: none;
+  border: 0;
+  color: var(--k-text);
+  cursor: pointer;
+}
+
+.start .faint {
+  font-size: 12px;
+}
+
+.disc {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin-bottom: 8px;
+  border: 1px solid var(--k-cyan);
+  border-radius: 50%;
+  color: var(--k-cyan);
+  transition: background 0.15s;
+}
+
+.start:hover .disc {
+  background: var(--k-head);
+}
+
+.channels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 16px 24px 24px;
+}
+
+.channels button {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  background: none;
+  border: 1px solid var(--k-line);
+  border-radius: 6px;
+  color: var(--k-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.channels strong {
+  font-weight: 600;
+}
+
+.channels .faint {
+  font-size: 12px;
+}
+
+.channels button:hover {
+  border-color: var(--k-text-3);
+}
+
+.channels button[aria-pressed='true'] {
+  background: var(--k-head);
+  border-color: var(--k-cyan);
+}
+
+/* ---- Six headlines: newspaper, title, one short text, picture ---- */
+.fresh {
+  border-color: var(--k-cyan);
+  color: var(--k-cyan);
+}
+
+.late {
+  padding: 12px 24px 0;
+}
+
+.wire ul {
+  margin: 0;
+  padding: 8px 0;
+  list-style: none;
+}
+
+.wire li {
+  position: relative;
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  padding: 16px 24px;
+  transition: background 0.15s;
+}
+
+.wire li:has(a:hover) {
+  background: color-mix(in srgb, var(--k-head) 55%, transparent);
+}
+
+.words {
+  display: grid;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+}
+
+.who {
+  color: var(--k-text-2);
+  font-size: 12px;
+}
+
+.wire h3 {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 22px;
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: break-word;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+.wire h3 a {
+  color: var(--k-text);
+  text-decoration: none;
+}
+
+/* The whole line opens the article. */
+.wire h3 a::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.wire h3 a:hover {
+  color: var(--k-cyan);
+}
+
+.wire h3 a:focus-visible {
+  outline: none;
+}
+
+.wire h3 a:focus-visible::after {
+  outline: 2px solid var(--k-cyan);
+  outline-offset: -4px;
+}
+
+.when {
+  font-size: 12px;
+}
+
+.wire img {
+  flex: none;
+  width: 96px;
+  height: 96px;
+  border-radius: 10px;
+  background: var(--k-field);
+  object-fit: cover;
+}
+
+.turn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 4px 24px 16px;
+}
+
+.turn button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+@media (max-width: 1000px) {
+  .live {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tv {
+    position: static;
+  }
+}
+
+@media (max-width: 700px) {
+  :host {
+    padding: 0 12px 12px;
+  }
+
+  .channels {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-inline: 12px;
+  }
+
+  .wire li {
+    gap: 12px;
+    padding-inline: 16px;
+  }
+
+  .wire img {
+    width: 80px;
+    height: 80px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .on i {
+    animation: none;
+  }
+}

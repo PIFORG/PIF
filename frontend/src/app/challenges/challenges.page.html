@@ -1,0 +1,121 @@
+<div class="page-shell ch-arena">
+  <header class="ch-top">
+    <div>
+      <p class="eyebrow">Apprentissage</p>
+      <h1 class="ch-title">Défis</h1>
+      <p class="ch-lede">Parcours compétitif : rejoindre, trader avec le compte ouvert pour le défi, soumettre, consulter le classement. Même capital pour tous ; le score est calculé par le serveur.</p>
+    </div>
+  </header>
+
+  @if (error()) {
+    <div class="form-error-banner" role="alert">{{ error() }}</div>
+  }
+  @if (note()) {
+    <p class="field-hint" role="status">{{ note() }}</p>
+  }
+
+  <div class="ch-board">
+    <section mtr-panel panelId="list" heading="Défis ouverts" description="Choisissez un défi pour lire les règles et participer.">
+      <ul class="ch-list">
+        @for (c of list(); track c.id) {
+          <li class="ch-listItem" [attr.data-selected]="selected()?.id === c.id ? 'true' : null">
+            <button type="button" class="ch-listBtn" (click)="open(c.id)">
+              <span class="ch-listMain">
+                <strong>{{ c.title }}</strong>
+                <span>{{ formatMoney(c.startingCapital, 'TND') }} de capital initial</span>
+              </span>
+              <span class="ch-listAction">Ouvrir</span>
+            </button>
+          </li>
+        }
+      </ul>
+      @if (isAdmin()) {
+        <form class="ch-adminCreate" (submit)="$event.preventDefault(); create()">
+          <label class="field-label" for="ch-title">Nouveau défi (ADMIN)</label>
+          <div class="ch-adminRow">
+            <input id="ch-title" class="input" [value]="title()" (input)="title.set($any($event.target).value)" />
+            <button type="submit" class="btn btn-primary btn-sm">Créer</button>
+          </div>
+        </form>
+      }
+    </section>
+
+    <section mtr-panel panelId="detail" heading="Parcours du défi" description="Règles → participation → soumission → classement.">
+      @if (selected(); as d) {
+        <div class="ch-steps" aria-label="Étapes du défi">
+          <span>1. Lire</span>
+          <span>2. Rejoindre : un compte vous est ouvert</span>
+          <span>3. Trader avec ce compte, puis soumettre</span>
+          <span>4. Classement</span>
+        </div>
+
+        <div class="ch-brief">
+          <p class="ch-briefBody">{{ d.description }}</p>
+          <p class="ch-briefMeta">Participants : {{ d.participants }}</p>
+          <p class="ch-briefMeta">{{ d.scoreRule }}</p>
+        </div>
+
+        <div class="ch-actions">
+          @if (!d.me.joined) {
+            <button type="button" class="btn btn-primary" (click)="join()">Rejoindre</button>
+          } @else if (!d.me.submitted) {
+            <p class="ch-briefMeta">
+              Votre compte « Défi : {{ d.title }} » est ouvert avec {{ formatMoney(d.startingCapital, 'TND') }}.
+              Négociez-le depuis le <a routerLink="/trading">bureau de trading</a> en choisissant ce compte, puis
+              soumettez après {{ d.minSessions }} séances terminées : le serveur lit ses rendements et fige votre
+              ratio de Sharpe.
+            </p>
+            <button type="button" class="btn btn-secondary" (click)="submit()">Soumettre mon résultat</button>
+          } @else {
+            <p class="ch-briefMeta">Votre résultat est enregistré.</p>
+          }
+        </div>
+
+        <div class="ch-ranking">
+          <h3 class="ch-rankingTitle">Classement</h3>
+          @if (d.ranking.length === 0) {
+            <div mtr-empty-state heading="Aucun score" description="Rejoignez, tradez avec le compte du défi, puis soumettez."></div>
+          } @else {
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">#</th>
+                    <th scope="col">Participant</th>
+                    <th scope="col" class="num">Sharpe</th>
+                    <th scope="col" class="num">Rendement</th>
+                    <th scope="col" class="num">Volatilité</th>
+                    <th scope="col" class="num">Perte max.</th>
+                    <th scope="col" class="num" title="Nombre effectif de positions : 1 pour un seul titre, n pour n positions égales">Positions eff.</th>
+                    <th scope="col" class="num">Fonds propres</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (r of d.ranking; track r.displayName; let i = $index) {
+                    <tr>
+                      <td>{{ i + 1 }}</td>
+                      <td>{{ r.displayName }}</td>
+                      <td class="num">
+                        {{ formatNumber(r.sharpe, 2) }}
+                        @if (r.metrics && r.metrics.sharpeStandardError !== null) {
+                          <span class="ch-se">± {{ formatNumber(r.metrics.sharpeStandardError, 2) }}</span>
+                        }
+                      </td>
+                      <td class="num">{{ pct(r.metrics?.returnPct) }}</td>
+                      <td class="num">{{ pct(r.metrics?.volatilityPct) }}</td>
+                      <td class="num">{{ pct(r.metrics?.maxDrawdownPct) }}</td>
+                      <td class="num">{{ r.metrics && r.metrics.effectivePositions !== null ? formatNumber(r.metrics.effectivePositions, 1) : '—' }}</td>
+                      <td class="num">{{ formatMoney(r.finalEquity, 'TND') }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      } @else {
+        <div mtr-empty-state heading="Aucun défi sélectionné" description="Ouvrez un défi dans la liste pour voir les règles et le classement."></div>
+      }
+    </section>
+  </div>
+</div>

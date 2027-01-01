@@ -1,0 +1,194 @@
+<header class="k-top">
+  <div class="k-who">
+    <div class="k-account">
+      <h1>Calculer une prime</h1>
+    </div>
+  </div>
+</header>
+<mtr-actuarial-nav />
+
+@if (loadError(); as e) {
+  <p class="k-banner notice" data-tone="neg" role="alert">{{ e }}</p>
+}
+
+<div class="k-layout">
+  <div class="main">
+    <section class="k-card" aria-labelledby="pr-head" [class.old]="busy()">
+      <div class="k-tabs" role="group" aria-label="Portefeuille d'exemple">
+        @for (p of presets() ?? []; track p.id) {
+          <button type="button" class="k-switch" [attr.aria-pressed]="presetId() === p.id" (click)="choose(p.id)">{{ p.name }}</button>
+        }
+      </div>
+      <div class="head">
+        <div aria-live="polite">
+          <h2 id="pr-head" class="muted">Prime par contrat</h2>
+          <p class="big num">{{ dt(result()?.premium?.perPolicy?.grossPremium, 2) }}</p>
+          @if (hasErrors()) {
+            <p class="k-error">Une valeur est à corriger : la prime affichée est celle d'avant.</p>
+          } @else if (result(); as r) {
+            <p class="faint">{{ rate(r.premium.ratios.loss) }} pour les sinistres, le reste pour les frais, la prudence et la marge</p>
+          }
+        </div>
+        @if (result(); as r) {
+          <dl class="returns">
+            <div><dt>Primes du portefeuille</dt><dd class="num">{{ dt(r.premium.totals.grossPremium) }}</dd></div>
+            <div><dt>Résultat attendu</dt><dd class="num" [class.up]="r.premium.totals.expectedUnderwritingResult > 0" [class.down]="r.premium.totals.expectedUnderwritingResult < 0">{{ signedDt(r.premium.totals.expectedUnderwritingResult) }}</dd></div>
+            <div><dt>Risque de perte</dt><dd class="num">{{ chance(r.probabilities.underwritingLoss, 1) }}</dd></div>
+          </dl>
+        }
+      </div>
+      @if (error(); as e) {
+        <p class="k-error foot" role="alert">{{ e }}</p>
+      }
+      @for (w of result()?.warnings ?? []; track w) {
+        <p class="k-banner notice" data-tone="amber">{{ w }}</p>
+      }
+      <div class="k-tabs" role="group" aria-label="Ce qui est montré">
+        @for (v of views; track v.id) {
+          <button type="button" class="k-switch" [attr.aria-pressed]="view() === v.id" (click)="view.set(v.id)">{{ v.label }}</button>
+        }
+      </div>
+
+      @if (result(); as r) {
+        @switch (view()) {
+          @case ('build') {
+            <div class="body">
+              <ul class="lineTable">
+                @for (p of parts(); track p.label) {
+                  <li>
+                    <span>{{ p.label }}</span>
+                    <span class="bar" aria-hidden="true"><i [class.cyan]="p.tone === 'cyan'" [class.amber]="p.tone === 'amber'" [style.left.%]="p.left" [style.width.%]="p.width"></i></span>
+                    <span class="num">{{ dt(p.value, 2) }}</span>
+                  </li>
+                }
+                <li class="total"><span>Prime par contrat</span><span></span><span class="num">{{ dt(r.premium.perPolicy.grossPremium, 2) }}</span></li>
+              </ul>
+              <dl class="k-lines flat">
+                <div><dt>Prime pure par contrat et par an</dt><dd class="num">{{ dt(r.premium.purePremiumPerExposure, 2) }}</dd></div>
+                <div><dt>Part des sinistres dans la prime</dt><dd class="num">{{ rate(r.premium.ratios.loss) }}</dd></div>
+                <div><dt>Part des frais</dt><dd class="num">{{ rate(r.premium.ratios.expense) }}</dd></div>
+                <div><dt>Ratio combiné, sinistres et frais</dt><dd class="num">{{ rate(r.premium.ratios.combined) }}</dd></div>
+              </dl>
+            </div>
+          }
+          @case ('risk') {
+            @if (r.aggregate.histogram; as h) {
+              @if (r.probabilities.underwritingLoss !== null) {
+                <p class="verdict">À ce prix, l'assureur perd de l'argent <strong>{{ oneIn(r.probabilities.underwritingLoss, 'année') }}</strong>.</p>
+              }
+              <div class="chart">
+                <mtr-histogram [from]="h.from" [binWidth]="h.binWidth" [values]="h.probabilities" [markers]="markers()" [tailFrom]="r.premium.totals.claimsBudget" [summary]="'Coût total des sinistres : ' + dt(r.aggregate.mean) + ' en moyenne'" />
+              </div>
+              <div class="body">
+                <div class="tableBox" tabindex="0" role="region" aria-label="Mesures de risque">
+                  <table class="k-table">
+                    <thead><tr><th scope="col">Année mauvaise</th><th scope="col" class="r">Pertes au plus (VaR)</th><th scope="col" class="r">Moyenne au-delà (TVaR)</th><th scope="col" class="r">Avec une loi normale</th></tr></thead>
+                    <tbody>
+                      @for (x of r.aggregate.risk; track x.level) {
+                        <tr><th scope="row">{{ oneIn(1 - x.level, 'année') }}</th><td class="r num">{{ dt(x.valueAtRisk) }}</td><td class="r num">{{ dt(x.tailValueAtRisk) }}</td><td class="r num muted">{{ dt(x.normalApproximation) }}</td></tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+                <dl class="k-lines flat">
+                  <div><dt>Coût total attendu</dt><dd class="num">{{ dt(r.aggregate.mean) }}</dd></div>
+                  <div><dt>Écart-type</dt><dd class="num">{{ dt(r.aggregate.sd) }}@if (r.aggregate.cv !== null) {, soit {{ rate(r.aggregate.cv) }} du coût attendu}</dd></div>
+                  <div><dt>Chance que les sinistres dépassent toute la prime</dt><dd class="num">{{ chance(r.probabilities.claimsExceedPremium) }}</dd></div>
+                </dl>
+              </div>
+            } @else if (!r.aggregate.distribution.available) {
+              <p class="k-empty">{{ r.aggregate.distribution.reason }}.</p>
+            }
+          }
+          @case ('count') {
+            <p class="verdict">En moyenne <strong class="num">{{ decimal(r.frequency.mean, 1) }}</strong> sinistres sur la période. Un contrat donné en a au moins un avec une probabilité de <strong class="num">{{ chance(r.frequency.probabilityPolicyClaims) }}</strong>.</p>
+            <div class="chart">
+              <mtr-histogram [from]="r.frequency.distribution.from" [binWidth]="r.frequency.distribution.binWidth" [values]="r.frequency.distribution.probabilities" [markers]="countMarkers()" [formatX]="whole" [summary]="'Nombre de sinistres : ' + decimal(r.frequency.mean, 1) + ' en moyenne'" />
+            </div>
+            <dl class="metrics">
+              <div><dt>Écart-type</dt><dd class="value num">{{ decimal(r.frequency.sd, 1) }}</dd></div>
+              <div><dt>Aucun sinistre</dt><dd class="value num">{{ chance(r.frequency.probabilityNoClaim) }}</dd></div>
+              <div><dt>Plus de sinistres que la moyenne</dt><dd class="value num">{{ chance(r.frequency.probabilityAboveMean, 1) }}</dd></div>
+              @if (r.frequency.dispersionIndex !== null) {
+                <div><dt>Variance ÷ moyenne</dt><dd class="value num">{{ decimal(r.frequency.dispersionIndex, 3) }}</dd><dd class="k-hint">{{ r.frequency.family === 'POISSON' ? 'Toujours 1 pour une loi de Poisson.' : 'Moins de 1 pour une loi binomiale.' }}</dd></div>
+              }
+            </dl>
+          }
+          @case ('cost') {
+            <p class="verdict">Un sinistre coûte <strong class="num">{{ dt(r.severity.mean) }}</strong> en moyenne@if (r.trendFactor !== 1) {, hausse des coûts comprise (× {{ decimal(r.trendFactor, 3) }})}.</p>
+            @if (costCurve(); as c) {
+              <div class="chart">
+                <figure mtr-line-chart [series]="c.series" [summary]="'Répartition du coût d’un sinistre, ' + dt(r.severity.mean) + ' en moyenne'" [xLabels]="c.ends" [pointLabels]="c.labels" [formatY]="whole" [yMin]="0" [height]="220"></figure>
+              </div>
+            } @else {
+              <p class="k-empty">Chaque sinistre coûte le même montant : il n'y a pas de courbe à montrer.</p>
+            }
+            <div class="body">
+              <dl class="k-lines flat">
+                <div><dt>Écart-type du coût d'un sinistre</dt><dd class="num">{{ dt(r.severity.sd) }}</dd></div>
+                @if (r.severity.family === 'GAMMA') {
+                  <div><dt>Loi Gamma : forme et échelle</dt><dd class="num">{{ decimal(r.severity.parameters['shape'], 4) }} et {{ decimal(r.severity.parameters['scale'], 2) }}</dd></div>
+                } @else if (r.severity.family === 'LOGNORMAL') {
+                  <div><dt>Loi log-normale : μ et σ du logarithme</dt><dd class="num">{{ decimal(r.severity.parameters['mu'], 4) }} et {{ decimal(r.severity.parameters['sigma'], 4) }}</dd></div>
+                }
+                @if (r.severity.family !== 'DETERMINISTIC') {
+                  <div><dt>Sinistre exceptionnel (1 sur 200), comparé à la moyenne</dt><dd class="num">× {{ decimal(r.severity.tailRatio, 2) }}</dd></div>
+                }
+                @for (q of r.severity.quantiles; track q.level) {
+                  <div><dt>{{ rate(q.level, q.level === 0.995 ? 1 : 0) }} des sinistres coûtent moins de</dt><dd class="num">{{ dt(q.value) }}</dd></div>
+                }
+              </dl>
+            </div>
+          }
+          @case ('whatif') {
+            <div class="body">
+              @let w = whatIf();
+              <ul class="lineTable">
+                @for (s of w.rows; track s.driver) {
+                  <li>
+                    <span>{{ s.label }}</span>
+                    <mtr-gap-bar [value]="s.premiumChange" [low]="w.low" [high]="w.high" />
+                    <span class="num">{{ signedPercent(s.premiumChange, 1) }}<span class="faint free">{{ dt(s.repricedPerPolicy, 2) }}</span></span>
+                  </li>
+                }
+              </ul>
+              <h3>Résultat attendu si le prix ne bouge pas</h3>
+              <dl class="k-lines flat">
+                @for (s of w.rows; track s.driver) {
+                  <div><dt>{{ s.label }}</dt><dd class="num" [class.up]="s.resultAtBasePremium > 0" [class.down]="s.resultAtBasePremium < 0">{{ signedDt(s.resultAtBasePremium) }}</dd></div>
+                }
+              </dl>
+            </div>
+          }
+          @case ('formulas') {
+            <div class="body">
+              <p class="formula num">Sinistres attendus : E[S] = E[N] × E[X]</p>
+              <p class="formula num">Variabilité : Var(S) = E[N] × Var(X) + Var(N) × E[X]²</p>
+              <p class="formula num">Prudence : θ × E[S], ou k × σ(S)</p>
+              <p class="formula num">Prime = (E[S] + prudence + frais fixes) ÷ (1 − frais variables − marge)</p>
+              <ul class="list">
+                <li>N est le nombre de sinistres de la période, X le coût de l'un d'eux, S le coût total.</li>
+                <li>La distribution de S est calculée par la récurrence de Panjer, sans tirage au hasard.</li>
+                <li>Hors du calcul : revenus de placement, réassurance, coût du capital et provisions réglementaires.</li>
+                <li>Les sinistres sont supposés indépendants : une tempête qui touche tout le monde le même jour n'est pas représentée.</li>
+              </ul>
+            </div>
+          }
+        }
+      } @else if (!loadError()) {
+        <p class="waiting">Calcul de la prime…</p>
+      }
+    </section>
+
+    <mtr-saved-scenarios class="k-card" [form]="form()" (loaded)="loadScenario($event)" />
+  </div>
+
+  <aside class="column">
+    <section class="k-card stay" aria-labelledby="pr-form">
+      <div class="k-cardHead"><h2 id="pr-form">Hypothèses</h2></div>
+      @if (form(); as f) {
+        <div class="fields"><mtr-assumptions [form]="f" [errors]="validation()?.errors ?? {}" (changed)="update($event)" /></div>
+      }
+    </section>
+  </aside>
+</div>

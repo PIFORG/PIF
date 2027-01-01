@@ -1,0 +1,178 @@
+<div class="page-shell">
+  <nav mtr-actuarial-tabs></nav>
+  <mtr-page-heading
+    eyebrow="Actuariat"
+    title="Risque de manipulation"
+    description="Vrais pump-and-dump, surveillance CUSUM, puis distribution des pertes d’un participant arrivé en retard."
+  />
+  <p class="mi-note">
+    Un signal est une <strong>anomalie statistique</strong>, pas une manipulation confirmée. Les montants sont fictifs ; aucun portefeuille n’est lu ni modifié.
+  </p>
+
+  @if (error()) {
+    <p class="form-error-banner" role="alert">{{ error() }}</p>
+  }
+
+  @if (loading()) {
+    <p class="mi-muted" aria-live="polite">Chargement des événements…</p>
+  } @else if (overview(); as o) {
+    @if (!o.loaded) {
+      <section mtr-panel heading="Événements non chargés" description="Le jeu d’événements réels n’est pas présent sur ce poste.">
+        <p class="mi-muted">Commande à lancer à la racine du projet :</p>
+        <pre class="mi-code">{{ o.instruction }}</pre>
+      </section>
+    }
+  }
+
+  @if (data(); as d) {
+    <!-- Zone 1 — Paramètres -->
+    <section mtr-panel heading="Paramètres" [description]="'Scénarios : les ' + d.scenarios.length + ' pumps de la période de test (après le ' + date(d.parameters.testStart).slice(0, 11) + ') annoncés par le plus de canaux.'">
+      <form class="mi-form" (ngSubmit)="simulate()">
+        <label class="field mi-wide">
+          <span>Scénario</span>
+          <select class="input" [(ngModel)]="scenario" name="scenario" (ngModelChange)="selectScenario()">
+            @for (s of d.scenarios; track s.id) {
+              <option [value]="s.id">{{ s.coin }}/BTC · {{ date(s.tau) }} · {{ s.channels }} canaux</option>
+            }
+          </select>
+        </label>
+        <label class="field">
+          <span>Exposition (DT)</span>
+          <input class="input num" type="number" min="0" step="1000" [(ngModel)]="exposure" name="exposure" />
+        </label>
+        <label class="field">
+          <span>Horizon (mois)</span>
+          <input class="input num" type="number" min="1" max="60" step="1" [(ngModel)]="horizonMonths" name="horizon" />
+        </label>
+        <label class="field">
+          <span>Niveau de confiance</span>
+          <select class="input" [(ngModel)]="confidence" name="confidence">
+            <option [ngValue]="0.95">95 %</option>
+            <option [ngValue]="0.99">99 %</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Simulations</span>
+          <input class="input num" type="number" min="1000" max="200000" step="1000" [(ngModel)]="simulations" name="simulations" />
+        </label>
+        <label class="field">
+          <span>Fréquence λ (par an)</span>
+          <input class="input num" type="number" min="0" max="52" step="0.05" [(ngModel)]="lambda" name="lambda" [placeholder]="calibration() ? 'Repère : ' + decimal(calibration()!.referenceLambda, 2) : ''" />
+        </label>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" [disabled]="busy() || monitoring() || !monitor()">{{ busy() ? 'Simulation…' : 'Lancer la simulation' }}</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Zone 2 — Surveillance -->
+    <section mtr-panel heading="Surveillance des anomalies" description="Rendements horaires standardisés sur [τ − 30 j, τ − 72 h], puis CUSUM à partir de τ − 72 h. Chaque heure ne lit que le passé.">
+      @if (monitoring()) {
+        <p class="mi-muted" aria-live="polite">Calcul de la surveillance…</p>
+      } @else if (monitor(); as m) {
+        @if (!m.sufficient) {
+          <p class="mi-warn">Fenêtre d’estimation insuffisante ({{ m.estimation.returns.count }} heures sur {{ m.estimation.returns.required }} requises) : rien n’est évalué.</p>
+        }
+        <dl class="mi-facts">
+          <div><dt>Premier signal avant τ</dt><dd>{{ m.earlySignalHoursBefore === null ? 'aucun' : m.earlySignalHoursBefore + ' h avant' }}</dd></div>
+          <div><dt>Signal à l’heure du pump</dt><dd>{{ m.signalAtPump ? 'oui' : 'non' }}</dd></div>
+          <div><dt>Hausse maximale</dt><dd>{{ pct(m.maxGain, 0) }}</dd></div>
+          <div><dt>Perte à 24 h</dt><dd>{{ pct(m.lossRate24h, 1) }}</dd></div>
+          <div><dt>σ̂ horaire</dt><dd>{{ pct(m.estimation.returns.sd, 2) }}</dd></div>
+          <div><dt>k ; h</dt><dd>{{ decimal(d.parameters.k, 2) }} ; {{ decimal(m.estimation.returns.h, 2) }}</dd></div>
+        </dl>
+
+        @if (chart(); as c) {
+          <figure class="mi-chart" [attr.aria-label]="'Rendements horaires de ' + m.coin + ' autour du pump et statistique CUSUM'">
+            <svg [attr.viewBox]="'0 0 ' + c.width + ' ' + c.returnHeight" preserveAspectRatio="none" class="mi-svg" role="img" aria-hidden="true">
+              @for (b of c.bands; track $index) {
+                <rect [attr.x]="b.x" y="0" [attr.width]="b.width" [attr.height]="c.returnHeight" [attr.class]="b.kind === 'ESTIMATION' ? 'mi-band' : 'mi-gap'" />
+              }
+              <line x1="0" [attr.x2]="c.width" [attr.y1]="c.zeroY" [attr.y2]="c.zeroY" class="mi-axis" vector-effect="non-scaling-stroke" />
+              <line [attr.x1]="c.pumpX" [attr.x2]="c.pumpX" y1="0" [attr.y2]="c.returnHeight" class="mi-pump" vector-effect="non-scaling-stroke" />
+              <path [attr.d]="c.returnPath" class="mi-line" vector-effect="non-scaling-stroke" />
+              @for (s of c.signals; track $index) {
+                <line [attr.x1]="s.x" [attr.x2]="s.x" [attr.y1]="s.series === 'VOLUME' ? 0 : s.y - 8" [attr.y2]="s.series === 'VOLUME' ? 12 : s.y + 8" [attr.class]="s.series === 'VOLUME' ? 'mi-sigVolume' : 'mi-sigReturn'" vector-effect="non-scaling-stroke" />
+              }
+            </svg>
+            <p class="mi-axisLabel">Rendement horaire (échelle ± {{ pct(c.returnMax, 0) }})</p>
+            <svg [attr.viewBox]="'0 0 ' + c.width + ' ' + c.statHeight" preserveAspectRatio="none" class="mi-svg mi-svgStat" aria-hidden="true">
+              @for (b of c.bands; track $index) {
+                <rect [attr.x]="b.x" y="0" [attr.width]="b.width" [attr.height]="c.statHeight" [attr.class]="b.kind === 'ESTIMATION' ? 'mi-band' : 'mi-gap'" />
+              }
+              <line x1="0" [attr.x2]="c.width" [attr.y1]="c.thresholdY" [attr.y2]="c.thresholdY" class="mi-threshold" vector-effect="non-scaling-stroke" />
+              <line [attr.x1]="c.pumpX" [attr.x2]="c.pumpX" y1="0" [attr.y2]="c.statHeight" class="mi-pump" vector-effect="non-scaling-stroke" />
+              <path [attr.d]="c.statPath" class="mi-stat" vector-effect="non-scaling-stroke" />
+            </svg>
+            <div class="mi-ticks" aria-hidden="true">
+              @for (t of c.ticks; track t.x) {
+                <span [style.left.%]="(t.x / c.width) * 100" [class.mi-minor]="!t.major">{{ t.label }}</span>
+              }
+            </div>
+            <figcaption class="mi-legend">
+              <span><i class="mi-key mi-keyBand"></i>Estimation (non surveillé)</span>
+              <span><i class="mi-key mi-keyGap"></i>Heure manquante</span>
+              <span><i class="mi-key mi-keyReturn"></i>Signal rendement</span>
+              <span><i class="mi-key mi-keyVolume"></i>Signal volume</span>
+              <span><i class="mi-key mi-keyStat"></i>max(S⁺, S⁻) et seuil h</span>
+            </figcaption>
+          </figure>
+        }
+
+        @let det = d.detection;
+        <div class="mi-detection">
+          <p class="mi-detTitle">Sur les {{ det.evaluable }} pumps réels évaluables (2019–2022)</p>
+          <dl class="mi-facts">
+            <div><dt>Signal dans les 72 h avant τ</dt><dd>{{ pct(det.early / det.evaluable, 0) }} <span class="mi-hint">{{ interval(det.earlyInterval, pct) }}</span></dd></div>
+            <div><dt>Fenêtre témoin (j − 14 à j − 11)</dt><dd>{{ pct(det.control / det.controlEvaluable, 0) }} <span class="mi-hint">{{ interval(det.controlInterval, pct) }}</span></dd></div>
+            <div><dt>Repère gaussien</dt><dd>{{ pct(det.chanceEarly, 0) }}</dd></div>
+            <div><dt>Signalé au plus tard à τ</dt><dd>{{ pct(det.atPump / det.evaluable, 0) }}</dd></div>
+          </dl>
+          <p class="mi-muted">
+            La fenêtre témoin mesure les faux signaux sur ces monnaies, loin du pump : l’avance réelle du CUSUM est l’écart entre les deux premières lignes, pas la première seule. Une alerte anticipée n’est donc pas garantie.
+          </p>
+        </div>
+      }
+    </section>
+
+    <!-- Zone 3 — Résultats -->
+    <section mtr-panel heading="Distribution des pertes" description="N ~ Poisson(λ·p·t) événements avec perte ; chaque perte X = exposition × taux mesuré sur les pumps antérieurs au scénario.">
+      @if (calibration(); as cal) {
+        <p class="mi-muted">
+          Sévérité : loi {{ lawLabel(cal.lossLaw) }} (distance KS {{ decimal(cal.lossLaw.family === 'GAMMA' ? cal.lossLaw.ksGamma : cal.lossLaw.ksLognormal, 3) }}), perte moyenne {{ pct(cal.lossLaw.meanRate) }}, cv {{ decimal(cal.lossLaw.cvRate, 2) }} ;
+          {{ pct(cal.lossLaw.lossShare, 0) }} des {{ cal.lossLaw.measured }} pumps antérieurs ont fait perdre l’acheteur des 5 premières minutes.
+          Repère de fréquence : {{ decimal(cal.referenceLambda, 2) }} par an et par monnaie (pumps du journal avant τ ÷ {{ d.parameters.candidates }} candidates), une hypothèse et non une probabilité universelle.
+        </p>
+      }
+      @if (result(); as r) {
+        @let o = r.outcome;
+        <div class="grid-stats">
+          <div mtr-kpi label="Perte moyenne E[S]" [hint]="'Analytique ' + tnd(o.analyticExpectedLoss)">{{ tnd(o.expectedLoss) }}</div>
+          <div mtr-kpi [label]="'VaR ' + levelLabel(o.risk.level)" [hint]="o.risk.exactValueAtRisk === null ? null : 'Exacte (Panjer) ' + tnd(o.risk.exactValueAtRisk)">{{ tnd(o.risk.valueAtRisk) }}</div>
+          <div mtr-kpi [label]="'TVaR ' + levelLabel(o.risk.level)" [hint]="o.risk.exactTailValueAtRisk === null ? null : 'Exacte (Panjer) ' + tnd(o.risk.exactTailValueAtRisk)">{{ tnd(o.risk.tailValueAtRisk) }}</div>
+          <div mtr-kpi label="Capital indicatif" [hint]="d.conventions.capital">{{ tnd(o.risk.economicCapital) }}</div>
+        </div>
+        <figure
+          mtr-column-chart
+          [from]="o.histogram.from"
+          [binWidth]="o.histogram.binWidth"
+          [values]="shares()"
+          [markers]="markers()"
+          [formatX]="tndShort"
+          [formatY]="pct"
+          seriesLabel="Part des trajectoires simulées"
+          [summary]="'Distribution de ' + decimal(o.simulations, 0) + ' pertes simulées sur ' + horizonMonths + ' mois.'"
+        ></figure>
+        <ul class="mi-explain">
+          <li>Probabilité d’au moins une perte sur l’horizon : {{ pct(o.probabilityOfLoss) }} (λ·p = {{ decimal(o.thinnedLambda, 3) }} par an).</li>
+          <li>{{ d.conventions.var }}. {{ d.conventions.tvar }}.</li>
+          <li>Mesures conditionnelles aux hypothèses retenues, sur {{ decimal(o.simulations, 0) }} trajectoires (graine {{ o.seed }}). Ce n’est ni une prévision ni une exigence réglementaire.</li>
+        </ul>
+      } @else {
+        <p class="mi-muted">Choisissez les paramètres puis lancez la simulation.</p>
+      }
+    </section>
+
+    <p class="mi-source">Sources : journal Telegram de Hu et al. (SIGMOD 2023), {{ d.events }} pumps Binance/BTC dont {{ d.withBars }} avec cours ; chandeliers publics Binance. Données locales, non redistribuées.</p>
+  }
+</div>

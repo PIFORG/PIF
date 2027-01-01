@@ -1,0 +1,378 @@
+<main class="ob">
+  <header class="ob-top">
+    <a routerLink="/dashboard" class="ob-brand">Market Trading Room</a>
+    @if (screen() === 'assess') {
+      <button type="button" class="ob-link" (click)="abandon()" [disabled]="busy()">Abandonner</button>
+    }
+  </header>
+
+  @if (error(); as message) {
+    <p class="ob-error" role="alert">{{ message }}</p>
+  }
+
+  @switch (screen()) {
+    @case ('loading') {
+      <p class="ob-muted" role="status">Chargement…</p>
+    }
+
+    <!-- Écran 1 : choisir son évaluation -->
+    @case ('choose') {
+      <section class="ob-panel" aria-labelledby="ob-choose-title">
+        <p class="ob-eyebrow">Évaluation de départ</p>
+        <h1 id="ob-choose-title">Évaluons votre niveau</h1>
+        <p class="ob-lead">Dix à quinze minutes pour adapter vos formations et le simulateur à ce que vous savez déjà.</p>
+
+        <div class="ob-methods">
+          <button type="button" class="ob-method" (click)="begin('PRACTICE')" [disabled]="busy()">
+            <span class="ob-method-title">Apprendre par la pratique</span>
+            <span class="ob-method-text">6 décisions sur 10 000 DT fictifs, sur les vraies séances de la Bourse de Tunis de mars 2020.</span>
+            <span class="ob-method-meta">10 à 12 min</span>
+          </button>
+          <button type="button" class="ob-method" (click)="begin('KNOWLEDGE')" [disabled]="busy()">
+            <span class="ob-method-title">Évaluer mes connaissances</span>
+            <span class="ob-method-text">5 micro-cours et 15 questions : marchés, rendement, diversification, risques, décisions.</span>
+            <span class="ob-method-meta">10 à 15 min</span>
+          </button>
+        </div>
+
+        <p class="ob-note">Les deux méthodes notent les mêmes compétences. Le capital fictif ne rejoint ni votre portefeuille ni une salle.</p>
+
+        @if (overview(); as o) {
+          @if (o.lastResult; as last) {
+            <p class="ob-muted">
+              Dernier diagnostic : {{ last.levelLabel }}, {{ last.score }}/100.
+              <button type="button" class="ob-link" (click)="showResult(last)">Voir le résultat</button>
+            </p>
+          }
+          @if (o.status === 'PENDING') {
+            <button type="button" class="ob-link" (click)="later()" [disabled]="busy()">Plus tard</button>
+          } @else {
+            <a routerLink="/dashboard" class="ob-link">Retour au tableau de bord</a>
+          }
+        }
+      </section>
+    }
+
+    <!-- Écran 2 : réaliser l'évaluation -->
+    @case ('assess') {
+      @if (assessment(); as a) {
+        @if (step(); as s) {
+          <section class="ob-panel" aria-labelledby="ob-step-title">
+            <div class="ob-progress" role="progressbar" [attr.aria-valuenow]="a.answered" aria-valuemin="0"
+                 [attr.aria-valuemax]="a.totalSteps" [attr.aria-label]="'Étape ' + (a.answered + 1) + ' sur ' + a.totalSteps">
+              <span [style.width.%]="progress()"></span>
+            </div>
+            <p class="ob-eyebrow">
+              {{ methodLabel(a.method) }} · {{ s.kind === 'QUESTION' ? 'Question' : 'Décision' }} {{ a.answered + 1 }} sur {{ a.totalSteps }}
+            </p>
+            <h1 id="ob-step-title">{{ stepTitle() }}</h1>
+
+            @switch (s.kind) {
+              @case ('QUESTION') {
+                @if (s.lesson; as lesson) {
+                  <aside class="ob-lesson" aria-label="Micro-cours">
+                    <p class="ob-lesson-title">Micro-cours · {{ lesson.title }}</p>
+                    <ul>
+                      @for (point of lesson.points; track point) { <li>{{ point }}</li> }
+                    </ul>
+                    <a [routerLink]="lesson.link" target="_blank" class="ob-link">{{ lesson.linkLabel }}</a>
+                  </aside>
+                }
+                <fieldset class="ob-choices">
+                  <legend>{{ s.prompt }}</legend>
+                  @for (option of s.options; track $index) {
+                    <label class="ob-choice" [class.is-on]="choice() === $index">
+                      <input type="radio" name="q" [checked]="choice() === $index" (change)="choice.set($index)" />
+                      {{ option }}
+                    </label>
+                  }
+                </fieldset>
+              }
+
+              @case ('SELECT') {
+                <p class="ob-lead">Capital fictif : {{ dt(s.capital ?? 0) }}. Achat au cours de clôture du {{ date(s.date ?? '') }}.
+                  Choisissez de {{ s.min }} à {{ s.max }} valeurs (choisies : {{ selected().length }}).</p>
+                <div class="ob-table-wrap">
+                  <table class="ob-table">
+                    <thead>
+                      <tr><th scope="col"></th><th scope="col">Valeur</th><th scope="col">Secteur</th>
+                        <th scope="col" class="num">Cours</th><th scope="col" class="num">Volatilité 2019</th>
+                        <th scope="col" class="num">Échanges / séance</th></tr>
+                    </thead>
+                    <tbody>
+                      @for (asset of s.assets; track asset.code) {
+                        <tr [class.is-on]="selected().includes(asset.code)">
+                          <td><input type="checkbox" [id]="'sel-' + asset.code" [checked]="selected().includes(asset.code)"
+                                     [disabled]="!selected().includes(asset.code) && selected().length >= (s.max ?? 5)"
+                                     (change)="toggle(asset.code)" /></td>
+                          <td><label [for]="'sel-' + asset.code">{{ asset.name }}</label></td>
+                          <td>{{ asset.sector }}</td>
+                          <td class="num">{{ dt(asset.price) }}</td>
+                          <td class="num">{{ pct(asset.volatilityPct).replace('+', '') }}</td>
+                          <td class="num">{{ int(asset.turnover) }} DT</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+                <p class="ob-note">Cours, volatilité et capitaux échangés : séances réelles de la BVMT.</p>
+              }
+
+              @case ('ALLOCATE') {
+                <p class="ob-lead">Par tranches de 5 %, au moins 5 % par valeur. Le total doit faire 100 %.</p>
+                <div class="ob-alloc">
+                  @for (asset of s.assets; track asset.code) {
+                    <label class="ob-alloc-row">
+                      <span>{{ asset.name }} <small>{{ asset.sector }}</small></span>
+                      <input type="number" min="5" max="100" step="5" [value]="weights()[asset.code]"
+                             (change)="setWeight(asset.code, $any($event.target).value)" /> %
+                    </label>
+                  }
+                  <label class="ob-alloc-row">
+                    <span>Réserve de liquidités</span>
+                    <input type="number" min="0" max="100" step="5" [value]="cash()" (change)="setCash($any($event.target).value)" /> %
+                  </label>
+                  <p class="ob-total" [class.is-bad]="allocationTotal() !== 100">Total : {{ allocationTotal() }} %</p>
+                </div>
+              }
+
+              @case ('BUY') {
+                <div class="ob-table-wrap">
+                  <table class="ob-table">
+                    <thead><tr><th scope="col">Valeur</th><th scope="col" class="num">Quantité</th>
+                      <th scope="col" class="num">Cours</th><th scope="col" class="num">Montant</th></tr></thead>
+                    <tbody>
+                      @for (o of s.orders; track o.code) {
+                        <tr><td>{{ o.name }}</td><td class="num">{{ int(o.quantity) }}</td>
+                          <td class="num">{{ dt(o.price) }}</td><td class="num">{{ dt(o.notional) }}</td></tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+                <p class="ob-note">{{ s.feeRule }}.</p>
+                <fieldset class="ob-choices ob-inline">
+                  <legend>Type d'ordre</legend>
+                  <label class="ob-choice" [class.is-on]="orderType() === 'LIMIT'">
+                    <input type="radio" name="ot" (change)="orderType.set('LIMIT')" [checked]="orderType() === 'LIMIT'" /> Ordre limité au cours affiché
+                  </label>
+                  <label class="ob-choice" [class.is-on]="orderType() === 'MARKET'">
+                    <input type="radio" name="ot" (change)="orderType.set('MARKET')" [checked]="orderType() === 'MARKET'" /> Ordre au marché
+                  </label>
+                </fieldset>
+                <fieldset class="ob-choices ob-inline">
+                  <legend>Stop de protection sur chaque ligne</legend>
+                  @for (stop of s.stops; track stop) {
+                    <label class="ob-choice" [class.is-on]="stopPct() === stop">
+                      <input type="radio" name="stop" (change)="stopPct.set(stop)" [checked]="stopPct() === stop" />
+                      {{ stop === 0 ? 'Aucun' : '−' + stop + ' %' }}
+                    </label>
+                  }
+                </fieldset>
+                @if (s.costQuestion; as q) {
+                  <fieldset class="ob-choices ob-inline">
+                    <legend>{{ q.prompt }}</legend>
+                    @for (value of q.choices; track $index) {
+                      <label class="ob-choice" [class.is-on]="choice() === $index">
+                        <input type="radio" name="cost" (change)="choice.set($index)" [checked]="choice() === $index" /> {{ dt(value) }}
+                      </label>
+                    }
+                  </fieldset>
+                }
+              }
+
+              @case ('DIVERSIFY') {
+                @if (s.portfolio; as p) {
+                  <div class="ob-kpis">
+                    <p><span>Valeur</span>{{ dt(p.value) }}</p>
+                    <p><span>Liquidités</span>{{ dt(p.cash) }}</p>
+                    <p><span title="Nombre de lignes à parts égales qui serait aussi diversifié">Lignes équivalentes</span>{{ p.effectiveLines }}</p>
+                    <p><span>Secteurs</span>{{ p.sectorCount }}</p>
+                  </div>
+                  <ul class="ob-bars" aria-label="Poids par secteur">
+                    @for (sector of p.sectors; track sector.sector) {
+                      <li><span>{{ sector.sector }}</span><span class="ob-bar"><span [style.width.%]="sector.weightPct"></span></span>
+                        <span class="num">{{ pct(sector.weightPct).replace('+', '') }}</span></li>
+                    }
+                  </ul>
+                }
+                <fieldset class="ob-choices">
+                  <legend>Que faites-vous avant la séance suivante ?</legend>
+                  @for (option of s.actions; track option.key) {
+                    <label class="ob-choice" [class.is-on]="action() === option.key">
+                      <input type="radio" name="div" (change)="action.set(option.key)" [checked]="action() === option.key" /> {{ option.label }}
+                    </label>
+                  }
+                </fieldset>
+                @if (action() === 'ADD_LINE') {
+                  <label class="ob-select">Valeur à ajouter (la moitié de vos liquidités)
+                    <select (change)="addCode.set($any($event.target).value)">
+                      <option value="">Choisir…</option>
+                      @for (asset of s.addable; track asset.code) { <option [value]="asset.code">{{ asset.name }} · {{ asset.sector }}</option> }
+                    </select>
+                  </label>
+                }
+              }
+
+              @case ('REACT') {
+                <p class="ob-alert" role="status">31 mars 2020 : un mois de krach COVID est passé, séance par séance.</p>
+                <div class="ob-table-wrap">
+                  <table class="ob-table">
+                    <thead><tr><th scope="col">Valeur</th><th scope="col" class="num">28/02</th>
+                      <th scope="col" class="num">31/03</th><th scope="col" class="num">Variation</th></tr></thead>
+                    <tbody>
+                      @for (m of s.moves; track m.name) {
+                        <tr><td>{{ m.name }}</td><td class="num">{{ dt(m.entry) }}</td><td class="num">{{ dt(m.shock) }}</td>
+                          <td class="num" [class.neg]="m.changePct < 0">{{ pct(m.changePct) }}</td></tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+                @for (f of s.stopFills; track f.name) {
+                  <p class="ob-note">Stop exécuté : {{ int(f.quantity) }} {{ f.name }} vendus à {{ dt(f.price) }} le {{ date(f.date) }}.</p>
+                }
+                @if (s.lossQuestion; as q) {
+                  <fieldset class="ob-choices ob-inline">
+                    <legend>{{ q.prompt }}</legend>
+                    @for (value of q.choices; track $index) {
+                      <label class="ob-choice" [class.is-on]="choice() === $index">
+                        <input type="radio" name="loss" (change)="choice.set($index)" [checked]="choice() === $index" /> {{ pct(value) }}
+                      </label>
+                    }
+                  </fieldset>
+                }
+                <fieldset class="ob-choices">
+                  <legend>Votre réaction</legend>
+                  @for (option of s.actions; track option.key) {
+                    <label class="ob-choice" [class.is-on]="action() === option.key">
+                      <input type="radio" name="react" (change)="action.set(option.key)" [checked]="action() === option.key" /> {{ option.label }}
+                    </label>
+                  }
+                </fieldset>
+              }
+
+              @case ('ADJUST') {
+                @if (s.portfolio; as p) {
+                  <div class="ob-kpis">
+                    <p><span>Valeur</span>{{ dt(p.value) }}</p>
+                    <p><span>Variation</span><b [class.neg]="p.changePct < 0">{{ pct(p.changePct) }}</b></p>
+                    <p><span>Liquidités</span>{{ dt(p.cash) }}</p>
+                    <p><span>Lignes</span>{{ p.lines.length }}</p>
+                  </div>
+                }
+                <fieldset class="ob-choices">
+                  <legend>Dernier ajustement</legend>
+                  @for (option of s.actions; track option.key) {
+                    <label class="ob-choice" [class.is-on]="action() === option.key">
+                      <input type="radio" name="adj" (change)="action.set(option.key)" [checked]="action() === option.key" /> {{ option.label }}
+                    </label>
+                  }
+                </fieldset>
+                @if (action() === 'ADD_DIVERSIFY') {
+                  <label class="ob-select">Secteur à ajouter
+                    <select (change)="addCode.set($any($event.target).value)">
+                      <option value="">Choisir…</option>
+                      @for (asset of s.addable; track asset.code) { <option [value]="asset.code">{{ asset.name }} · {{ asset.sector }}</option> }
+                    </select>
+                  </label>
+                }
+                <fieldset class="ob-choices">
+                  <legend>Ce qui justifie votre choix</legend>
+                  @for (r of s.reasons; track r.key) {
+                    <label class="ob-choice" [class.is-on]="reason() === r.key">
+                      <input type="radio" name="reason" (change)="reason.set(r.key)" [checked]="reason() === r.key" /> {{ r.label }}
+                    </label>
+                  }
+                </fieldset>
+              }
+            }
+
+            <div class="ob-actions">
+              <button type="button" class="btn btn-primary" (click)="submit()" [disabled]="!canSubmit()">
+                {{ busy() ? 'Enregistrement…' : a.answered + 1 === a.totalSteps ? 'Voir mon niveau' : 'Valider' }}
+              </button>
+            </div>
+          </section>
+        }
+      }
+    }
+
+    <!-- Écran 3 : découvrir son niveau -->
+    @case ('result') {
+      @if (shownResult(); as r) {
+        <section class="ob-panel" aria-labelledby="ob-result-title">
+          <p class="ob-eyebrow">{{ methodLabel(r.method) }} · {{ date(r.completedAt) }}</p>
+          <h1 id="ob-result-title" class="ob-level">{{ r.levelLabel }} <span>{{ r.score }}/100</span></h1>
+          <p class="ob-lead">{{ r.message }}</p>
+
+          <ul class="ob-bars ob-components" aria-label="Score par compétence">
+            @for (c of r.components; track c.key) {
+              <li>
+                <span>{{ c.label }} <small>{{ c.weight }} %</small></span>
+                <span class="ob-bar"><span [style.width.%]="c.score" [class.is-low]="c.score < 60"></span></span>
+                <span class="num">{{ c.score }}</span>
+              </li>
+            }
+          </ul>
+
+          <div class="ob-split">
+            <div>
+              <h2>Points forts</h2>
+              @if (r.strengths.length) {
+                <ul>@for (s of r.strengths; track s) { <li>{{ s }}</li> }</ul>
+              } @else { <p class="ob-muted">Aucune compétence à 70 ou plus pour l'instant.</p> }
+            </div>
+            <div>
+              <h2>À travailler</h2>
+              @if (r.improve.length) {
+                <ul>@for (s of r.improve; track s) { <li>{{ s }}</li> }</ul>
+              } @else { <p class="ob-muted">Rien de prioritaire.</p> }
+            </div>
+          </div>
+
+          <div class="ob-actions">
+            <a class="btn btn-primary" [routerLink]="r.mission.link">Commencer « {{ r.mission.title }} »</a>
+            <a class="btn btn-secondary" [routerLink]="r.simulator.link">{{ r.simulator.label }}</a>
+            <a class="btn btn-secondary" routerLink="/learn">Toutes les formations</a>
+          </div>
+
+          <details class="ob-details">
+            <summary>Détail de la notation</summary>
+            @if (r.evidence) {
+              <ul class="ob-evidence">
+                @for (e of r.evidence; track $index) {
+                  <li><span>Décision {{ e.step }} · {{ e.component }}</span><span>{{ e.detail }}</span><span class="num">{{ e.score }}</span></li>
+                }
+              </ul>
+            }
+            @if (r.outcome; as out) {
+              <p class="ob-note">Portefeuille au 31/03/2020 : {{ dt(out.portfolio.value) }} ({{ pct(out.portfolio.changePct) }}),
+                contre {{ pct(out.equalWeightChangePct) }} pour les huit valeurs à parts égales. {{ out.note }}</p>
+            }
+            @if (r.corrections) {
+              <ol class="ob-corrections">
+                @for (c of r.corrections; track $index) {
+                  <li [class.is-wrong]="!c.correct">
+                    <p>{{ c.prompt }}</p>
+                    <p><b>{{ c.correct ? 'Juste' : 'À revoir' }}</b> · {{ c.correct ? c.answer : 'Réponse attendue : ' + c.expected }}</p>
+                    <p class="ob-muted">{{ c.explanation }}</p>
+                  </li>
+                }
+              </ol>
+            }
+            <p class="ob-note">Niveaux :
+              @for (l of r.grid.levels; track l.level; let last = $last) {
+                {{ levelLabels[l.level] }} {{ l.min }}–{{ l.max }}{{ last ? '.' : ',' }}
+              }
+              Avancé seulement avec {{ r.grid.advancedMinRisk }}/100 au moins en gestion des risques.
+              Repères pédagogiques, pas une certification.</p>
+          </details>
+
+          <div class="ob-footer">
+            <button type="button" class="ob-link" (click)="restart()">Refaire une évaluation</button>
+            <a routerLink="/dashboard" class="ob-link">Tableau de bord</a>
+          </div>
+        </section>
+      }
+    }
+  }
+</main>

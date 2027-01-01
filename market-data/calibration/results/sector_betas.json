@@ -1,0 +1,266 @@
+{
+  "sample": {
+    "from": "2022-01-01",
+    "shares": 82,
+    "measured": 80,
+    "beta_median_all": 0.9486571219799187
+  },
+  "sectors": {
+    "Agroalimentaire et boissons": {
+      "members": 6,
+      "with_prices": 6,
+      "rho": 0.048579572846477244,
+      "worst_session": {
+        "value": -0.026245147726906986,
+        "date": "2024-02-01"
+      },
+      "worst_drawdown": {
+        "value": -0.17511085363513593,
+        "peak": "2022-02-04",
+        "trough": "2023-01-11"
+      },
+      "beta_median": 0.982042084491958,
+      "beta_mean_raw": 0.9123489197589137
+    },
+    "Assurance": {
+      "members": 7,
+      "with_prices": 7,
+      "rho": 0.13856705089633975,
+      "worst_session": {
+        "value": -0.02204446536028633,
+        "date": "2024-01-03"
+      },
+      "worst_drawdown": {
+        "value": -0.13318986788680323,
+        "peak": "2026-07-23",
+        "trough": "2026-10-27"
+      },
+      "beta_median": 0.9869361506921976,
+      "beta_mean_raw": 1.008683368672773
+    },
+    "Automobiles et équipementiers": {
+      "members": 3,
+      "with_prices": 3,
+      "rho": 0.19987979708313375,
+      "worst_session": {
+        "value": -0.04428098404945906,
+        "date": "2026-05-15"
+      },
+      "worst_drawdown": {
+        "value": -0.4280677516292202,
+        "peak": "2026-04-14",
+        "trough": "2026-09-29"
+      },
+      "beta_median": 1.1039558968071033,
+      "beta_mean_raw": 1.026801908913295
+    },
+    "Banques": {
+      "members": 12,
+      "with_prices": 12,
+      "rho": 0.16954572194516973,
+      "worst_session": {
+        "value": -0.0172811683866337,
+        "date": "2026-05-21"
+      },
+      "worst_drawdown": {
+        "value": -0.1335101924514407,
+        "peak": "2026-07-17",
+        "trough": "2026-10-28"
+      },
+      "beta_median": 0.9319746916429192,
+      "beta_mean_raw": 0.9997867052582344
+    },
+    "Biens et services industriels": {
+      "members": 4,
+      "with_prices": 4,
+      "rho": 0.11547054798003686,
+      "worst_session": {
+        "value": -0.030126336248785246,
+        "date": "2026-09-23"
+      },
+      "worst_drawdown": {
+        "value": -0.18861672517472414,
+        "peak": "2026-06-25",
+        "trough": "2026-10-26"
+      },
+      "beta_median": 0.9989283487470144,
+      "beta_mean_raw": 1.3204888150689091
+    },
+    "Bâtiment et matériaux de construction": {
+      "members": 9,
+      "with_prices": 9,
+      "rho": 0.28782335541759363,
+      "worst_session": {
+        "value": -0.02092367215099779,
+        "date": "2025-03-19"
+      },
+      "worst_drawdown": {
+        "value": -0.3290720629989956,
+        "peak": "2022-09-09",
+        "trough": "2024-04-12"
+      },
+      "beta_median": 1.0365594416780843,
+      "beta_mean_raw": 1.0002383630741005
+    },
+    "Chimie": {
+      "members": 3,
+      "with_prices": 3,
+      "rho": 0.10173067053558432,
+      "worst_session": {
+        "value": -0.03313852753989807,
+        "date": "2024-10-11"
+      },
+      "worst_drawdown": {
+        "value": -0.27853480085948623,
+        "peak": "2022-02-01",
+        "trough": "2024-06-12"
+      },
+      "beta_median": 1.0879984329850978,
+      "beta_mean_raw": 1.0005238514897228
+    },
+    "Distribution": {
+      "members": 10,
+      "with_prices": 10,
+      "rho": 0.11759187669986884,
+      "worst_session": {
+        "value": -0.020536473859960835,
+        "date": "2026-09-23"
+      },
+      "worst_drawdown": {
+        "value": -0.12726638674052623,
+        "peak": "2022-06-20",
+        "trough": "2023-10-27"
+      },
+      "beta_median": 0.8121090042882091,
+      "beta_mean_raw": 0.998922300864464
+    },
+    "Matières premières": {
+      "members": 2,
+      "with_prices": 2,
+      "rho": 0.022053609110534198,
+      "worst_session": {
+        "value": -0.03654667510252642,
+        "date": "2026-06-30"
+      },
+      "worst_drawdown": {
+        "value": -0.20450441462093416,
+        "peak": "2026-06-02",
+        "trough": "2026-10-28"
+      },
+      "beta_median": 1.001004242324113,
+      "beta_mean_raw": 1.001004242324113
+    },
+    "Produits ménagers et de soin personnel": {
+      "members": 6,
+      "with_prices": 6,
+      "rho": 0.1396415149404186,
+      "worst_session": {
+        "value": -0.02708093577826892,
+        "date": "2025-10-23"
+      },
+      "worst_drawdown": {
+        "value": -0.2403813398779732,
+        "peak": "2022-08-19",
+        "trough": "2023-11-17"
+      },
+      "beta_median": 0.7156024251023643,
+      "beta_mean_raw": 1.1101225195412219
+    },
+    "Pétrole et gaz": {
+      "members": 1,
+      "with_prices": 1,
+      "rho": -0.012572247011342916,
+      "worst_session": {
+        "value": -0.05781250000000004,
+        "date": "2026-08-31"
+      },
+      "worst_drawdown": {
+        "value": -0.33913401607311,
+        "peak": "2026-07-17",
+        "trough": "2026-10-30"
+      },
+      "beta_median": null,
+      "beta_mean_raw": null
+    },
+    "Santé": {
+      "members": 3,
+      "with_prices": 3,
+      "rho": 0.2717023869912908,
+      "worst_session": {
+        "value": -0.03343867046135124,
+        "date": "2023-03-08"
+      },
+      "worst_drawdown": {
+        "value": -0.31906471750828996,
+        "peak": "2023-10-18",
+        "trough": "2025-02-14"
+      },
+      "beta_median": 0.5664884941629377,
+      "beta_mean_raw": 0.8692615458957101
+    },
+    "Services financiers": {
+      "members": 10,
+      "with_prices": 10,
+      "rho": 0.0332190731248932,
+      "worst_session": {
+        "value": -0.016708135039015415,
+        "date": "2026-08-18"
+      },
+      "worst_drawdown": {
+        "value": -0.10148880523572444,
+        "peak": "2026-07-20",
+        "trough": "2026-10-01"
+      },
+      "beta_median": 0.9760234731881313,
+      "beta_mean_raw": 1.0010321957818413
+    },
+    "Technologie": {
+      "members": 2,
+      "with_prices": 2,
+      "rho": 0.20814168125123703,
+      "worst_session": {
+        "value": -0.04247494072591047,
+        "date": "2024-02-16"
+      },
+      "worst_drawdown": {
+        "value": -0.6051223773274921,
+        "peak": "2022-04-05",
+        "trough": "2025-01-09"
+      },
+      "beta_median": 0.9934309760035529,
+      "beta_mean_raw": 0.9934309760035529
+    },
+    "Télécommunications": {
+      "members": 3,
+      "with_prices": 3,
+      "rho": 0.17383410920916645,
+      "worst_session": {
+        "value": -0.04347826086956519,
+        "date": "2025-07-24"
+      },
+      "worst_drawdown": {
+        "value": -0.5170322359427855,
+        "peak": "2022-02-10",
+        "trough": "2022-12-19"
+      },
+      "beta_median": 0.7764718355448577,
+      "beta_mean_raw": 1.1617760757240068
+    },
+    "Voyage et loisirs": {
+      "members": 1,
+      "with_prices": 1,
+      "rho": -0.18869054559249757,
+      "worst_session": {
+        "value": -0.044444444444444405,
+        "date": "2023-02-16"
+      },
+      "worst_drawdown": {
+        "value": -0.5333333333333374,
+        "peak": "2022-01-05",
+        "trough": "2026-10-16"
+      },
+      "beta_median": null,
+      "beta_mean_raw": null
+    }
+  }
+}

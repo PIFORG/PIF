@@ -1,0 +1,30 @@
+<div class="page-shell">
+  <header class="tr-pageTop">
+    <div class="tr-pageTopText">
+      <p class="tr-pageEyebrow">Recherche</p>
+      <h1 class="tr-pageTitle">Stratégies</h1>
+      <p class="tr-pageLede">Trois règles simples, testées sur les vraies séances passées.</p>
+    </div>
+  </header>
+
+  @if (error()) {
+    <p class="form-error-banner" role="alert">{{ error() }}</p>
+  }
+
+  <section mtr-panel heading="Catalogue" description="Chaque stratégie se teste sur les clôtures réelles des séances déjà rejouées, signal en clôture et exécution à la clôture suivante.">
+    <ul class="db-sessionList">
+      @for (s of remote() ?? catalog; track $any(s).id) {
+        <li>
+          <span class="db-sessionText">
+            <strong>{{ $any(s).title || $any(s).label }}</strong>
+            <span>{{ $any(s).description || $any(s).hint }}</span>
+          </span>
+          <a class="btn btn-secondary btn-sm" [routerLink]="['/backtesting']" [queryParams]="{ strategy: $any(s).id }">Lancer un backtest</a>
+        </li>
+      }
+    </ul>
+    @if (note()) {
+      <p class="field-hint">{{ note() }}</p>
+    }
+  </section>
+</div>
