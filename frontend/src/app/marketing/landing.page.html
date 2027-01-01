@@ -1,0 +1,119 @@
+@if (status() !== 'unauthenticated') {
+  <div class="page-shell" role="status" aria-live="polite">
+    <p>{{ status() === 'authenticated' ? 'Ouverture de votre tableau de bord…' : 'Chargement…' }}</p>
+  </div>
+} @else {
+  <div class="mk-page">
+    <a href="#main-content" class="skip-link">Aller au contenu</a>
+    <header class="mk-top">
+      <div class="mk-topInner">
+        <a routerLink="/" class="mk-brand" aria-label="Market Trading Room — accueil">
+          <mtr-brand-lockup [size]="32" />
+        </a>
+        <nav aria-label="Sections" class="mk-sections">
+          <a href="#capabilities">Fonctionnalités</a>
+          <a href="#how-it-works">Comment ça marche</a>
+          <a href="#status">Disponibilité</a>
+        </nav>
+        <div class="mk-topActions">
+          <mtr-theme-toggle />
+          <a routerLink="/login" class="btn btn-ghost">Se connecter</a>
+          <a routerLink="/register" class="btn btn-primary mk-hideXs">Créer un compte</a>
+        </div>
+      </div>
+    </header>
+
+    <main id="main-content">
+      <section class="mk-hero" aria-labelledby="hero-title">
+        <div class="mk-heroAtmosphere" aria-hidden="true"></div>
+        <div class="mk-heroStage">
+          <div class="mk-heroCopy mtr-enter">
+            <p class="mk-heroBrand">Market Trading Room</p>
+            <h1 id="hero-title" class="mk-heroTitle">Les marchés, <span class="mk-heroAccent">sans le risque du réel.</span></h1>
+            <p class="mk-lead">Trading virtuel, portefeuilles et analyses — pour apprendre sans capital réel.</p>
+            <div class="mk-cta">
+              <a routerLink="/register" class="btn btn-primary btn-lg">Créer un compte<svg mtrIcon name="arrow-right" [size]="16" /></a>
+              <a routerLink="/login" class="btn btn-secondary btn-lg">Se connecter</a>
+            </div>
+          </div>
+        </div>
+        <div class="mk-heroVisual mtr-enter mtr-enter-d2">
+          <figure mtr-product-preview></figure>
+        </div>
+      </section>
+
+      <section id="capabilities" class="mk-section" aria-labelledby="capabilities-title">
+        <div class="mk-sectionHead">
+          <p class="eyebrow">Fonctionnalités</p>
+          <h2 id="capabilities-title" class="mk-sectionTitle">Négocier, mesurer le risque, comprendre</h2>
+          <p class="mk-sectionLead">L'argent est virtuel ; les cours viennent de séances réelles, rejouées sur l'horloge du jeu.</p>
+        </div>
+        <ul class="mk-pillars">
+          @for (pillar of pillars; track pillar.title) {
+            <li class="mk-pillar">
+              <span class="mk-pillarIcon"><svg mtrIcon [name]="pillar.icon" [size]="20" /></span>
+              <h3>{{ pillar.title }}</h3>
+              <p>{{ pillar.body }}</p>
+            </li>
+          }
+        </ul>
+      </section>
+
+      <section id="how-it-works" class="mk-section" aria-labelledby="workflow-title">
+        <div class="mk-sectionHead">
+          <p class="eyebrow">Comment ça marche</p>
+          <h2 id="workflow-title" class="mk-sectionTitle">De la première connexion à des décisions assurées</h2>
+        </div>
+        <ol class="mk-steps">
+          @for (step of steps; track step.title) {
+            <li class="mk-step">
+              <span class="mk-stepIndex num" aria-hidden="true">{{ step.index }}</span>
+              <h3>{{ step.title }}</h3>
+              <p>{{ step.body }}</p>
+            </li>
+          }
+        </ol>
+      </section>
+
+      <section id="status" class="mk-section" aria-labelledby="status-title">
+        <div class="mk-statusGrid">
+          <div class="mk-sectionHead">
+            <p class="eyebrow">Disponibilité</p>
+            <h2 id="status-title" class="mk-sectionTitle">Transparence sur ce qui fonctionne aujourd'hui</h2>
+            <p class="mk-sectionLead">Tout ce qui est listé ici est utilisable dès la création du compte.</p>
+          </div>
+          <div class="mk-statusCard">
+            <div class="mk-statusHead">
+              <h3>Disponible maintenant</h3>
+            </div>
+            <ul class="mk-checks">
+              @for (item of liveNow; track item) {
+                <li><svg mtrIcon name="check" [size]="16" />{{ item }}</li>
+              }
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="mk-disclaimer" aria-labelledby="disclaimer-title">
+        <svg mtrIcon name="info" [size]="20" />
+        <div>
+          <h2 id="disclaimer-title">Argent virtuel uniquement</h2>
+          <p>{{ disclaimer }}</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="mk-footer">
+      <div class="mk-footerInner">
+        <mtr-brand-lockup [size]="26" />
+        <nav aria-label="Pied de page" class="mk-footerLinks">
+          <a routerLink="/login">Se connecter</a>
+          <a routerLink="/register">Créer un compte</a>
+          <a routerLink="/forgot-password">Réinitialiser le mot de passe</a>
+        </nav>
+        <p class="mk-footerNote">Les marchés financiers, sans le risque du monde réel. Simulation pédagogique uniquement.</p>
+      </div>
+    </footer>
+  </div>
+}

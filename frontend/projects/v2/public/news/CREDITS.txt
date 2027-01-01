@@ -1,0 +1,3 @@
+Images des dépêches sans photo, dessinées pour ce projet par design/actualites/illustrations.py.
+bourse.jpg : vraies séances de SPY, 2019-2020 (même dessin que backdrop/marches.jpg).
+monde.jpg : d'après une image de la NASA (voir earth/CREDITS.txt).

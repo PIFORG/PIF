@@ -1,0 +1,81 @@
+:host {
+  display: block;
+}
+
+form:not(.flow) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  padding: 24px;
+}
+
+.choices {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choices legend {
+  margin-bottom: 8px;
+  padding: 0;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border: 1px solid var(--k-line);
+  border-radius: 6px;
+  background: var(--k-field);
+  cursor: pointer;
+}
+
+.choice:has(:checked) {
+  border-color: var(--k-cyan);
+}
+
+.choice:has(:focus-visible) {
+  outline: 2px solid var(--k-cyan);
+  outline-offset: 2px;
+}
+
+.choice input {
+  flex: none;
+  accent-color: var(--k-cyan);
+}
+
+.choice strong {
+  display: block;
+  font-weight: 600;
+}
+
+.fields,
+.flowBody {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+
+.fields .k-field,
+.flowBody .k-field {
+  margin: 4px 0;
+}
+
+.flowBody {
+  padding: 16px 24px;
+}
+
+.k-cta:disabled {
+  cursor: not-allowed;
+}
+
+@media (max-width: 900px) {
+  form:not(.flow) {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px 12px;
+  }
+}

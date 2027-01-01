@@ -1,0 +1,18 @@
+Deux Inès — Saison 1, Histoire 1, Reel 2 (PIF MarketLab) · sources et licences des éléments du film
+
+Musique      Partition originale, synthétisée en code (music/score.py, numpy + numba). Aucun échantillon.
+Bruitages    Synthétisés en code (mix.py + core/audio/sfx.py de la librairie Lemo-Opuscar). Aucun échantillon.
+Voix         Microsoft Edge TTS (service en ligne, voix neuronales), via edge-tts (https://github.com/rany2/edge-tts) :
+               Karim : fr-FR-HenriNeural · Inès : fr-FR-DeniseNeural
+               (« Commente A ou B » est la prise du Reel 1)
+             Ce sont des voix de synthèse d'un service de Microsoft, soumises aux conditions de Microsoft.
+             Vérifiez ces conditions avant tout usage commercial (promotion de PIF MarketLab comprise).
+Polices      Baloo 2 (Ek Type), Bungee (David Jonathan Ross), VT323 (Peter Hull) : Google Fonts, SIL Open Font License 1.1
+             (textes de licence dans fonts/). Les fichiers de fonts/ sont ceux de Google Fonts, non modifiés.
+Dessins      Personnages, décors, écrans, téléphone et portails dessinés en code (toon.js, chars.js, worlds.js, screens.js, main.js).
+Code         toon.js (moteur de trait et de bouillonnement), les fonctions eye/mouth/hand de chars.js, les instruments
+             de music/score.py et le principe de voice.py sont adaptés du code de démo du style « Sci-Fi Sitcom Toon »
+             de la librairie Lemo-Opuscar, © 2026 Lemomo (LemoLab), licence MIT (texte dans LICENSE).
+Style        Inspiré des sitcoms de science-fiction animées pour adultes en général. Aucun personnage, nom, réplique culte,
+             logo ni accessoire d'une série existante n'est repris.
+Contenu      NovaTech, Aeris et Sami sont fictifs. Les textes à l'écran, les prix et les mentions viennent du brief fourni.

@@ -1,0 +1,87 @@
+.k-tag {
+  border-color: currentColor;
+}
+
+.k-tag[data-status='APPLIED'] {
+  color: var(--k-up);
+}
+
+.k-tag[data-status='NOT_APPLIED'] {
+  color: var(--k-amber);
+}
+
+.k-tag[data-status='PLANNED'] {
+  color: var(--k-text-2);
+}
+
+.tally {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 0;
+  padding: 16px 24px;
+  list-style: none;
+}
+
+.tally li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wide.rules {
+  max-height: 75vh;
+}
+
+.rules table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.rules table.three {
+  min-width: 860px;
+}
+
+.rules th,
+.rules td {
+  padding: 16px 16px 16px 0;
+  border-bottom: 1px dashed var(--k-line);
+  overflow-wrap: break-word;
+  text-align: left;
+  vertical-align: top;
+}
+
+.rules thead th {
+  font-weight: 600;
+}
+
+.rules thead .faint {
+  display: block;
+  margin-top: 4px;
+  font-weight: 400;
+}
+
+.rules th:first-child {
+  width: 160px;
+  font-weight: 600;
+}
+
+.rules td p + p {
+  margin-top: 8px;
+}
+
+@media (max-width: 700px) {
+  .tally {
+    padding-inline: 12px;
+  }
+
+  .rules th:first-child {
+    width: 104px;
+  }
+
+  .rules th,
+  .rules td {
+    padding-right: 12px;
+  }
+}

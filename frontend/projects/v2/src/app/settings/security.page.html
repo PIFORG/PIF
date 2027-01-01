@@ -1,0 +1,132 @@
+@if (user(); as u) {
+  <header class="k-top">
+    <div class="k-who">
+      <div class="k-account">
+        <h1>Sécurité du compte</h1>
+      </div>
+    </div>
+  </header>
+
+  <mtr-form-error [message]="error()" />
+  <mtr-form-success [message]="success()" />
+  @if (adminMfaRequired()) {
+    <p class="k-banner notice" data-tone="amber" role="status"><span>L'administration reste fermée tant que la connexion en deux étapes n'est pas activée ici.</span></p>
+  }
+
+  <div class="k-layout">
+    <div class="main">
+      <section class="k-card" aria-labelledby="password-title">
+        <header class="k-cardHead"><h2 id="password-title">Mot de passe</h2></header>
+        <div class="body">
+          <form (submit)="onChangePassword($event)" novalidate>
+            <mtr-password-field fieldId="currentPassword" label="Mot de passe actuel" autocomplete="current-password" [error]="passwordForm.errors().currentPassword" [value]="passwordForm.values().currentPassword" (valueChange)="passwordForm.set('currentPassword', $event)" />
+            <div class="pair">
+              <div>
+                <mtr-password-field fieldId="newPassword" label="Nouveau mot de passe" autocomplete="new-password" [hint]="passwordHint" [error]="passwordForm.errors().newPassword" [value]="passwordForm.values().newPassword" (valueChange)="passwordForm.set('newPassword', $event)" />
+                <mtr-password-strength-hint [password]="passwordForm.values().newPassword" />
+              </div>
+              <div>
+                <mtr-password-field fieldId="confirmPassword" label="Le même, une seconde fois" autocomplete="new-password" [error]="passwordForm.errors().confirmPassword" [value]="passwordForm.values().confirmPassword" (valueChange)="passwordForm.set('confirmPassword', $event)" />
+                @if (match() !== null && !passwordForm.errors().confirmPassword) {
+                  <span class="k-hint" [class.up]="match()">{{ match() ? 'Identiques' : 'Pas encore identiques' }}</span>
+                }
+              </div>
+            </div>
+            @if (mfaEnabled()) {
+              <mtr-form-field fieldId="changePasswordTotp" label="Code à 6 chiffres" inputmode="numeric" autocomplete="one-time-code" [maxlength]="6" [error]="passwordForm.errors().totpCode" [value]="passwordForm.values().totpCode" (valueChange)="passwordForm.set('totpCode', $event)" />
+            }
+            <span class="k-hint">Vos autres appareils seront déconnectés.</span>
+            <button type="submit" class="k-cta" [disabled]="passwordForm.submitting()">{{ passwordForm.submitting() ? 'Changement…' : 'Changer le mot de passe' }}</button>
+          </form>
+        </div>
+      </section>
+
+      <mtr-two-step [enabled]="mfaEnabled()" [changed]="refreshUser">
+        <button type="button" class="k-pill stop" (click)="openDialog('disableMfa')">Désactiver</button>
+      </mtr-two-step>
+
+      <section class="k-card" aria-labelledby="email-title">
+        <header class="k-cardHead"><h2 id="email-title">Adresse e-mail</h2></header>
+        <div class="body">
+          <p class="muted">Un lien part à la nouvelle adresse et un avis à l'ancienne. Rien ne change avant l'ouverture du lien, qui vous déconnecte partout.</p>
+          <form (submit)="onEmailChange($event)" novalidate>
+            <div class="pair">
+              <mtr-form-field fieldId="newEmail" label="Nouvelle adresse" type="email" autocomplete="email" [error]="emailForm.errors().newEmail" [value]="emailForm.values().newEmail" (valueChange)="emailForm.set('newEmail', $event)" />
+              <mtr-password-field fieldId="emailPassword" label="Votre mot de passe" autocomplete="current-password" [error]="emailForm.errors().password" [value]="emailForm.values().password" (valueChange)="emailForm.set('password', $event)" />
+            </div>
+            @if (mfaEnabled()) {
+              <mtr-form-field fieldId="emailTotp" label="Code à 6 chiffres" inputmode="numeric" autocomplete="one-time-code" [maxlength]="6" [error]="emailForm.errors().totpCode" [value]="emailForm.values().totpCode" (valueChange)="emailForm.set('totpCode', $event)" />
+            }
+            <button type="submit" class="k-pill" [disabled]="emailForm.submitting()">{{ emailForm.submitting() ? 'Envoi…' : 'Envoyer le lien' }}</button>
+          </form>
+        </div>
+      </section>
+    </div>
+
+    <aside class="column">
+      <section class="k-card" aria-labelledby="checks-title">
+        <header class="k-cardHead"><h2 id="checks-title">Où en est votre compte</h2></header>
+        <ul class="checks">
+          <li [class.ok]="u.emailVerified">
+            <svg mtrIcon [name]="u.emailVerified ? 'check' : 'alert'" [size]="20" />
+            <span>{{ u.emailVerified ? 'Adresse vérifiée' : 'Adresse à vérifier' }}</span>
+            <span class="faint">{{ u.email }}</span>
+            @if (!u.emailVerified) {
+              <a routerLink="/resend-verification">Recevoir un lien</a>
+            }
+          </li>
+          <li [class.ok]="u.mfaEnabled">
+            <svg mtrIcon [name]="u.mfaEnabled ? 'check' : 'alert'" [size]="20" />
+            <span>{{ u.mfaEnabled ? 'Connexion en deux étapes' : 'Une seule étape à la connexion' }}</span>
+            <span class="faint">{{ u.mfaEnabled ? 'Mot de passe et code du téléphone' : 'Le mot de passe suffit pour entrer' }}</span>
+          </li>
+          <li class="ok">
+            <svg mtrIcon name="sessions" [size]="20" />
+            <span>{{ sessionSummary() }}</span>
+            <span class="faint">Dernière connexion {{ lastSeen() }}</span>
+            <a routerLink="/settings/sessions">Voir les appareils</a>
+          </li>
+        </ul>
+      </section>
+
+      <section class="k-card" aria-labelledby="data-title">
+        <header class="k-cardHead"><h2 id="data-title">Vos données</h2></header>
+        <div class="body">
+          <p class="muted">Un fichier avec tout ce que la plateforme garde sur vous : profil, sessions, comptes, ordres, relevé bancaire, conversations, commentaires, progression. Les secrets n'y sont pas.</p>
+          <p class="faint">Conservation : sessions, 6 mois après leur fin ; journal de sécurité, 1 an ; le reste, tant que le compte existe.</p>
+          <button type="button" class="k-pill" (click)="openDialog('export')">Exporter mes données</button>
+        </div>
+      </section>
+
+      <section class="k-card danger" aria-labelledby="closing-title">
+        <header class="k-cardHead"><h2 id="closing-title">Fermer le compte</h2></header>
+        <div class="body">
+          <p class="muted"><strong>Désactiver</strong> bloque la connexion ; seul un administrateur peut la rouvrir.</p>
+          <p class="muted"><strong>Supprimer</strong> efface aussitôt vos données personnelles, sans retour. Vos opérations de jeu restent, sans lien avec vous, car d'autres joueurs y ont pris part.</p>
+          <div class="row">
+            <button type="button" class="k-pill" (click)="openDialog('deactivate')">Désactiver</button>
+            <button type="button" class="k-pill stop" (click)="openDialog('delete')">Supprimer</button>
+          </div>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <ng-template #identity let-recovery="recovery">
+    <mtr-step-up-fields [idPrefix]="dialog() ?? 'dialog'" [mfaEnabled]="mfaEnabled()" [values]="stepUp.values()" (changed)="stepUp.patch($event)" [allowRecoveryCode]="recovery" />
+  </ng-template>
+
+  <mtr-confirm-dialog [open]="dialog() === 'disableMfa'" heading="Désactiver la connexion en deux étapes ?" description="Le mot de passe suffira de nouveau pour entrer. Vos autres appareils seront déconnectés." confirmLabel="Désactiver" [danger]="true" [busy]="busyDialog()" [error]="dialogError()" [hasFields]="true" (cancelled)="closeDialog()" (confirmed)="runDialogAction()">
+    <ng-container [ngTemplateOutlet]="identity" [ngTemplateOutletContext]="{ recovery: true }" />
+  </mtr-confirm-dialog>
+  <mtr-confirm-dialog [open]="dialog() === 'export'" heading="Exporter vos données ?" description="Confirmez que c'est bien vous : le fichier contient toutes vos données personnelles." confirmLabel="Télécharger" [busy]="busyDialog()" [error]="dialogError()" [hasFields]="true" (cancelled)="closeDialog()" (confirmed)="runDialogAction()">
+    <ng-container [ngTemplateOutlet]="identity" [ngTemplateOutletContext]="{ recovery: false }" />
+  </mtr-confirm-dialog>
+  <mtr-confirm-dialog [open]="dialog() === 'deactivate'" heading="Désactiver ce compte ?" description="Vous serez déconnecté partout et ne pourrez plus entrer avant qu'un administrateur ne rouvre l'accès." confirmLabel="Désactiver" [danger]="true" [busy]="busyDialog()" [error]="dialogError()" [hasFields]="true" (cancelled)="closeDialog()" (confirmed)="runDialogAction()">
+    <ng-container [ngTemplateOutlet]="identity" [ngTemplateOutletContext]="{ recovery: false }" />
+  </mtr-confirm-dialog>
+  <mtr-confirm-dialog [open]="dialog() === 'delete'" heading="Supprimer ce compte ?" description="Vos données personnelles sont effacées aussitôt et le compte ne pourra plus servir. Pensez à les exporter avant." confirmLabel="Supprimer" [danger]="true" [busy]="busyDialog()" [error]="dialogError()" [hasFields]="true" (cancelled)="closeDialog()" (confirmed)="runDialogAction()">
+    <ng-container [ngTemplateOutlet]="identity" [ngTemplateOutletContext]="{ recovery: false }" />
+    <mtr-form-field fieldId="deleteConfirmation" label="Écrivez SUPPRIMER pour confirmer" autocomplete="off" [value]="deleteConfirmation()" (valueChange)="deleteConfirmation.set($event)" />
+  </mtr-confirm-dialog>
+}

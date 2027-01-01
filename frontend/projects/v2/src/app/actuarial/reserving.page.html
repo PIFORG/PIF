@@ -1,0 +1,329 @@
+<header class="k-top">
+  <div class="k-who">
+    <div class="k-account">
+      <h1>Estimer les provisions</h1>
+    </div>
+  </div>
+</header>
+<mtr-actuarial-nav />
+
+@if (loadError(); as e) {
+  <p class="k-banner notice" data-tone="neg" role="alert">{{ e }}</p>
+}
+
+<div class="k-layout">
+  <div class="main">
+    <section class="k-card" aria-labelledby="re-head" [class.old]="busy() || outdated()">
+      <div class="k-tabs" role="group" aria-label="Portefeuille d'exemple">
+        @for (x of catalogue()?.examples ?? []; track x.id) {
+          <button type="button" class="k-switch" [attr.aria-pressed]="exampleId() === x.id" (click)="choose(x.id)">{{ x.name }}</button>
+        }
+      </div>
+      <div class="head">
+        <div aria-live="polite">
+          <h2 id="re-head" class="muted">Reste à payer</h2>
+          @if (estimate(); as e) {
+            <p class="big num">{{ dt(e.totals.unpaid) }}</p>
+          } @else {
+            <p class="big muted">{{ refusal() ? 'Non calculable' : 'Calcul…' }}</p>
+          }
+          @if (refusal(); as why) {
+            <p class="faint">{{ why }}</p>
+          }
+        </div>
+        @if (results(); as r) {
+          <dl class="returns">
+            <div><dt>Déjà payé</dt><dd class="num">{{ dt(r.reserves.totals.paid) }}</dd></div>
+            @if (estimate(); as e) {
+              <div><dt>Coût final estimé</dt><dd class="num">{{ dt(e.totals.ultimate) }}</dd></div>
+            }
+            @if (r.reserves.totals.caseReserve !== null) {
+              <div><dt>Déjà provisionné par dossier</dt><dd class="num">{{ dt(r.reserves.totals.caseReserve) }}</dd></div>
+            }
+          </dl>
+        }
+      </div>
+      @if (error(); as e) {
+        <p class="k-error say" role="alert">{{ e }}</p>
+      }
+      @for (e of errorList(); track e) {
+        <p class="k-error say" role="alert">{{ e }}</p>
+      }
+
+      <div class="k-tabs" role="group" aria-label="Triangle montré">
+        @for (g of grids; track g.id) {
+          <button type="button" class="k-switch" [attr.aria-pressed]="grid() === g.id" (click)="showGrid(g.id)">{{ g.label }}</button>
+        }
+      </div>
+      <div class="body">
+        @if (table(); as t) {
+          <div class="tableBox" tabindex="0" role="region" aria-label="Triangle des sinistres">
+            <table class="triangle num">
+              <thead>
+                <tr>
+                  <th scope="col">Accidents de</th>
+                  @for (c of t.columns; track c) {
+                    <th scope="col">{{ grid() === 'factors' ? c + ' → ' + (c + 1) : 'An ' + c }}</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (r of t.rows; track r.year; let i = $index) {
+                  <tr>
+                    <th scope="row">{{ r.year }}</th>
+                    @for (c of r.cells; track $index; let j = $index) {
+                      <td [class.estimated]="c.estimated" [style.--heat.%]="c.heat * 0.7">
+                        @if (editable()) {
+                          <button type="button" [attr.aria-pressed]="picked()?.row === i && picked()?.col === j" [attr.aria-label]="'Accidents de ' + r.year + ', année ' + (j + 1) + ' : ' + c.text + '. Modifier'" (click)="pick(i, j)">{{ c.text }}</button>
+                        } @else {
+                          {{ c.text }}
+                        }
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else if (grid() === 'incurred') {
+          <p class="k-empty">Ce portefeuille n'a pas de provisions par dossier.</p>
+        }
+        @if (edited(); as c) {
+          <div class="row">
+            <label for="re-cell">Accidents de {{ c.year }}, total après {{ c.col + 1 }} an{{ c.col ? 's' : '' }}</label>
+            <span class="k-field"><input id="re-cell" class="num" inputmode="decimal" placeholder="Montant manquant" [value]="c.value" (input)="editCell($any($event.target).value)" /><span class="faint">DT</span></span>
+          </div>
+        }
+        <p class="k-hint">
+          @switch (grid()) {
+            @case ('increments') { Ce qui s'est ajouté chaque année, en dinars{{ scale() > 1 ? ' (milliers)' : '' }}. }
+            @case ('factors') { Combien le total est multiplié d'une année à la suivante. }
+            @case ('projected') { En pointillé : ce que la méthode estime. }
+            @default { Total cumulé après chaque année{{ scale() > 1 ? ', en milliers de dinars' : ', en dinars' }}. Cliquez sur un montant pour le changer. }
+          }
+        </p>
+        @if (!exampleId()) {
+          <button type="button" class="k-pill go" (click)="backToExample()">Revenir à l'exemple</button>
+        }
+      </div>
+    </section>
+
+    @if (results(); as r) {
+      @if (r.warnings.length) {
+        <section class="k-card" aria-labelledby="re-warn">
+          <div class="k-cardHead"><h2 id="re-warn">À vérifier</h2></div>
+          <div class="body"><ul class="list">@for (w of r.warnings; track w.code) { <li>{{ w.message }}</li> }</ul></div>
+        </section>
+      }
+
+      <section class="k-card" aria-label="Résultats" [class.old]="busy() || outdated()">
+        <div class="k-tabs" role="group" aria-label="Ce qui est montré">
+          @for (d of details; track d.id) {
+            <button type="button" class="k-switch" [attr.aria-pressed]="detail() === d.id" (click)="detail.set(d.id)">{{ d.label }}</button>
+          }
+        </div>
+        <div class="body">
+          @switch (detail()) {
+            @case ('years') {
+              <ul class="lineTable">
+                @for (o of byYear(); track o.origin) {
+                  <li>
+                    <span>Accidents de {{ o.origin }}</span>
+                    <span class="bar" aria-hidden="true"><i [style.left.%]="0" [style.width.%]="o.paidWidth"></i><i class="cyan" [style.left.%]="o.paidWidth" [style.width.%]="o.leftWidth"></i></span>
+                    <span class="num">{{ dt(o.unpaid) }}</span>
+                  </li>
+                } @empty {
+                  <li class="muted">{{ refusal() }}</li>
+                }
+              </ul>
+              @if (estimate(); as e) {
+                <div class="tableBox" tabindex="0" role="region" aria-label="Provisions par année d'accident">
+                  <table class="k-table">
+                    <thead><tr><th scope="col">Accidents de</th><th scope="col" class="r">Primes</th><th scope="col" class="r">Payé</th><th scope="col" class="r">Provisionné par dossier</th><th scope="col" class="r">Coût final</th><th scope="col" class="r">Reste à payer</th><th scope="col" class="r">IBNR</th></tr></thead>
+                    <tbody>
+                      @for (o of r.reserves.origins; track o.origin; let i = $index) {
+                        @let y = e.origins[i];
+                        <tr><th scope="row">{{ o.origin }}</th><td class="r num">{{ dt(o.premium) }}</td><td class="r num">{{ dt(o.paid) }}</td><td class="r num">{{ dt(o.caseReserve) }}</td><td class="r num">{{ dt(y.ultimate) }}</td><td class="r num" [class.down]="y.unpaid < 0">{{ dt(y.unpaid) }}</td><td class="r num" [class.down]="(y.ibnr ?? 0) < 0">{{ dt(y.ibnr) }}</td></tr>
+                      }
+                      <tr><th scope="row"><strong>Total</strong></th><td class="r num">{{ dt(r.reserves.totals.premium) }}</td><td class="r num">{{ dt(r.reserves.totals.paid) }}</td><td class="r num">{{ dt(r.reserves.totals.caseReserve) }}</td><td class="r num">{{ dt(e.totals.ultimate) }}</td><td class="r num"><strong>{{ dt(e.totals.unpaid) }}</strong></td><td class="r num">{{ dt(e.totals.ibnr) }}</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <p class="k-hint">{{ r.reconciliation.holds ? 'Comptes rapprochés' : 'Comptes non rapprochés' }}</p>
+              }
+            }
+            @case ('when') {
+              @if (payments(); as p) {
+                <ul class="lineTable">
+                  @for (x of p.rows; track x.label) {
+                    <li>
+                      <span>{{ x.label }}</span>
+                      <span class="bar" aria-hidden="true"><i class="cyan" [style.width.%]="x.width"></i></span>
+                      <span class="num">{{ dt(x.value) }}<span class="faint free">{{ rate(x.share, 0) }} payé</span></span>
+                    </li>
+                  }
+                </ul>
+              }
+            }
+            @case ('methods') {
+              <ul class="lineTable">
+                @for (m of compared(); track m.id) {
+                  <li>
+                    <span>{{ m.label }}</span>
+                    <span class="bar" aria-hidden="true"><i [class.cyan]="m.id === method()" [style.width.%]="m.width"></i></span>
+                    <span class="num">{{ m.unpaid === null ? '—' : dt(m.unpaid) }}@if (m.unpaid !== null) {<span class="faint free">coût final {{ dt(m.ultimate) }}, IBNR {{ dt(m.ibnr) }}</span>}</span>
+                  </li>
+                  @if (m.reason) {
+                    <li class="k-hint">{{ m.reason }}</li>
+                  }
+                }
+              </ul>
+              @if (r.paidVsIncurred; as p) {
+                <h3>Chain ladder : paiements contre survenus</h3>
+                <div class="tableBox" tabindex="0" role="region" aria-label="Paiements contre survenus">
+                  <table class="k-table">
+                    <thead><tr><th scope="col">Accidents de</th><th scope="col" class="r">D'après les paiements</th><th scope="col" class="r">D'après les survenus</th><th scope="col" class="r">Écart</th></tr></thead>
+                    <tbody>
+                      @for (o of p.origins; track o.origin) {
+                        <tr><th scope="row">{{ o.origin }}</th><td class="r num">{{ dt(o.paidUltimate) }}</td><td class="r num">{{ dt(o.incurredUltimate) }}</td><td class="r num">{{ rate(o.relativeDifference) }}</td></tr>
+                      }
+                      <tr><th scope="row"><strong>Total</strong></th><td class="r num">{{ dt(p.totals.paidUltimate) }}</td><td class="r num">{{ dt(p.totals.incurredUltimate) }}</td><td class="r num">{{ rate(p.totals.relativeDifference) }}</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              }
+            }
+            @case ('factors') {
+              @if (chain(); as c) {
+                <div class="tableBox" tabindex="0" role="region" aria-label="Facteurs de développement">
+                  <table class="k-table">
+                    <thead><tr><th scope="col">Passage</th><th scope="col" class="r">Couples</th><th scope="col" class="r">Pondérée</th><th scope="col" class="r">Simple</th><th scope="col" class="r">Le plus bas, le plus haut</th><th scope="col" class="r">Utilisé</th><th scope="col" class="r">Votre choix</th><th scope="col" class="r">Cumulé jusqu'à la fin</th><th scope="col" class="r">Déjà connu</th></tr></thead>
+                    <tbody>
+                      @for (f of c.factors; track f.from; let i = $index) {
+                        <tr>
+                          <th scope="row">An {{ f.from }} → {{ f.to }}</th>
+                          <td class="r num muted">{{ f.pairs }}</td>
+                          <td class="r num">{{ f.volumeWeighted === null ? '—' : decimal(f.volumeWeighted, 4) }}</td>
+                          <td class="r num">{{ f.simpleAverage === null ? '—' : decimal(f.simpleAverage, 4) }}</td>
+                          <td class="r num muted">{{ f.min === null || f.max === null ? '—' : decimal(f.min, 3) + ' à ' + decimal(f.max, 3) }}</td>
+                          <td class="r num"><strong>{{ decimal(f.selected, 4) }}</strong></td>
+                          <td class="r"><input class="own num" inputmode="decimal" [attr.aria-label]="'Votre facteur de l’année ' + f.from + ' à ' + f.to" placeholder="auto" [value]="(chosenFactors()[i] ?? '').replace('.', ',')" (change)="factor(i, $any($event.target).value)" /></td>
+                          <td class="r num">{{ decimal(c.cdf[i], 4) }}</td>
+                          <td class="r num">{{ rate(c.percentDeveloped[i]) }}</td>
+                        </tr>
+                      }
+                      <tr><th scope="row">Queue, ensuite</th><td></td><td></td><td></td><td></td><td class="r num"><strong>{{ decimal(c.tail, 4) }}</strong></td><td></td><td class="r num">{{ decimal(c.cdf[c.cdf.length - 1], 4) }}</td><td class="r num">{{ rate(c.percentDeveloped[c.percentDeveloped.length - 1]) }}</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <button type="button" class="k-pill go" (click)="clearSelections(basis())">Tout remettre en automatique</button>
+                @if (pattern(); as p) {
+                  <h3>Part du coût final déjà connue, année après année</h3>
+                  <figure mtr-line-chart [series]="p.series" [summary]="p.summary" [formatY]="wholeRate" [yMin]="0" [xLabels]="p.ends" [pointLabels]="p.labels" [height]="200"></figure>
+                }
+              }
+            }
+            @case ('whatif') {
+              @let w = whatIf();
+              <ul class="lineTable">
+                @for (s of w.rows; track s.id) {
+                  <li>
+                    <span>{{ s.label }}</span>
+                    <mtr-gap-bar [value]="s.change ?? 0" [low]="w.low" [high]="w.high" />
+                    <span class="num">{{ s.change === null ? '—' : signedDt(s.change) }}</span>
+                  </li>
+                  @if (s.note) {
+                    <li class="k-hint">{{ s.note }}</li>
+                  }
+                }
+              </ul>
+              <h3>Un facteur à la fois, augmenté de 1 %</h3>
+              <dl class="k-lines flat">
+                @for (x of oneFactor(); track x.from) {
+                  <div><dt>An {{ x.from }} → {{ x.to }}</dt><dd class="num">{{ signedDt(x.change) }}</dd></div>
+                }
+              </dl>
+            }
+            @case ('help') {
+              <ul class="list">
+                <li><strong>Survenus</strong> : ce qui est payé, plus ce que les gestionnaires ont mis de côté dossier par dossier.</li>
+                <li><strong>IBNR</strong> : ce qui manque aux survenus, pour des accidents pas encore déclarés ou mal évalués.@if (estimate()?.totals?.ibnr; as x) { Ici {{ dt(x) }}. }</li>
+                <li><strong>Chain ladder</strong> : les années récentes évolueront comme les anciennes.</li>
+                <li><strong>Ratio attendu</strong> : on part de la prime et d'un ratio choisi, sans regarder le triangle.</li>
+                <li><strong>Bornhuetter-Ferguson</strong> : un mélange des deux, plus stable pour les années toutes récentes.</li>
+                <li><strong>Facteur de queue</strong> : ce qui sera encore payé après la dernière année du triangle.</li>
+                <li>Les montants ne sont pas actualisés et n'ont pas de marge de prudence : ce n'est pas une provision réglementaire.</li>
+              </ul>
+            }
+          }
+        </div>
+      </section>
+    }
+
+    <section class="k-card" aria-labelledby="re-runs">
+      <div class="k-cardHead"><h2 id="re-runs">Vos calculs</h2></div>
+      <div class="body">
+        <form class="row" (submit)="save($event)">
+          <span class="k-field"><input aria-label="Nom du calcul" placeholder="Nom du calcul" maxlength="80" autocomplete="off" [value]="runName()" (input)="runName.set($any($event.target).value)" /></span>
+          <button type="submit" class="k-pill" [disabled]="!canSave() || !runName().trim()">Enregistrer</button>
+        </form>
+        @if (historyMessage(); as m) {
+          <p [class.k-error]="m.tone === 'error'" [class.up]="m.tone === 'ok'" role="status">{{ m.text }}</p>
+        }
+        <ul class="saved">
+          @for (x of history()?.runs ?? []; track x.id) {
+            <li>
+              <span>{{ x.label }}<span class="faint free">{{ x.originCount }} années, le {{ shortDate(x.createdAt) }}</span></span>
+              <button type="button" class="k-pill" (click)="loadRun(x)">Ouvrir</button>
+              <button type="button" class="k-pill" [attr.aria-label]="'Supprimer ' + x.label" (click)="deleteRun(x)">Supprimer</button>
+            </li>
+          } @empty {
+            <li class="muted">Aucun calcul enregistré.</li>
+          }
+        </ul>
+      </div>
+    </section>
+  </div>
+
+  <aside class="column">
+    <section class="k-card stay" aria-labelledby="re-form">
+      <div class="k-cardHead"><h2 id="re-form">Méthode</h2></div>
+      @if (form(); as f) {
+        <div class="fields">
+          <div class="choices" role="group" aria-label="Méthode">
+            @for (m of methods(); track m.id) {
+              <button type="button" class="k-switch" [attr.aria-pressed]="method() === m.id" (click)="setMethod(m.id)">{{ m.label }}</button>
+            }
+          </div>
+          <h3>Facteurs</h3>
+          <div class="switches" role="group" aria-label="Moyenne des facteurs">
+            @for (a of averages; track a.id) {
+              <button type="button" class="k-switch" [attr.aria-pressed]="f.average === a.id" (click)="set('average', a.id)">{{ a.label }}</button>
+            }
+          </div>
+          @if (f.average === 'LATEST_DIAGONALS') {
+            <mtr-slider-field fieldId="re-latest" label="Nombre d'années gardées" [value]="f.latestDiagonals" [min]="1" [max]="f.selectedPaid.length" [error]="errors()['latestDiagonals']" (changed)="set('latestDiagonals', $event)" />
+          }
+          <mtr-slider-field fieldId="re-tail-paid" label="Queue, paiements" [value]="f.tailPaid" [min]="0.9" [max]="1.5" [step]="0.005" hint="1 : plus rien après la dernière année." [error]="errors()['tailPaid']" (changed)="set('tailPaid', $event)" />
+          @if (f.incurred.trim()) {
+            <mtr-slider-field fieldId="re-tail-incurred" label="Queue, survenus" [value]="f.tailIncurred" [min]="0.9" [max]="1.5" [step]="0.005" [error]="errors()['tailIncurred']" (changed)="set('tailIncurred', $event)" />
+          }
+          <mtr-slider-field fieldId="re-ratio" label="Sinistres sur primes attendus" unit="%" [value]="f.lossRatioPct" [min]="20" [max]="150" [step]="1" hint="Sert au ratio attendu et à Bornhuetter-Ferguson." [error]="errors()['lossRatioPct']" (changed)="set('lossRatioPct', $event)" />
+        </div>
+        <details>
+          <summary>Coller vos données</summary>
+          <div class="fields">
+            <label class="k-label" for="re-first">Première année</label>
+            <span class="k-field"><input id="re-first" class="num" inputmode="numeric" [value]="f.firstOrigin" (change)="set('firstOrigin', $any($event.target).value)" /></span>
+            <label class="k-label" for="re-paid">Paiements cumulés</label>
+            <textarea id="re-paid" class="paste num" rows="6" spellcheck="false" [value]="f.paid" (change)="set('paid', $any($event.target).value)"></textarea>
+            <label class="k-label" for="re-incurred">Survenus cumulés</label>
+            <textarea id="re-incurred" class="paste num" rows="6" spellcheck="false" [value]="f.incurred" (change)="set('incurred', $any($event.target).value)"></textarea>
+            <label class="k-label" for="re-premiums">Primes de chaque année</label>
+            <textarea id="re-premiums" class="paste num" rows="2" spellcheck="false" [value]="f.premiums" (change)="set('premiums', $any($event.target).value)"></textarea>
+          </div>
+        </details>
+      }
+    </section>
+  </aside>
+</div>

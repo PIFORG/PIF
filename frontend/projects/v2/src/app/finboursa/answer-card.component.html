@@ -1,0 +1,126 @@
+@let a = answer();
+@if (status()) {
+  <p class="status" [attr.data-status]="a.status">{{ status() }}</p>
+}
+<mtr-reveal-text [text]="text()" [animate]="fresh()" (done)="ready.set(true)" />
+
+@if (ready()) {
+  <div class="rest" [class.enter]="fresh()">
+    @if (flags().length) {
+      <ul class="flags" aria-label="Points de vigilance">
+        @for (f of flags(); track $index) {
+          <li [attr.data-severity]="f.severity">
+            <svg mtrIcon [name]="f.severity === 'INFO' ? 'info' : 'alert'" [size]="18" />
+            <span><b>{{ severity[f.severity] }}.</b> {{ readable(f.message) }}</span>
+          </li>
+        }
+      </ul>
+    }
+
+    @if (a.clarification?.options?.length) {
+      <div class="options" role="group" [attr.aria-label]="a.clarification!.question">
+        @for (o of a.clarification!.options; track $index) {
+          <button type="button" class="option" (click)="choose.emit({ label: readable(o.label), message: o.message, context: o.context })">
+            {{ readable(o.label) }}
+            <svg mtrIcon name="chevron-right" [size]="16" />
+          </button>
+        }
+      </div>
+    }
+
+    @if (scenario(); as s) {
+      <section class="block">
+        <h4>
+          {{ s.label }}
+          @if (s.hypothetical) { <span class="k-tag">Hypothétique</span> }
+        </h4>
+        @switch (s.mode) {
+          @case ('shock') { <mtr-shock-simulator [rows]="s.rows" [start]="s.shock" [equity]="s.equity" [currency]="currency()" /> }
+          @case ('order') {
+            <mtr-order-simulator [startRows]="s.rows" [order]="s.order" [portfolioId]="s.portfolioId" [held]="s.held" [limit]="s.limit" [currency]="currency()" />
+          }
+          @default { <mtr-compare-rows [rows]="s.rows" [currency]="currency()" /> }
+        }
+        @if (s.assumptions.length) { <p class="k-hint">{{ s.assumptions.join(' ') }}</p> }
+      </section>
+    }
+
+    @if (chart(); as c) {
+      <section class="block">
+        <h4>{{ readable(c.title) }}</h4>
+        <mtr-answer-chart [chart]="c" [pickable]="byShare()" (ask)="ask.emit($event)" />
+      </section>
+    }
+
+    @if (a.evidence.length) {
+      <section class="block figures">
+        <h4>Les chiffres</h4>
+        @if (kinds().length > 1) {
+          <div class="kinds" role="group" aria-label="Nature des chiffres">
+            @for (k of kinds(); track k.kind) {
+              <button type="button" [attr.data-kind]="k.kind" [attr.aria-pressed]="kind() === k.kind" (click)="kind.set(kind() === k.kind ? null : k.kind)">
+                <i></i>{{ k.label }} <span class="num">{{ k.count }}</span>
+              </button>
+            }
+          </div>
+        }
+        <div class="tiles">
+          @for (f of shown(); track f.id) {
+            <button
+              type="button"
+              class="tile"
+              [class.wide]="f.wide"
+              [attr.data-kind]="f.kind"
+              [attr.aria-expanded]="opened() === f.id"
+              (click)="opened.set(opened() === f.id ? null : f.id)"
+            >
+              <span class="label"><i aria-hidden="true"></i>{{ f.label }}</span>
+              <strong class="num">{{ f.value }}</strong>
+              @if (opened() === f.id) {
+                <small>{{ f.kindLabel }}@if (f.source) { · {{ f.source }} }</small>
+              }
+            </button>
+          }
+        </div>
+        @if (hidden() > 0) {
+          <button type="button" class="more" (click)="allFigures.set(true)">
+            {{ hidden() === 1 ? 'Voir le chiffre restant' : 'Voir les ' + hidden() + ' autres chiffres' }}
+          </button>
+        }
+      </section>
+    }
+
+    @if (questions().length || links().length) {
+      <div class="next">
+        @for (q of questions(); track $index) {
+          <button type="button" class="k-pill" (click)="action.emit(q)">{{ readable(q.label) }}</button>
+        }
+        @for (l of links(); track $index) {
+          <button type="button" class="k-pill go" (click)="action.emit(l)">{{ readable(l.label) }} <svg mtrIcon name="arrow-right" [size]="16" /></button>
+        }
+      </div>
+    }
+
+    @if (hasProvenance()) {
+      <button type="button" class="more" [attr.aria-expanded]="provenance()" (click)="provenance.set(!provenance())">
+        {{ provenance() ? 'Masquer la provenance' : "D'où vient cette réponse ?" }}
+      </button>
+      @if (provenance()) {
+        <div class="provenance">
+          @if (day()) { <p>Données au {{ day() }}.</p> }
+          @for (s of a.sources; track $index) {
+            <p><b>{{ s.module }}</b> : {{ s.method }}@if (s.provenance?.['description']) {. {{ s.provenance!['description'] }}}</p>
+          }
+          @for (l of a.limitations; track $index) { <p>{{ readable(l) }}</p> }
+          @if (a.routing; as r) {
+            <p>
+              Question comprise par
+              {{ r.classifier === 'ollama' ? 'le modèle local ' + r.model + ' (' + r.latencyMs + ' ms)' : 'les règles de Finboursa' }}@if (r.fallbackReason) {. {{ r.fallbackReason }}}
+            </p>
+          }
+          @if (a.toolsUsed.length) { <p class="faint">Moteurs consultés : {{ a.toolsUsed.join(', ') }}</p> }
+        </div>
+      }
+    }
+  </div>
+}

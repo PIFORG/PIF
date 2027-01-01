@@ -1,0 +1,78 @@
+@if (user(); as u) {
+  <header class="k-top">
+    <div class="k-who">
+      <span class="k-avatar" aria-hidden="true">{{ initials() }}</span>
+      <div class="k-account">
+        <h1>{{ u.firstName }} {{ u.lastName }}</h1>
+        <span class="faint">Membre depuis le {{ since() }}</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="k-layout">
+    <div class="main">
+      <section class="k-card" aria-labelledby="identity-title">
+        <header class="k-cardHead"><h2 id="identity-title">Votre profil</h2></header>
+        <div class="body">
+          <mtr-form-error [message]="error()" />
+          <mtr-form-success [message]="success()" />
+          <form (submit)="onSubmit($event)" novalidate>
+            <div class="pair">
+              <mtr-form-field fieldId="firstName" label="Prénom" autocomplete="given-name" [error]="errors().firstName" [value]="form().firstName" (valueChange)="setText('firstName', $event)" />
+              <mtr-form-field fieldId="lastName" label="Nom" autocomplete="family-name" [error]="errors().lastName" [value]="form().lastName" (valueChange)="setText('lastName', $event)" />
+            </div>
+            <fieldset>
+              <legend>Niveau</legend>
+              <div class="levels">
+                @for (l of levels; track l.id) {
+                  <label>
+                    <input type="radio" name="experienceLevel" [value]="l.id" [checked]="form().experienceLevel === l.id" (change)="setText('experienceLevel', l.id)" />
+                    <strong>{{ l.label }}</strong>
+                  </label>
+                }
+              </div>
+            </fieldset>
+            <button type="submit" class="k-cta" [disabled]="submitting() || !changed()">{{ submitting() ? 'Enregistrement…' : 'Enregistrer' }}</button>
+          </form>
+        </div>
+      </section>
+
+      <section class="k-card" aria-labelledby="display-title">
+        <header class="k-cardHead"><h2 id="display-title">Affichage</h2></header>
+        <div class="body">
+          <label class="toggle">
+            <span>Thème clair</span>
+            <input type="checkbox" role="switch" [checked]="theme.theme() === 'light'" (change)="theme.set($any($event.target).checked ? 'light' : 'dark')" />
+          </label>
+          <label class="toggle">
+            <span>Réduire les animations</span>
+            <input type="checkbox" role="switch" [checked]="form().reduceMotion" (change)="applyDisplay('reduceMotion', $any($event.target).checked)" />
+          </label>
+          <label class="toggle">
+            <span>Contraste élevé</span>
+            <input type="checkbox" role="switch" [checked]="form().highContrast" (change)="applyDisplay('highContrast', $any($event.target).checked)" />
+          </label>
+        </div>
+      </section>
+    </div>
+
+    <aside class="column">
+      <section class="k-card" aria-labelledby="account-title">
+        <header class="k-cardHead"><h2 id="account-title">Compte</h2></header>
+        <dl class="k-lines">
+          <div><dt>E-mail</dt><dd>{{ u.emailVerified ? 'vérifié' : 'à vérifier' }}</dd></div>
+          <div><dt>Connexion en deux étapes</dt><dd [class.up]="u.mfaEnabled">{{ u.mfaEnabled ? 'activée' : 'désactivée' }}</dd></div>
+          <div><dt>Dernière connexion</dt><dd>{{ lastSeen() }}</dd></div>
+        </dl>
+        <div class="foot row">
+          <a class="k-pill go" routerLink="/settings/security">Sécurité du compte</a>
+          @if (!u.emailVerified) {
+            <a routerLink="/resend-verification">Recevoir un lien</a>
+          }
+        </div>
+      </section>
+      <mtr-level-card />
+      <mtr-sponsor-card />
+    </aside>
+  </div>
+}

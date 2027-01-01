@@ -1,0 +1,8 @@
+# Service vocal local de Finboursa (Python 3.10). PyTorch pour carte NVIDIA :
+#   pip install torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cu124
+coqui-tts==0.28.0
+transformers==5.20.2
+num2words==0.5.14
+faster-whisper==1.2.1
+fastapi==0.136.1
+uvicorn==0.46.0

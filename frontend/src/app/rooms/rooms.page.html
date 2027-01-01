@@ -1,0 +1,224 @@
+<div class="page-shell rm-hall">
+  <header class="rm-hero">
+    <p class="eyebrow">Quatre salles d’apprentissage</p>
+    <h1 class="rm-heroTitle">Choisissez votre porte</h1>
+    <p class="rm-heroLede">
+      Archive reconstitue les krachs. Arena oppose les joueurs sous des chocs et des rumeurs. Forecast prépare un scénario
+      à partir de votre profil. Direct ouvre la Bourse de New York au cours réel du moment — capital fictif
+      partout.
+    </p>
+  </header>
+
+  @if (error()) {
+    <p class="form-error-banner" role="alert">{{ error() }}</p>
+  }
+  @if (notice()) {
+    <p class="field-hint" role="status">{{ notice() }}</p>
+  }
+  @if (disclaimer()) {
+    <p class="field-hint">{{ disclaimer() }}</p>
+  }
+
+  <ul class="rm-doors" aria-label="Portes des salles">
+    @for (d of doors(); track d.id) {
+      <li>
+        <button
+          type="button"
+          class="rm-door"
+          [class.rm-door--active]="selectedKind() === d.id"
+          [attr.data-accent]="d.accent"
+          (click)="selectDoor(d.id)"
+        >
+          <span class="rm-doorEyebrow">{{ d.subtitle }}</span>
+          <span class="rm-doorTitle">{{ d.title }}</span>
+          <span class="rm-doorPromise">{{ d.promise }}</span>
+          <span class="rm-doorMeta">{{ d.durationHint }}</span>
+        </button>
+      </li>
+    }
+  </ul>
+
+  @if (selectedKind(); as kind) {
+    <section class="rm-enter" [attr.data-accent]="kind.toLowerCase()" aria-label="Configurer la salle">
+      <div class="rm-enterHead">
+        <h2>{{ kindLabel(kind) }}</h2>
+        <button type="button" class="btn btn-ghost btn-sm" (click)="clearDoor()">Changer de porte</button>
+      </div>
+
+      @if (kind === 'ARCHIVE') {
+        <p class="rm-enterLede">
+          Les vraies séances de la Bourse de Tunis, rejouées sur l'horloge de la salle avec les mêmes règles que le
+          bureau (seuils, réservation, fixing). Les épisodes sont mesurés dans nos données : les plus fortes baisses
+          de 2022 à 2026 et la réaction de Tunis à deux chocs mondiaux.
+        </p>
+        <div class="rm-archivePick" role="group" aria-label="Épisode Archive">
+          @for (c of crises(); track c.id) {
+            <label class="rm-chip" [class.rm-chip--on]="archiveMode() === c.id">
+              <input type="radio" name="archiveMode" [value]="c.id" [(ngModel)]="archiveMode" />
+              {{ c.title }}
+            </label>
+          }
+          <label class="rm-chip" [class.rm-chip--on]="archiveMode() === 'RANDOM'">
+            <input type="radio" name="archiveMode" value="RANDOM" [(ngModel)]="archiveMode" />
+            Crise surprise
+          </label>
+        </div>
+        <div class="rm-archivePick" role="group" aria-label="Durée d'une séance">
+          <span class="rm-paceLabel">Une séance dure</span>
+          @for (p of paces; track p.minutes) {
+            <label class="rm-chip" [class.rm-chip--on]="sessionMinutes() === p.minutes">
+              <input type="radio" name="sessionMinutes" [value]="p.minutes" [(ngModel)]="sessionMinutes" />
+              {{ p.label }}
+            </label>
+          }
+        </div>
+        <p class="rm-paceNote">
+          À 20 min, chaque période de 5 min de la séance dure environ 4 s : l'écran, rafraîchi toutes les 4 s, les
+          montre toutes. Les cours sont ceux de la vraie séance ; seul le temps de réaction change.
+        </p>
+        @if (crises().length) {
+          <ul class="rm-crisisStrip" aria-label="Catalogue des épisodes">
+            @for (c of crises(); track c.id) {
+              <li>
+                <strong>{{ c.title }}</strong>
+                <span>{{ c.startDate }} → {{ c.endDate }}</span>
+              </li>
+            }
+          </ul>
+        }
+      }
+
+      @if (kind === 'DIRECT') {
+        <p class="rm-enterLede">
+          Les 30 valeurs du Dow Jones et SPY au cours réel : la dernière transaction sur IEX, une bourse américaine dont
+          les données sont gratuites, lue toutes les 5 secondes. Fourchette d'un cent autour de ce cours, comme dans le
+          rejeu. Vos ordres ne déplacent pas le vrai marché : il ne vous voit pas. Ordres au marché seulement, pendant
+          la séance de New York (15 h 30 à 22 h à Tunis, 14 h 30 à 21 h quand New York est à l'heure d'été). Capital fixe en dollars, frais de la SEC sur les
+          ventes, classement entre joueurs.
+        </p>
+        <p class="rm-paceNote">
+          Bourse fermée : la salle garde vos positions au dernier cours réel. Le rejeu américain, lui, continue sur le
+          bureau avec un compte en dollars.
+        </p>
+      }
+
+      @if (kind === 'ARENA') {
+        <p class="rm-enterLede">
+          Compétition sur de vraies séances de la Bourse de Tunis, à partir d'une date tirée au hasard (la même pour
+          tous les joueurs de la salle). Des chocs frappent une action à la fréquence, à la taille et au sens mesurés
+          à la BVMT de 2022 à 2026, chacun avec une information à vérifier : fausse, non vérifiée ou communiquée.
+          Toujours labellisés « fiction pédagogique ».
+        </p>
+        <div class="rm-archivePick" role="group" aria-label="Durée d'une séance">
+          <span class="rm-paceLabel">Une séance dure</span>
+          @for (p of paces; track p.minutes) {
+            <label class="rm-chip" [class.rm-chip--on]="sessionMinutes() === p.minutes">
+              <input type="radio" name="sessionMinutes" [value]="p.minutes" [(ngModel)]="sessionMinutes" />
+              {{ p.label }}
+            </label>
+          }
+        </div>
+        <p class="rm-paceNote">
+          À 20 min, chaque période de 5 min de la séance dure environ 4 s : l'écran, rafraîchi toutes les 4 s, les
+          montre toutes. Les cours sont ceux de la vraie séance ; seul le temps de réaction change.
+        </p>
+      }
+
+      @if (kind === 'FORECAST') {
+        <p class="rm-enterLede">
+          Vous jouez seul. Le scénario vise la compétence où vos missions sont les plus faibles, et change à chaque
+          partie : le retenir par cœur ne sert à rien.
+        </p>
+      }
+
+      <div class="rm-enterActions">
+        @if (kind === 'ARCHIVE') {
+          <label class="field">
+            <span class="field-label">Comment jouer</span>
+            <select class="select" name="play" [(ngModel)]="play" [disabled]="busy()">
+              @for (p of plays; track p.id) {
+                <option [value]="p.id">{{ p.label }}</option>
+              }
+            </select>
+          </label>
+        }
+        @if (kind !== 'FORECAST' && !(kind === 'ARCHIVE' && play() === 'SOLO')) {
+          <label class="field">
+            <span class="field-label">Visibilité</span>
+            <select class="select" name="visibility" [(ngModel)]="visibility" [disabled]="busy()">
+              <option value="PUBLIC">Publique</option>
+              <option value="PRIVATE">Privée (code)</option>
+            </select>
+          </label>
+        }
+        <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="enterSelected()">
+          Entrer dans {{ kindLabel(kind) }}
+        </button>
+      </div>
+    </section>
+  }
+
+  <div class="rm-grid">
+    <section mtr-panel heading="Salles ouvertes" description="Rejoindre une session déjà créée.">
+      @if (rooms().length === 0) {
+        <div
+          mtr-empty-state
+          icon="challenge"
+          heading="Aucune salle ouverte"
+          description="Choisissez une porte ci-dessus pour ouvrir la première session."
+        ></div>
+      } @else {
+        <ul class="rm-list">
+          @for (r of rooms(); track r.id) {
+            <li class="rm-card">
+              <div>
+                <strong>{{ r.title }}</strong>
+                <div class="rm-meta">
+                  {{ statusLabel(r.status) }} · {{ kindLabel(r.roomKind) }} · {{ r.participantCount }}/{{ r.maxParticipants }}
+                  · {{ r.visibility === 'PRIVATE' ? 'Privée' : 'Publique' }}
+                </div>
+              </div>
+              <a class="btn btn-primary btn-sm" [routerLink]="['/rooms', r.id]">Ouvrir</a>
+            </li>
+          }
+        </ul>
+      }
+
+      <form class="rm-form" style="margin-top: 1rem" (ngSubmit)="join()">
+        <label class="field">
+          <span class="field-label">Code d’invitation</span>
+          <div class="rm-row">
+            <input class="input" name="code" [(ngModel)]="joinCode" placeholder="ABC123" [disabled]="busy()" />
+            <button type="submit" class="btn btn-secondary" [disabled]="busy() || !joinCode().trim()">Rejoindre</button>
+          </div>
+        </label>
+      </form>
+    </section>
+
+    <aside class="rm-side">
+      <section mtr-panel heading="Parcours" description="Ordre recommandé pour progresser.">
+        <div class="rm-steps" aria-label="Parcours">
+          @for (s of steps(); track s) {
+            <span>{{ s }}</span>
+          }
+        </div>
+      </section>
+      <section mtr-panel heading="Trois soldes distincts" description="Toujours visibles dans la session.">
+        <div class="rm-balances">
+          <div class="rm-balance">
+            <strong>Capital fictif</strong>
+            <p class="rm-meta">Trésorerie + positions − dette. Les points convertis sont des apports, pas du rendement.</p>
+          </div>
+          <div class="rm-balance">
+            <strong>Points</strong>
+            <p class="rm-meta">Gagnés en réussissant des missions, vérifiés par le serveur. 1 point = 5 DT fictifs.</p>
+          </div>
+          <div class="rm-balance">
+            <strong>Crédit virtuel</strong>
+            <p class="rm-meta">Emprunt fictif = dette. Ce n’est jamais un gain.</p>
+          </div>
+        </div>
+      </section>
+    </aside>
+  </div>
+</div>

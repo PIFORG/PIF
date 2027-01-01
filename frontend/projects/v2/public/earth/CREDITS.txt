@@ -1,0 +1,6 @@
+land_ocean_ice_2048.jpg
+"Blue Marble: Land Surface, Ocean Color and Sea Ice". NASA Goddard Space Flight Center.
+Image: Reto Stöckli. Enhancements: Robert Simmon. Data: MODIS science teams.
+Source: https://commons.wikimedia.org/wiki/File:Land_ocean_ice_2048.jpg
+(original: http://visibleearth.nasa.gov/view.php?id=57730)
+Licence given on that page: CC BY-SA 3.0. File used unchanged.

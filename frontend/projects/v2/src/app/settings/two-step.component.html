@@ -1,0 +1,71 @@
+<section class="k-card" aria-labelledby="mfa-title">
+  <header class="k-cardHead">
+    <h2 id="mfa-title">Connexion en deux étapes</h2>
+    <span class="k-tag">{{ enabled() ? 'activée' : 'désactivée' }}</span>
+  </header>
+  <div class="body">
+    <mtr-form-error [message]="error()" />
+    <mtr-form-success [message]="success()" />
+
+    @if (recoveryCodes(); as codes) {
+      <div class="k-banner" data-tone="amber" role="status">
+        <span>Gardez ces codes maintenant : ils ne seront plus affichés. Chacun sert une fois, si vous perdez votre téléphone. Les anciens ne marchent plus.</span>
+      </div>
+      <ul class="codes" aria-label="Codes de récupération">
+        @for (code of codes; track code) {
+          <li><code>{{ code }}</code></li>
+        }
+      </ul>
+      <div class="row">
+        <button type="button" class="k-pill" (click)="copy('codes', codes.join('\n'))">{{ copied() === 'codes' ? 'Copiés' : 'Copier les codes' }}</button>
+        <button type="button" class="k-ghost" (click)="recoveryCodes.set(null)">Je les ai gardés</button>
+      </div>
+    }
+
+    @if (enrolling()) {
+      <ol class="list">
+        <li>Dans votre application d'authentification, ajoutez un compte avec cette clé.</li>
+        <li>Recopiez ici le code à 6 chiffres qu'elle affiche.</li>
+      </ol>
+      @if (secret(); as key) {
+        <div class="row">
+          <code aria-label="Clé à ajouter">{{ readableSecret() }}</code>
+          <button type="button" class="k-pill" (click)="copy('secret', key)">{{ copied() === 'secret' ? 'Copiée' : 'Copier la clé' }}</button>
+          @if (otpauthUrl(); as url) {
+            <a [href]="url">Ouvrir l'application</a>
+          }
+        </div>
+      }
+      @if (expiresInMinutes(); as minutes) {
+        <p class="faint">Cette clé expire dans {{ minutes }} minutes si elle n'est pas confirmée.</p>
+      }
+      <form (submit)="onConfirm($event)" novalidate>
+        <mtr-form-field fieldId="mfaEnableCode" label="Code à 6 chiffres" inputmode="numeric" autocomplete="one-time-code" [maxlength]="6" [error]="confirmForm.errors().code" [value]="confirmForm.values().code" (valueChange)="confirmForm.set('code', $event)" />
+        <div class="row">
+          <button type="submit" class="k-cta" [disabled]="busy()">{{ busy() ? 'Activation…' : 'Activer' }}</button>
+          <button type="button" class="k-ghost" [disabled]="busy()" (click)="cancelEnrollment()">Annuler</button>
+        </div>
+      </form>
+    } @else if (!enabled()) {
+      <form (submit)="startEnroll($event)" novalidate>
+        <mtr-password-field fieldId="mfaSetupPassword" label="Votre mot de passe, pour commencer" autocomplete="current-password" [error]="setupForm.errors().password" [value]="setupForm.values().password" (valueChange)="setupForm.set('password', $event)" />
+        <button type="submit" class="k-pill" [disabled]="busy()">{{ busy() ? 'Préparation…' : 'Préparer la clé' }}</button>
+      </form>
+    } @else {
+      @if (remaining() !== null) {
+        <p>{{ remaining() === 0 ? 'Aucun code de récupération restant' : remaining() === 1 ? '1 code de récupération restant' : remaining() + ' codes de récupération restants' }}.</p>
+        @if (remaining()! <= 2) {
+          <p class="k-banner" data-tone="amber" role="status"><span>Faites-en de nouveaux : sans eux, un téléphone perdu bloque votre compte.</span></p>
+        }
+      }
+      <div class="row">
+        <button type="button" class="k-pill" (click)="openRegenerate()">Refaire les codes de récupération</button>
+        <ng-content />
+      </div>
+    }
+  </div>
+</section>
+
+<mtr-confirm-dialog [open]="regenOpen()" heading="Refaire les codes de récupération ?" description="Vos codes actuels cessent aussitôt de fonctionner." confirmLabel="Refaire les codes" [busy]="busy()" [error]="regenError()" [hasFields]="true" (cancelled)="cancelRegenerate()" (confirmed)="regenerate()">
+  <mtr-step-up-fields idPrefix="regen" [mfaEnabled]="true" [values]="regenStepUp.values()" (changed)="regenStepUp.patch($event)" />
+</mtr-confirm-dialog>

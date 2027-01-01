@@ -1,0 +1,123 @@
+<header class="k-top">
+  <div class="k-who">
+    <div class="k-account">
+      <h1>Gestion actif-passif</h1>
+    </div>
+  </div>
+</header>
+<mtr-actuarial-nav />
+
+@if (loadError(); as e) {
+  <p class="k-banner notice" data-tone="neg" role="alert">{{ e }}</p>
+}
+
+<div class="k-layout">
+  <div class="main">
+    <section class="k-card" aria-labelledby="al-head" [class.old]="live.busy() || !!live.error()">
+      @if (live.error(); as e) {
+        <p class="k-error say" role="alert">{{ e }}</p>
+      }
+      @if (live.result(); as r) {
+        <div class="head">
+          <div aria-live="polite">
+            <h2 id="al-head" class="muted">Excédent si le taux passe à {{ rate(r.discountRate + r.rateShock, 2) }}</h2>
+            <p class="big num" [class.up]="r.surplusAfterRateShock >= r.surplus" [class.down]="r.surplusAfterRateShock < r.surplus">{{ dt(r.surplusAfterRateShock) }}</p>
+            <p class="faint">{{ signedDt(r.surplusAfterRateShock - r.surplus) }} par rapport à aujourd'hui</p>
+          </div>
+          <dl class="returns">
+            <div><dt>Ce que valent les actifs</dt><dd class="num">{{ dt(r.assets.presentValue) }}</dd></div>
+            <div><dt>Ce que valent les engagements</dt><dd class="num">{{ dt(r.liabilities.presentValue) }}</dd></div>
+            <div><dt>Excédent aujourd'hui</dt><dd class="num">{{ dt(r.surplus) }}</dd></div>
+          </dl>
+        </div>
+        @if (extremes(); as x) {
+          <p class="verdict">À trois points près autour de {{ rate(r.discountRate, 2) }}, l'excédent est au plus bas, <strong class="num">{{ dt(x.worst.surplus) }}</strong>, quand le taux est à <strong class="num">{{ rate(r.discountRate + x.worst.shock, 2) }}</strong>.</p>
+        }
+        @if (curve(); as c) {
+          <div class="chart">
+            <figure mtr-line-chart [series]="c.series" [summary]="'Excédent selon le taux : ' + dt(r.surplus) + ' aujourd’hui'" [formatY]="dtShort" [xLabels]="c.ends" [pointLabels]="c.labels" [height]="240"></figure>
+          </div>
+        }
+      } @else if (!live.error() && !loadError()) {
+        <p class="waiting">Calcul du bilan…</p>
+      }
+    </section>
+
+    <section class="k-card" aria-labelledby="al-flows">
+      <div class="k-cardHead"><h2 id="al-flows">Ce qui entre et ce qui sort</h2></div>
+      <div class="body">
+        <ul class="flows">
+          @for (f of rows(); track f.year) {
+            <li>
+              <strong>Année {{ f.year }}</strong>
+              <label class="in">
+                <span class="muted">Reçu</span>
+                <span class="bar" aria-hidden="true"><i class="cyan" [style.width.%]="share(f.assets)"></i></span>
+                <span class="k-field" [class.bad]="bad(f.assets)"><input class="num" inputmode="decimal" [value]="f.assets.replace('.', ',')" (input)="setFlow(f.year, 'assets', $any($event.target).value)" /></span>
+              </label>
+              <label class="in">
+                <span class="muted">Versé</span>
+                <span class="bar" aria-hidden="true"><i class="amber" [style.width.%]="share(f.liabilities)"></i></span>
+                <span class="k-field" [class.bad]="bad(f.liabilities)"><input class="num" inputmode="decimal" [value]="f.liabilities.replace('.', ',')" (input)="setFlow(f.year, 'liabilities', $any($event.target).value)" /></span>
+              </label>
+            </li>
+          }
+        </ul>
+        @if (badRows()) {
+          <p class="k-error">Un montant est à corriger : un nombre positif, en dinars.</p>
+        } @else if (emptySide()) {
+          <p class="k-error">Il faut au moins un montant reçu et un montant versé.</p>
+        }
+        <button type="button" class="k-pill go" (click)="reset()">Revenir à l'exemple</button>
+      </div>
+    </section>
+
+    @if (live.result(); as r) {
+      <section class="k-card" aria-labelledby="al-measures">
+        <div class="k-cardHead"><h2 id="al-measures">Pourquoi l'excédent bouge</h2></div>
+        <div class="body">
+          <div class="tableBox" tabindex="0" role="region" aria-label="Durations">
+            <table class="k-table">
+              <thead><tr><th scope="col"></th><th scope="col" class="r">Actifs</th><th scope="col" class="r">Engagements</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Somme des montants</th><td class="r num">{{ dt(r.assets.totalNominal) }}</td><td class="r num">{{ dt(r.liabilities.totalNominal) }}</td></tr>
+                <tr><th scope="row">Valeur aujourd'hui</th><td class="r num">{{ dt(r.assets.presentValue) }}</td><td class="r num">{{ dt(r.liabilities.presentValue) }}</td></tr>
+                <tr><th scope="row">Durée moyenne (Macaulay)</th><td class="r num">{{ years(r.assets.macaulayDuration) }}</td><td class="r num">{{ years(r.liabilities.macaulayDuration) }}</td></tr>
+                <tr><th scope="row">Sensibilité (duration modifiée)</th><td class="r num">{{ decimal(r.assets.modifiedDuration) }}</td><td class="r num">{{ decimal(r.liabilities.modifiedDuration) }}</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>Un point de taux en plus change l'excédent d'environ <strong class="num">{{ signedDt(r.surplusPerPoint) }}</strong>, d'après les sensibilités.</p>
+          <h3>Trésorerie</h3>
+          <dl class="k-lines flat">
+            @for (y of r.years; track y.year) {
+              <div><dt>Année {{ y.year }}</dt><dd class="num"><span [class.up]="y.gap > 0" [class.down]="y.gap < 0">{{ signedDt(y.gap) }}</span><span class="faint free">cumul {{ signedDt(y.cumulative) }}</span></dd></div>
+            }
+          </dl>
+        </div>
+      </section>
+      <details class="k-card">
+        <summary>Méthode et limites</summary>
+        <div class="body">
+          <p class="formula num">Valeur = Σ montant ÷ (1 + taux)^année</p>
+          <p class="formula num">ΔExcédent ≈ −(D actifs × actifs − D engagements × engagements) × Δtaux</p>
+          <ul class="list">
+            <li>Le même taux sert à toutes les années : une courbe des taux qui se tord n'est pas représentée.</li>
+            <li>Comparer les seules durations ne suffit pas quand actifs et engagements n'ont pas la même valeur : la formule les pondère.</li>
+            <li>{{ r.disclaimer }}</li>
+          </ul>
+        </div>
+      </details>
+    }
+  </div>
+
+  <aside class="column">
+    <section class="k-card stay" aria-labelledby="al-form">
+      <div class="k-cardHead"><h2 id="al-form">Les taux</h2></div>
+      <div class="fields">
+        <mtr-slider-field fieldId="al-rate" label="Taux aujourd'hui" unit="%" [value]="ratePct()" [min]="0" [max]="15" [step]="0.25" [error]="rateError()" (changed)="ratePct.set($event)" />
+        <mtr-slider-field fieldId="al-shock" label="Mouvement du taux" unit="pt" [value]="shockPct()" [min]="-3" [max]="3" [step]="0.25" hint="Le même pour toutes les années." [error]="shockError()" (changed)="shockPct.set($event)" />
+      </div>
+    </section>
+  </aside>
+</div>

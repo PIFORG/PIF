@@ -1,0 +1,91 @@
+<header class="k-top">
+  <div class="k-who">
+    <div class="k-account">
+      <h1>Capital économique</h1>
+    </div>
+  </div>
+</header>
+<mtr-actuarial-nav />
+
+<div class="k-layout">
+  <div class="main">
+    <section class="k-card" aria-labelledby="ca-head" [class.old]="live.busy() || !!live.error()">
+      <div class="k-tabs" role="group" aria-label="Niveau de confiance">
+        @for (l of levels; track l) {
+          <button type="button" class="k-switch" [attr.aria-pressed]="level() === l" (click)="level.set(l)">{{ levelText(l) }}</button>
+        }
+      </div>
+      @if (live.error(); as e) {
+        <p class="k-error say" role="alert">{{ e }}</p>
+      }
+      @if (live.result(); as r) {
+        <div class="head">
+          <div aria-live="polite">
+            <h2 id="ca-head" class="muted">Capital à garder</h2>
+            <p class="big num">{{ dt(r.economicCapital) }}</p>
+            <p class="faint">Il suffit dans {{ levelText(r.confidenceLevel) }} des cas, sur {{ years(r.horizonYears) }}</p>
+          </div>
+          <dl class="returns">
+            <div><dt>Perte attendue</dt><dd class="num">{{ dt(r.expectedLoss) }}</dd></div>
+            <div><dt>VaR</dt><dd class="num">{{ dt(r.valueAtRisk) }}</dd></div>
+            <div><dt>Moyenne au-delà (TVaR)</dt><dd class="num">{{ dt(r.tailValueAtRisk) }}</dd></div>
+          </dl>
+        </div>
+        <div class="chart">
+          <mtr-histogram [from]="r.histogram.from" [binWidth]="r.histogram.binWidth" [values]="r.histogram.probabilities" [markers]="markers()" [tailFrom]="r.valueAtRisk" [summary]="'Pertes sur ' + years(r.horizonYears) + ' : ' + dt(r.expectedLoss) + ' en moyenne, VaR ' + dt(r.valueAtRisk)" />
+        </div>
+      } @else if (!live.error()) {
+        <p class="waiting">Calcul du capital…</p>
+      }
+    </section>
+
+    @if (moves(); as m) {
+      @if (m.rows.length) {
+        <section class="k-card" aria-labelledby="ca-moves">
+          <div class="k-cardHead"><h2 id="ca-moves">Ce qui fait bouger le capital</h2></div>
+          <div class="body">
+            <ul class="lineTable">
+              @for (s of m.rows; track s.parameter) {
+                <li>
+                  <span>{{ moveLabel(s.parameter, s.baseValue, s.shockedValue) }}</span>
+                  <mtr-gap-bar [value]="s.capitalDelta" [low]="m.low" [high]="m.high" />
+                  <span class="num">{{ signedDt(s.capitalDelta) }}</span>
+                </li>
+              }
+            </ul>
+          </div>
+        </section>
+      }
+    }
+
+    @if (live.result(); as r) {
+      <details class="k-card">
+        <summary>Méthode et limites</summary>
+        <div class="body">
+          <p class="formula num">Capital = VaR − perte attendue, jamais négatif</p>
+          <ul class="list">
+            <li>Nombre de sinistres : loi de Poisson. Coût : loi gamma. Pertes totales : récurrence de Panjer, sans tirage au hasard.</li>
+            <li>Sur plusieurs années, le calcul est refait sur toute la durée : bonnes et mauvaises années se compensent, donc le capital augmente moins vite que le temps.</li>
+            <li>Les sinistres sont supposés indépendants.</li>
+            <li>{{ r.disclaimer }}</li>
+          </ul>
+        </div>
+      </details>
+    }
+  </div>
+
+  <aside class="column">
+    <section class="k-card stay" aria-labelledby="ca-form">
+      <div class="k-cardHead"><h2 id="ca-form">Portefeuille</h2></div>
+      @let v = values();
+      @let e = errors();
+      <div class="fields">
+        <mtr-slider-field fieldId="ca-policies" label="Contrats" [value]="v.policies" [min]="10" [max]="20000" log [error]="e.policies" (changed)="set('policies', $event)" />
+        <mtr-slider-field fieldId="ca-intensity" label="Sinistres par contrat et par an" [value]="v.intensity" [min]="0.005" [max]="1" [step]="0.001" log [error]="e.intensity" (changed)="set('intensity', $event)" />
+        <mtr-slider-field fieldId="ca-mean" label="Coût moyen" unit="DT" [value]="v.mean" [min]="100" [max]="50000" log [error]="e.mean" (changed)="set('mean', $event)" />
+        <mtr-slider-field fieldId="ca-cv" label="Dispersion du coût" [value]="v.cv" [min]="0.1" [max]="3" [step]="0.05" hint="Écart-type divisé par la moyenne." [error]="e.cv" (changed)="set('cv', $event)" />
+        <mtr-slider-field fieldId="ca-horizon" label="Durée" unit="ans" [value]="v.horizon" [min]="0.25" [max]="10" [step]="0.25" [error]="e.horizon" (changed)="set('horizon', $event)" />
+      </div>
+    </section>
+  </aside>
+</div>

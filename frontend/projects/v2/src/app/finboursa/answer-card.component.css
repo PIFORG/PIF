@@ -1,0 +1,274 @@
+:host {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.status {
+  color: var(--k-amber);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.rest {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.rest.enter > * {
+  animation: rise 0.4s backwards;
+}
+
+.rest.enter > :nth-child(2) {
+  animation-delay: 0.08s;
+}
+
+.rest.enter > :nth-child(3) {
+  animation-delay: 0.16s;
+}
+
+.rest.enter > :nth-child(n + 4) {
+  animation-delay: 0.24s;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.flags {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.flags li {
+  display: flex;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--k-line);
+  border-radius: 6px;
+}
+
+.flags svg {
+  flex: none;
+  color: var(--k-cyan);
+}
+
+.flags [data-severity='WARNING'] {
+  border-color: color-mix(in srgb, var(--k-amber) 50%, transparent);
+}
+
+.flags [data-severity='WARNING'] svg {
+  color: var(--k-amber);
+}
+
+.flags [data-severity='CRITICAL'] {
+  border-color: color-mix(in srgb, var(--k-down) 50%, transparent);
+}
+
+.flags [data-severity='CRITICAL'] svg {
+  color: var(--k-down);
+}
+
+.options {
+  display: grid;
+  gap: 8px;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--k-line);
+  border-radius: 6px;
+  background: var(--k-field);
+  text-align: left;
+  cursor: pointer;
+}
+
+.option:hover {
+  border-color: var(--k-cyan);
+}
+
+.option svg {
+  flex: none;
+}
+
+.block {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding-top: 14px;
+  border-top: 1px dashed var(--k-line);
+}
+
+h4 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
+.kinds button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  background: none;
+  color: var(--k-text-2);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.kinds button:hover,
+.kinds button[aria-pressed='true'] {
+  color: var(--k-text);
+}
+
+.kinds button[aria-pressed='true'] {
+  border-bottom-color: var(--k-cyan);
+}
+
+[data-kind] i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--k-text-3);
+}
+
+[data-kind='OBSERVED'] i {
+  background: var(--k-cyan);
+}
+
+[data-kind='CALCULATED'] i {
+  background: var(--k-blue);
+}
+
+[data-kind='MODEL'] i {
+  background: var(--k-violet);
+}
+
+[data-kind='ASSUMPTION'] i {
+  background: var(--k-amber);
+}
+
+[data-kind='SIMULATION'] i {
+  background: none;
+  border: 2px solid var(--k-cyan);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 8px;
+}
+
+.tile {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--k-field);
+  text-align: left;
+  cursor: pointer;
+}
+
+.tile.wide {
+  grid-column: 1 / -1;
+}
+
+.tile:hover,
+.tile[aria-expanded='true'] {
+  border-color: var(--k-line);
+}
+
+.tile .label {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--k-text-2);
+  font-size: 12px;
+}
+
+.tile strong {
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.tile small {
+  color: var(--k-text-3);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.more {
+  justify-self: start;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--k-cyan);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.more:hover {
+  text-decoration: underline;
+}
+
+.next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.next .k-pill {
+  gap: 6px;
+  padding: 7px 14px;
+  font-size: 13px;
+  text-align: left;
+}
+
+.next .go {
+  background: none;
+  border-color: var(--k-line);
+  color: var(--k-cyan);
+}
+
+.provenance {
+  display: grid;
+  gap: 6px;
+  color: var(--k-text-2);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rest.enter > * {
+    animation: none;
+  }
+}

@@ -1,0 +1,27 @@
+<mtr-auth-layout
+  [title]="'Vérifiez votre e-mail'"
+  lead="Ouvrir le lien ne suffit pas : c'est votre clic qui confirme."
+  [showFooter]="true"
+>
+  <mtr-form-error [message]="error()" />
+  <mtr-form-success [message]="success()" />
+  @if (!success()) {
+    <p>
+      {{
+        token()
+          ? 'Un clic suffit pour activer votre compte.'
+          : 'Cette page s\'ouvre avec le lien reçu par e-mail.'
+      }}
+    </p>
+    <button type="button" class="btn btn-primary" style="width: 100%" (click)="confirm()" [disabled]="busy() || !token()">
+      {{ busy() ? 'Vérification…' : "Confirmer la vérification de l'e-mail" }}
+    </button>
+  } @else {
+    <a routerLink="/login" class="btn btn-primary" style="width: 100%">Continuer vers la connexion</a>
+  }
+
+  <ng-container ngProjectAs="[authFooter]">
+    <a routerLink="/login">Retour à la connexion</a>
+    <a routerLink="/resend-verification">Renvoyer l'e-mail de vérification</a>
+  </ng-container>
+</mtr-auth-layout>

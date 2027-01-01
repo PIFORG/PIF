@@ -1,29 +1,28 @@
 # Dependencies
 node_modules/
-.pnp
-.pnp.js
 
 # Builds
 dist/
 build/
-.next/
 out/
 *.tsbuildinfo
+backend/target/
+backend/target-*/
+*.jar
+!**/maven-wrapper.jar
+frontend/.angular/
 
 # Env / secrets
 .env
 .env.local
 .env.*.local
+.env.bak
 !.env.example
 
 # Logs / coverage
 logs/
 *.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
 coverage/
-.nyc_output/
 
 # IDE / OS
 .idea/
@@ -32,45 +31,35 @@ coverage/
 .DS_Store
 Thumbs.db
 
-# Prisma
-apps/api/prisma/*.db
-apps/api/prisma/*.db-journal
-
-# Test / temp
+# Temp
 tmp/
 temp/
-.turbo/
-playwright-report/
-test-results/
-
-# Docker volumes
-docker-data/
 
 # Local mail previews (contain live single-use links)
 .mail-preview/
 
-# Local Java toolchain and Maven output
+# Local Java toolchain
 .tools/
-apps/api/target/
-apps/api/target-*/
-*.jar
-!**/maven-wrapper.jar
 
-# Angular local cache
-apps/web/.angular/
-
-# Test harness install (generated Prisma client)
-tools/db-harness/node_modules/
-
-# Sauvegardes locales
+# Sauvegardes locales des bases
 backups/
 
-# Playwright E2E local secrets and storageState (never commit)
-apps/web/e2e/.auth/
-apps/web/test-results/
-apps/web/playwright-report/
+# Données marché brutes importées localement
+/data/
 
-# Market data lake (local imports — do not commit bulk files)
-data/raw/
-data/reports/*.json
-data/reports/*.csv
+# Python
+__pycache__/
+
+# Validation du simulateur : données exportées et séries des 100 parties (plusieurs centaines de Mo, régénérables par validate-games.py)
+market-data/calibration/results/validation/
+market-data/calibration/results/validate-games.log
+
+# Pump-and-dump log (unlicensed repository) and derived Binance bars: local use only
+market-data/crypto/data/
+
+# Service vocal local (environnement Python)
+voice-service/.venv/
+__pycache__/
+
+# FinStories : pistes de travail audio (1,5 Go) ; les vidéos finies, elles, sont dans le dépôt
+content/stories/**/*.wav

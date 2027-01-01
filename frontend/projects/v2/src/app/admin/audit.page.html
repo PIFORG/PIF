@@ -1,0 +1,120 @@
+<header class="k-top">
+  <div class="k-who">
+    <div class="k-account">
+      <h1>Journal d'audit</h1>
+    </div>
+  </div>
+</header>
+
+<mtr-admin-messages [error]="error()" />
+
+<div class="k-layout">
+  <section class="k-card" aria-labelledby="log-title">
+    <header class="k-cardHead">
+      <h2 id="log-title">Événements</h2>
+      @if (data(); as d) {
+        <span class="num muted" aria-live="polite">{{ d.total }}</span>
+      }
+    </header>
+    <div class="k-tabs" role="group" aria-label="Raccourcis">
+      @for (s of shortcuts; track s.label) {
+        <button type="button" class="k-switch" [attr.aria-pressed]="draft().eventType === s.eventType" (click)="show({ eventType: s.eventType })">{{ s.label }}</button>
+      }
+    </div>
+    <ul class="log old" [style.opacity]="loading() ? 0.6 : 1" [attr.aria-busy]="loading()">
+      @for (e of rows(); track e.id) {
+        <li>
+          <button type="button" [attr.aria-expanded]="opened() === e.id" (click)="toggle(e.id)">
+            <span class="faint num">{{ atTime(e.createdAt) }}</span>
+            <strong>{{ eventLabel(e.eventType) }}</strong>
+            <span class="muted hint">{{ e.hint }}</span>
+            <span [class.down]="e.refused" [class.muted]="!e.refused">{{ outcomeLabel(e.outcome) }}</span>
+            <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+          </button>
+          @if (opened() === e.id) {
+            <dl>
+              <div>
+                <dt>Compte concerné</dt>
+                <dd>
+                  @if (e.subjectUserId; as id) {
+                    <button type="button" class="link" title="Voir seulement ce compte" (click)="show({ subjectUserId: id })">{{ shortId(id) }}</button>
+                    @if (canOpenAccounts()) {
+                      · <a [routerLink]="['/admin/users', id]">ouvrir</a>
+                    }
+                  } @else { aucun }
+                </dd>
+              </div>
+              <div>
+                <dt>Fait par</dt>
+                <dd>{{ e.actorUserId ? (e.actorUserId === e.subjectUserId ? 'lui-même' : shortId(e.actorUserId)) : 'la plateforme ou un visiteur' }}</dd>
+              </div>
+              @for (l of e.lines; track l.key) {
+                <div><dt>{{ l.label }}</dt><dd [title]="l.full">{{ l.value }}</dd></div>
+              }
+              @if (e.correlationId; as c) {
+                <div><dt>Numéro de requête</dt><dd [title]="c">{{ shortId(c) }}</dd></div>
+              }
+            </dl>
+          }
+        </li>
+      } @empty {
+        <li class="k-empty" role="status">{{ loading() ? 'Lecture du journal…' : 'Aucun événement ne correspond.' }}</li>
+      }
+    </ul>
+    @if (totalPages() > 1) {
+      <nav class="pager" aria-label="Pages">
+        <button type="button" class="k-pill" [disabled]="page() <= 1" (click)="page.set(page() - 1)">Plus récents</button>
+        <span class="muted">Page {{ page() }} sur {{ totalPages() }}</span>
+        <button type="button" class="k-pill" [disabled]="page() >= totalPages()" (click)="page.set(page() + 1)">Plus anciens</button>
+      </nav>
+    }
+  </section>
+
+  <aside class="column">
+    <section class="k-card" aria-labelledby="filters-title">
+      <header class="k-cardHead"><h2 id="filters-title">Chercher</h2><svg mtrIcon name="audit" [size]="18" /></header>
+      <form class="body" (submit)="apply($event)" novalidate>
+        <div class="stackField">
+          <label class="k-label" for="audit-type">Événement</label>
+          <span class="k-field">
+            <select id="audit-type" [value]="draft().eventType" (change)="setDraft('eventType', $any($event.target).value)">
+              <option value="">Tous</option>
+              @for (g of groups; track g.title) {
+                <optgroup [label]="g.title">
+                  @for (e of g.events; track e[0]) {
+                    <option [value]="e[0]" [selected]="draft().eventType === e[0]">{{ e[1] }}</option>
+                  }
+                </optgroup>
+              }
+            </select>
+          </span>
+        </div>
+        <div class="stackField">
+          <label class="k-label" for="audit-outcome">Résultat</label>
+          <span class="k-field">
+            <select id="audit-outcome" [value]="draft().outcome" (change)="setDraft('outcome', $any($event.target).value)">
+              <option value="">Tous</option>
+              <option value="SUCCESS">Succès</option>
+              <option value="FAILURE">Échec</option>
+              <option value="DENIED">Refusé</option>
+            </select>
+          </span>
+        </div>
+        <div class="stackField">
+          <label class="k-label" for="audit-account">Identifiant du compte</label>
+          <span class="k-field"><input id="audit-account" spellcheck="false" autocomplete="off" [value]="draft().subjectUserId" (input)="setDraft('subjectUserId', $any($event.target).value)" /></span>
+        </div>
+        <div class="stackField">
+          <label class="k-label" for="audit-from">Du</label>
+          <span class="k-field"><input id="audit-from" type="date" [value]="draft().fromDate" (input)="setDraft('fromDate', $any($event.target).value)" /></span>
+        </div>
+        <div class="stackField">
+          <label class="k-label" for="audit-to">Au</label>
+          <span class="k-field"><input id="audit-to" type="date" [value]="draft().toDate" (input)="setDraft('toDate', $any($event.target).value)" /></span>
+        </div>
+        <button type="submit" class="k-cta">Chercher</button>
+        <button type="button" class="k-switch" (click)="clear()">Tout effacer</button>
+      </form>
+    </section>
+  </aside>
+</div>

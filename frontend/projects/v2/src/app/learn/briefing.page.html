@@ -1,0 +1,148 @@
+<header class="k-top">
+  <div class="k-who">
+    <span class="k-avatar" aria-hidden="true">{{ initials() }}</span>
+    <div class="k-account">
+      <a class="back" routerLink="/learn">Toutes les missions</a>
+      <h1>{{ mission()?.title ?? 'Mission' }}</h1>
+    </div>
+  </div>
+</header>
+
+@if (error(); as e) {
+  <p class="k-banner notice" data-tone="neg" role="alert">
+    <span>{{ e }}</span>
+    <button type="button" class="k-ghost" (click)="load()">Réessayer</button>
+  </p>
+}
+
+@if (mission(); as m) {
+  <div class="k-layout">
+    <div class="main">
+      <section class="k-card" aria-labelledby="br-context">
+        <div class="head">
+          <div>
+            <h2 id="br-context" class="muted">{{ levelLabel[m.level] }}</h2>
+          </div>
+        </div>
+        <p class="copy">{{ m.briefing.context }}</p>
+        <dl class="metrics">
+          <div>
+            <dt>Espèces au départ</dt>
+            <dd class="value num">{{ formatDT(m.initialCash, 0) }}</dd>
+          </div>
+          <div>
+            <dt>Durée simulée</dt>
+            <dd class="value">{{ durationLabel() }}</dd>
+            <dd class="k-hint">Environ {{ m.estimatedMinutes }} minutes pour vous.</dd>
+          </div>
+          @if (maxLoss(); as limit) {
+            <div>
+              <dt>Perte qui arrête la mission</dt>
+              <dd class="value num down">{{ limit }} %</dd>
+            </div>
+          }
+          <div>
+            <dt>Note pour réussir</dt>
+            <dd class="value num">{{ m.scoring.passThreshold }} / 100</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="k-card" aria-labelledby="br-goals">
+        <div class="k-cardHead"><h2 id="br-goals">Objectifs</h2></div>
+        <ul class="list">
+          @for (o of m.objectives; track o.id) {
+            <li>
+              <span>{{ o.label }}</span>
+              <span class="state" [attr.data-tone]="o.required ? 'blue' : null">{{ o.required ? 'Obligatoire' : 'Facultatif' }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+
+      <section class="k-card" aria-labelledby="br-rules">
+        <div class="k-cardHead"><h2 id="br-rules">Règles du jeu</h2></div>
+        <ul class="points">
+          @for (r of m.briefing.rules; track r) {
+            <li>{{ r }}</li>
+          }
+          <li>Types d'ordre permis : {{ orderTypes() }}.</li>
+          <li>Commission de {{ pct(m.rules.feeBps / 100, 2) }} par exécution, {{ formatDT(m.rules.minFee, 3) }} au minimum.</li>
+          @if (m.rules.maxPositionWeightPct; as max) {
+            <li>Un achat qui porterait un titre à plus de {{ max }} % du portefeuille est refusé.</li>
+          }
+        </ul>
+      </section>
+
+      <section class="k-card" aria-labelledby="br-learn">
+        <div class="k-cardHead"><h2 id="br-learn">Ce que vous allez pratiquer</h2></div>
+        <ul class="points">
+          @for (o of m.learningOutcomes; track o) {
+            <li>{{ o }}</li>
+          }
+        </ul>
+        @if (m.briefing.tips.length) {
+          <h3 class="sub">Conseils</h3>
+          <ul class="points">
+            @for (t of m.briefing.tips; track t) {
+              <li>{{ t }}</li>
+            }
+          </ul>
+        }
+      </section>
+    </div>
+
+    <aside class="column" aria-label="Commencer et être noté">
+      <section class="k-card" aria-labelledby="br-start">
+        <div class="k-cardHead"><h2 id="br-start">Commencer</h2></div>
+        <div class="block">
+          <fieldset class="mentor" [disabled]="!!activeId()">
+            <legend class="k-label">Style du mentor</legend>
+            @for (mm of mentorModes; track mm.value) {
+              <label class="option">
+                <input type="radio" name="mentor-mode" [value]="mm.value" [checked]="selectedMode() === mm.value" (change)="mode.set(mm.value)" />
+                <span>
+                  {{ mm.label }}
+                  <span class="faint">{{ mm.detail }}</span>
+                </span>
+              </label>
+            }
+          </fieldset>
+          <p class="k-hint">
+            {{ activeId() ? 'La tentative en cours garde le style choisi au départ.' : 'Une mission faite avec son aide compte moins.' }}
+          </p>
+          @if (activeId(); as id) {
+            <a [routerLink]="'/learn/sessions/' + id" class="k-cta cta full">Reprendre la mission</a>
+          } @else {
+            <button type="button" class="k-cta cta full" (click)="start()" [disabled]="starting() || !playable()">{{ starting() ? 'Démarrage…' : 'Commencer la mission' }}</button>
+            @if (!playable()) {
+              <p class="k-hint">{{ blocked() }}</p>
+            }
+          }
+          @if (m.relatedStorySlug) {
+            <a class="k-pill go" routerLink="/stories" [queryParams]="{ story: m.relatedStorySlug }">Voir l'histoire liée</a>
+          }
+        </div>
+      </section>
+
+      <section class="k-card" aria-labelledby="br-wallet">
+        <div class="k-cardHead"><h2 id="br-wallet">Portefeuille de départ</h2></div>
+        <dl class="k-lines">
+          <div><dt>Espèces</dt><dd class="num">{{ formatDT(m.initialCash, 0) }}</dd></div>
+          @for (p of positions(); track p.symbol) {
+            <div><dt>{{ p.name }}</dt><dd class="num">{{ p.quantity }} {{ p.symbol }}</dd></div>
+          }
+        </dl>
+        <p class="foot k-hint">Titres à négocier : {{ tradable() }}.</p>
+      </section>
+
+      <section class="k-card" aria-labelledby="br-score">
+        <div class="k-cardHead"><h2 id="br-score">Comment vous êtes noté</h2></div>
+        <ul mtr-bars [bars]="weights()"></ul>
+        <p class="foot k-hint">Compétences travaillées : {{ competencies() }}.</p>
+      </section>
+    </aside>
+  </div>
+} @else if (!error()) {
+  <p class="k-card k-empty" role="status">Chargement de la mission…</p>
+}

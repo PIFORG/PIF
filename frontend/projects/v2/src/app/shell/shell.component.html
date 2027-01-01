@@ -1,0 +1,82 @@
+<a class="skip" [attr.href]="path() + '#contenu'" (click)="toContent($event)">Aller au contenu</a>
+<nav class="rail" aria-label="Sections">
+  <a class="logo" routerLink="/dashboard" aria-label="Market Trading Room, accueil">
+    <img src="icon.svg" alt="" width="32" height="32" />
+  </a>
+  @for (group of [main(), foot()]; track $index) {
+    <ul [class.foot]="$index === 1">
+      @for (s of group; track s.id) {
+        <li>
+          <a [routerLink]="s.tabs[0].href" [class.active]="section()?.id === s.id" [attr.aria-current]="section()?.id === s.id ? 'true' : null">
+            <span class="disc"><svg mtrIcon [name]="s.icon" [size]="20" /></span>
+            {{ s.label }}
+          </a>
+        </li>
+      }
+      @if ($index === 1) {
+        <li><mtr-theme-switch /></li>
+      }
+      @if ($index === 1 && status() === 'authenticated') {
+        <li>
+          <button type="button" (click)="signOut()" [disabled]="leaving()">
+            <span class="disc">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9" />
+              </svg>
+            </span>
+            Déconnexion
+          </button>
+        </li>
+      }
+    </ul>
+  }
+  @if (health(); as h) {
+    <p class="health" [attr.data-state]="h" role="status">{{ healthText[h] }}</p>
+  }
+</nav>
+
+<main class="stage">
+  @if (status() === 'authenticated') {
+    <div class="tapes">
+      @defer (on idle) {
+        <mtr-quotes-tape />
+        <mtr-news-tape />
+      }
+    </div>
+  }
+  @if (tabs(); as list) {
+    <nav class="sectionTabs" [attr.aria-label]="section()?.label">
+      @for (t of list; track t.href) {
+        <a [routerLink]="t.href" [class.active]="t.active" [attr.aria-current]="t.active ? 'page' : null">{{ t.label }}</a>
+      }
+    </nav>
+  }
+  @if (leaveError(); as message) {
+    <p class="k-banner" data-tone="neg" role="alert">{{ message }}</p>
+  }
+  @switch (status()) {
+    @case ('authenticated') {
+      <span #content id="contenu" tabindex="-1"></span>
+      <router-outlet />
+      @defer (on idle) {
+        <mtr-finboursa />
+      }
+    }
+    @case ('unauthenticated') {
+      @if (unreachable()) {
+        <section class="k-card gate" aria-labelledby="down-title" role="status">
+          <header class="k-cardHead"><h2 id="down-title">Le serveur ne répond pas</h2></header>
+          <div class="gateBody">
+            <p class="muted">Votre session n'est pas en cause. La page réessaie toute seule et reviendra dès que le serveur sera relancé.</p>
+            <button type="button" class="k-cta" (click)="retry()">Réessayer maintenant</button>
+          </div>
+        </section>
+      } @else {
+        <p class="faint loading" role="status">Ouverture de la connexion…</p>
+      }
+    }
+    @default {
+      <p class="faint loading" role="status">Restauration de la session…</p>
+    }
+  }
+</main>

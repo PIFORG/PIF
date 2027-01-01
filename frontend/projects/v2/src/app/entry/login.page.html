@@ -1,0 +1,99 @@
+@if (status() === 'authenticated' && !mfaToken()) {
+  <mtr-entry-frame heading="Connexion"><p role="status">Session ouverte, un instant…</p></mtr-entry-frame>
+} @else if (mfaToken()) {
+  <mtr-entry-frame heading="Deuxième étape">
+    <mtr-form-error [message]="error()" />
+    <mtr-form-success [message]="info()" />
+    <form (submit)="onMfa($event)" novalidate>
+      <div class="field">
+        <label for="code">Code de l'application ou code de récupération</label>
+        <input
+          id="code"
+          name="code"
+          class="input num"
+          autocomplete="one-time-code"
+          autocapitalize="characters"
+          spellcheck="false"
+          [attr.aria-invalid]="codeError() ? true : null"
+          [attr.aria-describedby]="codeError() ? 'code-hint code-error' : 'code-hint'"
+          [value]="code()"
+          (input)="onCodeInput($any($event.target).value)"
+        />
+        <span id="code-hint" class="field-hint">Un seul essai : en cas d'erreur, la connexion reprend du début.</span>
+        @if (codeError(); as message) {
+          <span id="code-error" class="field-error" role="alert">{{ message }}</span>
+        }
+      </div>
+      <button type="submit" class="k-cta" [disabled]="mfaSubmitting()">{{ mfaSubmitting() ? 'Vérification…' : 'Vérifier et entrer' }}</button>
+    </form>
+    <ng-container ngProjectAs="[entryFoot]">
+      <button type="button" class="k-ghost" (click)="backToPassword()">Revenir au mot de passe</button>
+    </ng-container>
+  </mtr-entry-frame>
+} @else {
+  <mtr-entry-frame heading="Connexion">
+    <mtr-form-error [message]="error()" />
+    <mtr-form-success [message]="info()" />
+    @if (unverifiedEmail(); as unverified) {
+      <a class="k-pill" routerLink="/resend-verification" [state]="{ email: unverified }">Recevoir un nouveau lien</a>
+    }
+    <form (submit)="onLogin($event)" novalidate>
+      <div class="field">
+        <label for="email">E-mail</label>
+        <input
+          id="email"
+          name="email"
+          class="input"
+          type="email"
+          autocomplete="email"
+          inputmode="email"
+          autocapitalize="none"
+          spellcheck="false"
+          [attr.aria-invalid]="loginErrors().email ? true : null"
+          [attr.aria-describedby]="loginErrors().email ? 'email-error' : null"
+          [value]="email()"
+          (input)="onEmailInput($any($event.target).value)"
+        />
+        @if (loginErrors().email; as message) {
+          <span id="email-error" class="field-error" role="alert">{{ message }}</span>
+        }
+      </div>
+      <div class="field">
+        <div class="entryLabelRow">
+          <label for="password">Mot de passe</label>
+          <a routerLink="/forgot-password">Mot de passe oublié ?</a>
+        </div>
+        <div class="password-wrap">
+          <input
+            #passwordInput
+            id="password"
+            name="password"
+            class="input"
+            [type]="passwordVisible() ? 'text' : 'password'"
+            autocomplete="current-password"
+            [attr.aria-invalid]="loginErrors().password ? true : null"
+            [attr.aria-describedby]="loginErrors().password ? 'password-error' : null"
+            [value]="password()"
+            (input)="onPasswordInput($any($event.target).value)"
+          />
+          <button
+            type="button"
+            class="password-toggle"
+            (click)="passwordVisible.set(!passwordVisible())"
+            [attr.aria-pressed]="passwordVisible()"
+            [attr.aria-label]="passwordVisible() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
+          >
+            {{ passwordVisible() ? 'Masquer' : 'Afficher' }}
+          </button>
+        </div>
+        @if (loginErrors().password; as message) {
+          <span id="password-error" class="field-error" role="alert">{{ message }}</span>
+        }
+      </div>
+      <button type="submit" class="k-cta" [disabled]="loginSubmitting()">{{ loginSubmitting() ? 'Connexion…' : 'Se connecter' }}</button>
+    </form>
+    <ng-container ngProjectAs="[entryFoot]">
+      <span>Pas encore de compte ? <a routerLink="/register">Créer un compte</a></span>
+    </ng-container>
+  </mtr-entry-frame>
+}

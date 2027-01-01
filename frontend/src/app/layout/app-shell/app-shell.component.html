@@ -1,0 +1,143 @@
+﻿<a href="#main-content" class="skip-link">Aller au contenu</a>
+
+<div class="inv-shell" [class.inv-shell--bleed]="isBleed()">
+  <header class="inv-header">
+    <div class="inv-bar">
+      <a routerLink="/dashboard" class="inv-brand" aria-label="Market Trading Room — vue d'ensemble">
+        <mtr-brand-lockup [size]="24" [compact]="true" />
+      </a>
+
+      <nav #navRoot class="inv-nav" aria-label="Navigation principale">
+        @for (section of sections; track section.id) {
+          @if (section.children?.length) {
+            <div
+              class="inv-item"
+              [class.inv-open]="openSection() === section.id"
+              (mouseenter)="cancelClose(); openSection.set(section.id)"
+              (mouseleave)="closeSectionSoon()"
+            >
+              <button
+                type="button"
+                class="inv-link"
+                [attr.aria-expanded]="openSection() === section.id"
+                [attr.aria-haspopup]="'menu'"
+                [attr.aria-controls]="'inv-menu-' + section.id"
+                [attr.data-active]="isSectionActive(section) ? 'true' : null"
+                (click)="toggleSection(section.id, $event)"
+                (keydown)="onSectionKey($event, section.id)"
+              >
+                {{ section.label }}
+                <svg mtrIcon name="chevron-down" [size]="12" aria-hidden="true"></svg>
+              </button>
+              @if (openSection() === section.id) {
+                <div
+                  class="inv-menu"
+                  role="menu"
+                  [id]="'inv-menu-' + section.id"
+                  (mouseenter)="cancelClose()"
+                  (mouseleave)="closeSectionSoon()"
+                  (pointerdown)="$event.stopPropagation()"
+                >
+                  @for (child of section.children; track child.href) {
+                    <a
+                      role="menuitem"
+                      [routerLink]="child.href"
+                      class="inv-menuLink"
+                      [attr.aria-current]="isItemActive(child) ? 'page' : null"
+                      (click)="openSection.set(null)"
+                    >
+                      {{ child.label }}
+                    </a>
+                  }
+                </div>
+              }
+            </div>
+          } @else if (section.href) {
+            <a
+              class="inv-link"
+              [routerLink]="section.href"
+              [attr.aria-current]="isSectionActive(section) ? 'page' : null"
+            >
+              {{ section.label }}
+            </a>
+          }
+        }
+      </nav>
+
+      <div class="inv-utils">
+        @if (health(); as h) {
+          <span class="inv-status" [attr.data-health]="h" [attr.title]="healthText[h]" role="status">
+            <span class="inv-statusDot" aria-hidden="true"></span>
+            <span class="inv-statusLabel">{{ healthShort[h] }}</span>
+          </span>
+        }
+        <mtr-theme-toggle />
+        <mtr-profile-dropdown />
+        <button
+          #menuButton
+          type="button"
+          class="inv-mobileToggle"
+          (click)="drawerOpen.set(true)"
+          aria-label="Ouvrir le menu"
+          [attr.aria-expanded]="drawerOpen()"
+          aria-controls="investor-drawer"
+        >
+          <svg mtrIcon name="menu" [size]="18"></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="inv-market">
+      <mtr-market-pulse />
+      <mtr-financial-news-wire />
+    </div>
+  </header>
+
+  <main id="main-content" class="inv-main" [class.inv-main--bleed]="isBleed()" tabindex="-1">
+    <ng-content />
+  </main>
+
+  @defer (on idle) { <mtr-echo-panel /> }
+
+  @if (drawerOpen()) {
+    <div class="inv-drawerLayer">
+      <button type="button" class="inv-backdrop" aria-label="Fermer le menu" tabindex="-1" (click)="drawerOpen.set(false)"></button>
+      <div id="investor-drawer" #drawer class="inv-drawer" role="dialog" aria-modal="true" aria-label="Navigation">
+        <div class="inv-drawerHead">
+          <mtr-brand-lockup [size]="26" />
+          <button type="button" class="inv-mobileToggle inv-mobileToggle--always" (click)="closeDrawer(true)" aria-label="Fermer le menu">
+            <svg mtrIcon name="close" [size]="18"></svg>
+          </button>
+        </div>
+        <nav aria-label="Navigation mobile">
+          @for (section of sections; track section.id) {
+            <p class="inv-drawerLabel">{{ section.label }}</p>
+            @if (section.children?.length) {
+              <ul class="inv-drawerList">
+                @for (child of section.children; track child.href) {
+                  <li>
+                    <a
+                      [routerLink]="child.href"
+                      [attr.aria-current]="isItemActive(child) ? 'page' : null"
+                      (click)="drawerOpen.set(false)"
+                    >{{ child.label }}</a>
+                  </li>
+                }
+              </ul>
+            } @else if (section.href) {
+              <ul class="inv-drawerList">
+                <li>
+                  <a
+                    [routerLink]="section.href"
+                    [attr.aria-current]="isSectionActive(section) ? 'page' : null"
+                    (click)="drawerOpen.set(false)"
+                  >{{ section.label }}</a>
+                </li>
+              </ul>
+            }
+          }
+        </nav>
+      </div>
+    </div>
+  }
+</div>

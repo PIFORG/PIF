@@ -1,10 +1,12 @@
-# PIF MarketLab — Simulateur intelligent de salle de marché
+# Market Trading Room — Simulateur intelligent de salle de marché
 
 **Nom produit (anglais) :** Market Trading Room  
 **Interface utilisateur :** français  
 **Stack active :** Angular · Spring Boot · PostgreSQL
 
-PIF MarketLab est une plateforme pédagogique de simulation financière. Elle permet de s’entraîner au trading virtuel, de gérer des portefeuilles fictifs, de suivre des missions MarketQuest, de revisiter des décisions avec la Financial Time Machine, de parcourir des FinStories et d’expérimenter des modèles actuariels non-vie — **sans argent réel ni données de marché live**.
+Market Trading Room est une plateforme pédagogique de simulation financière. Elle permet de s’entraîner au trading virtuel, de gérer des portefeuilles fictifs, de suivre des missions MarketQuest, de revisiter des décisions avec la Financial Time Machine, de parcourir des FinStories et d’expérimenter des modèles actuariels non-vie — **sans argent réel ni données de marché live**.
+
+**Installer le projet sur un nouveau poste, avec la base : [docs/GUIDE_INSTALLATION.md](docs/GUIDE_INSTALLATION.md).**
 
 ---
 
@@ -21,22 +23,19 @@ PIF MarketLab est une plateforme pédagogique de simulation financière. Elle pe
 9. [Laboratoire actuariel](#9-laboratoire-actuariel)
 10. [Architecture technique](#10-architecture-technique)
 11. [Organisation du dépôt](#11-organisation-du-dépôt)
-12. [Prérequis](#12-prérequis)
-13. [Installation et configuration](#13-installation-et-configuration)
-14. [Variables d’environnement](#14-variables-denvironnement)
-15. [Démarrage](#15-démarrage-de-lapplication)
-16. [Tests et qualité](#16-tests-et-qualité)
+12. [Base de données](#12-base-de-données)
+13. [Prérequis](#13-prérequis)
+14. [Installation](#14-installation)
+15. [Démarrage](#15-démarrage)
+16. [Tests](#16-tests)
 17. [Sécurité](#17-sécurité)
 18. [Modèles financiers et actuariels](#18-modèles-financiers-et-actuariels)
-19. [État d’avancement](#19-état-davancement)
-20. [Perspectives](#20-perspectives)
-21. [Références](#21-références)
 
 ---
 
 ## 1. Présentation
 
-PIF MarketLab (Market Trading Room) est le **simulateur de salle de marché** du projet académique PIF (année universitaire 2026–2027). L’application offre un espace de travail unique où un compte authentifié accède à :
+Market Trading Room est le **simulateur de salle de marché** du projet académique PIF (année universitaire 2026–2027). L’application offre un espace de travail unique où un compte authentifié accède à :
 
 - des **marchés simulés** (univers d’instruments fictifs en dinars tunisiens) ;
 - une **salle des marchés** pour passer des ordres virtuels ;
@@ -46,7 +45,7 @@ PIF MarketLab (Market Trading Room) est le **simulateur de salle de marché** du
 - des **FinStories** (récits courts de décision financière) ;
 - un **laboratoire actuariel** (tarification, Monte Carlo, provisionnement).
 
-Le frontend Angular et l’API Spring Boot partagent la même base PostgreSQL. Aucun runtime NestJS, Next.js, React ou Prisma Client n’est requis pour faire tourner l’application.
+L’application repose sur trois couches : une base **PostgreSQL**, un backend **Spring Boot** et un frontend **Angular**.
 
 ---
 
@@ -54,7 +53,7 @@ Le frontend Angular et l’API Spring Boot partagent la même base PostgreSQL. A
 
 L’apprentissage de la finance de marché et de la gestion des risques est difficile sans environnement d’entraînement sûr. Les plateformes de courtage réel exposent à des pertes ; les supports purement théoriques ne permettent pas de vivre la séquence décision → exécution → conséquence.
 
-PIF MarketLab répond à ce besoin en proposant :
+Market Trading Room répond à ce besoin en proposant :
 
 - une **simulation déterministe** (même entrée → même sortie) pour la pédagogie et les tests ;
 - un **étiquetage explicite** des prix fictifs et des hypothèses de modèle ;
@@ -143,8 +142,8 @@ Parcours d’apprentissage en **trois niveaux** (Trader débutant, Stratège mar
 
 Chaque session stocke un **journal de commandes** rejoué de façon déterministe. L’évaluation porte sur le risque, les décisions, le raisonnement et l’exécution. Un mentor **à règles** (non LLM) peut assister ; l’assistance est signalée.
 
-Source catalogue : `apps/api/.../learning/engine/MissionCatalog.java`  
-Textes FR : `apps/api/src/main/resources/learning_fr.properties`
+Source catalogue : `backend/src/main/java/com/pif/api/learning/engine/MissionCatalog.java`  
+Textes FR : `backend/src/main/resources/learning_fr.properties`
 
 ---
 
@@ -190,30 +189,40 @@ Modèles : binomiale / Poisson, coûts déterministes / gamma / lognormale, dist
 
 ```mermaid
 flowchart LR
-  subgraph client [Client]
-    NG[Angular 22<br/>apps/web]
+  subgraph frontend [frontend/ — Angular 22]
+    NG[Pages, composants,<br/>clients API]
   end
-  subgraph serveur [Serveur]
-    API[Spring Boot 4<br/>apps/api]
-    JDBC[JDBC]
+  subgraph backend [backend/ — Spring Boot 4 · Java 25]
+    API[Contrôleurs REST /api]
+    SVC[Services métier]
+    REPO[Repositories JDBC]
   end
-  DB[(PostgreSQL)]
-  NG -->|HTTPS JSON<br/>Bearer + cookie refresh| API
-  API --> JDBC --> DB
+  subgraph db [PostgreSQL · base pif]
+    MKT[(schéma market<br/>le terrain)]
+    PLT[(schéma platform<br/>la plateforme)]
+  end
+  MD[market-data/<br/>ingestion BVMT] --> MKT
+  NG -->|JSON /api<br/>JWT + cookie refresh| API --> SVC --> REPO
+  REPO --> PLT
+  REPO --> MKT
 ```
 
-| Couche | Technologie | Emplacement |
+| Couche | Technologie | Dossier |
 | --- | --- | --- |
-| Frontend | Angular **22.2**, TypeScript **~6.0**, RxJS 7.8 | `apps/web` |
-| Backend | Spring Boot **4.1.2**, Java **25**, Spring Web MVC, JDBC | `apps/api` |
-| Base de données | PostgreSQL | schéma `public` ; historique SQL de référence sous `tools/db-harness/prisma/migrations` |
-| Auth | JWT d’accès + refresh opaque (cookie), Argon2id, TOTP MFA, journal d’audit | `com.pif.api.auth`, `security`, `crypto` |
-| Docs API | springdoc OpenAPI | `/api/docs`, `/api/docs-json` |
-| Courriel | Transport `preview` ou SMTP | `com.pif.api.mail` |
+| Frontend | Angular **22.2**, RxJS 7.8, Vitest | `frontend/` |
+| Backend | Spring Boot **4.1.2**, Java **25**, Spring Web MVC, JdbcClient, Flyway | `backend/` |
+| Base de données | PostgreSQL **17**, une base `pif`, schémas `market` et `platform` | `backend/src/main/resources/db/migration` |
+| Données de marché | Scripts Node d’ingestion (BVMT / CMF, archives US, actualités) | `market-data/` |
+| Voix de Finboursa (optionnelle) | Service Python local : voix XTTS-v2 et dictée Whisper, sur 127.0.0.1:3010, appelé par le backend seulement | `voice-service/` |
 
-**Circulation des données :** le navigateur appelle `environment.apiUrl` (développement : `http://localhost:3002/api`). L’API valide, calcule et persiste ; elle renvoie des vues JSON. Aucun ORM Hibernate de génération de schéma : le schéma est géré hors de l’application (migrations historiques / administration DBA).
+Règles d’architecture :
 
-**Hors runtime applicatif :** `tools/db-harness` fournit des utilitaires crypto (et une archive SQL) pour scripts de parcours sur bases `*_test` uniquement.
+- **Le frontend ne parle qu’au backend**, uniquement via `/api` (JSON). Aucun calcul financier côté navigateur : prix, ordres, valorisations et scores viennent du serveur.
+- **Le backend est le seul à écrire dans `platform`** ; il lit le terrain (`market`).
+- **Le terrain est alimenté par `market-data/`**, jamais par l’application.
+- **Le schéma appartient à Flyway** : toute évolution de structure passe par une nouvelle migration `V3__…sql`, jamais par une modification manuelle.
+
+Détails : [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/DATABASE.md](docs/DATABASE.md).
 
 ---
 
@@ -221,176 +230,97 @@ flowchart LR
 
 ```
 PIF/
-├── apps/
-│   ├── api/                 # API Spring Boot (Maven Wrapper inclus)
-│   └── web/                 # Application Angular (@mtrs/web)
-├── docs/
-│   ├── requirements/        # Cahier des charges et matrices de traçabilité
-│   ├── architecture/        # Notes d’architecture actives
-│   ├── trading/             # Documentation métier trading
-│   ├── learning/            # Documentation MarketQuest / Time Machine / FinStories
-│   ├── actuarial/           # Documentation actuarielle
-│   ├── ui/                  # Design system et rapports UX
-│   └── migration/           # Historique de migration (référence)
-├── scripts/                 # Parcours Node, audits (ex. français)
-├── tools/
-│   └── db-harness/          # Crypto + archive SQL (hors runtime app)
-├── docker-compose.yml       # PostgreSQL / Mailpit optionnels (profil local)
-├── package.json             # Workspaces npm et scripts racine
-└── README.md                # Ce document
+├── backend/            API Spring Boot (Maven Wrapper inclus)
+│   ├── src/main/java/com/pif/api/<domaine>/   un package par domaine métier
+│   ├── src/main/resources/db/migration/        migrations Flyway V1 à V28
+│   └── .env.example                            modèle de configuration
+├── frontend/           Application Angular (src/app/<domaine>/, public/ = médias publiés)
+├── market-data/        Ingestion des données de marché vers le schéma market
+├── voice-service/      Voix et dictée locales de Finboursa (XTTS-v2, Whisper ; optionnel)
+├── content/stories/    Projets de production des vidéos FinStories
+├── docs/               Rapport, checklist, architecture, base de données, cahier des charges
+│   └── recherche/      Rapports de recherche sourcés (notes détaillées dans recherche/notes/)
+├── database/           Base partagée (pif.dump) et clés de démonstration de la banque
+├── scripts/            installer.ps1 (installation complète), setup-database.ps1 (base vide)
+├── docker-compose.yml  PostgreSQL + Mailpit (optionnel)
+└── package.json        Scripts racine (dev, build, tests)
 ```
 
 ---
 
-## 12. Prérequis
+## 12. Base de données
 
-| Outil | Version / remarque |
+Une seule base **`pif`**, deux schémas :
+
+| Schéma | Rôle | Contenu |
+| --- | --- | --- |
+| `market` | **Le terrain** : les données réelles qui génèrent les flux de marché | sources, lots d’import, 1 165 instruments BVMT, 874 198 cotations, actualités, épisodes de crise, catalogue des instruments négociables |
+| `platform` | **La plateforme** : tout ce que les utilisateurs créent | utilisateurs, sessions, portefeuilles, ordres, apprentissage, FinStories, salles multijoueurs, actuariat, ÉCHO, administration |
+
+Le terrain se sauvegarde et se recharge seul (`pg_dump -n market`) ; la plateforme peut être réinitialisée sans toucher au terrain. Voir [docs/DATABASE.md](docs/DATABASE.md).
+
+---
+
+## 13. Prérequis
+
+| Outil | Version |
 | --- | --- |
-| **Node.js** | ≥ 20 (voir `package.json` → `engines`) |
-| **npm** | 10.x recommandé (le frontend déclare `packageManager` npm@10.9.8) |
-| **JDK** | **25** (propriété `java.version` du `pom.xml`) |
-| **Maven** | Wrapper `apps/api/mvnw` / `mvnw.cmd` (pas d’installation globale obligatoire) |
-| **PostgreSQL** | Instance locale accessible ; le dépôt propose aussi `postgres:16-alpine` via Docker Compose |
-| **Git** | Pour cloner le dépôt |
-
-Système de développement vérifié en pratique : **Windows** (PowerShell). Les commandes Maven Wrapper et npm sont portables ; adaptez les séparateurs de chemin sous Unix (`./mvnw` au lieu de `mvnw.cmd`).
+| JDK | **25** |
+| Node.js | ≥ 24.15 |
+| PostgreSQL | **17** |
+| Maven | non requis : wrapper `backend/mvnw` |
 
 ---
 
-## 13. Installation et configuration
+## 14. Installation
 
-### 13.1 Cloner et installer les dépendances Node
-
-```bash
-git clone <url-du-depot>
-cd PIF
-npm install
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\installer.ps1    # base, configuration et paquets
 ```
 
-### 13.2 Base de données
+Le script crée la base `pif`, y charge `database/pif.dump` et écrit `backend/.env`. Détails et dépannage : [docs/GUIDE_INSTALLATION.md](docs/GUIDE_INSTALLATION.md).
 
-1. Créer une base PostgreSQL dédiée (ex. `PIF` ou `PIF_spring_test` pour l’API locale).
-2. Appliquer le schéma attendu (historique sous `tools/db-harness/prisma/migrations` — **référence SQL**, pas un runtime Prisma).
-3. **Ne jamais** laisser un script de test ou de parcours réinitialiser la base principale `PIF`. Les suites et journeys qui manipulent des données doivent cibler une base dont le nom se termine par `_test`.
+Pour une base vide, sans les données : `scripts/setup-database.ps1`, puis `npm install` ; Flyway crée les schémas au premier démarrage.
 
-Option Docker Compose (démarre Postgres + Mailpit ; noms/utilisateurs du compose peuvent différer de votre `DATABASE_URL` — alignez la configuration) :
-
-```bash
-docker compose up -d postgres
-```
-
-### 13.3 Configuration API
-
-```bash
-cd apps/api
-copy .env.example .env
-# sous Unix : cp .env.example .env
-```
-
-Renseigner au minimum `DATABASE_URL`, les secrets JWT / pepper / MFA, et `CORS_ORIGINS=http://localhost:4200`.
-
-### 13.4 Frontend
-
-En développement, l’URL API est définie dans `apps/web/src/environments/environment.ts` (`http://localhost:3002/api`). En production, `environment.production.ts` utilise le chemin relatif `/api`.
-
-Le fichier racine `.env` est un **modèle documentaire** : l’API charge `apps/api/.env`. Ne pas y placer de secrets réels commités.
+Ne publiez jamais `backend/.env` : il contient les secrets (JWT, poivres, clé MFA, clés des avis et du relevé bancaires, SMTP). Chaque secret doit faire au moins 32 caractères aléatoires, et la clé MFA 64 caractères hexadécimaux ; sinon le serveur refuse de démarrer. Pour les générer : `python -c "import secrets; print(secrets.token_urlsafe(48))"` (clé MFA : `secrets.token_hex(32)`).
 
 ---
 
-## 14. Variables d’environnement
+## 15. Démarrage
 
-Variables principales de `apps/api/.env.example` (valeurs d’exemple **non secrètes**) :
+```powershell
+npm run dev:api     # backend  → http://localhost:3002 (santé : /api/health, OpenAPI : /api/docs)
+npm run dev:web     # frontend → http://localhost:4201
+```
 
-| Variable | Rôle |
-| --- | --- |
-| `SPRING_API_PORT` | Port HTTP de l’API (défaut `3002`) |
-| `DATABASE_URL` | URL JDBC PostgreSQL (`postgresql://…`) |
-| `APP_FRONTEND_URL` | Origine du frontend (liens e-mail, etc.) |
-| `APP_API_URL` | URL publique de l’API |
-| `API_PREFIX` | Préfixe des routes (`api`) |
-| `CORS_ORIGINS` | Origines autorisées, séparées par des virgules |
-| `JWT_ACCESS_SECRET` | Secret JWT d’accès (≥ 32 caractères en production) |
-| `JWT_ACCESS_EXPIRES_IN` | Durée de vie du jeton d’accès (ex. `15m`) |
-| `JWT_ISSUER` / `JWT_AUDIENCE` | Émetteur / audience JWT |
-| `JWT_REFRESH_EXPIRES_IN` | Durée du refresh opaque (ex. `7d`) |
-| `AUTH_TOKEN_PEPPER` | Poivre pour hachage des jetons opaques |
-| `AUTH_IP_HASH_PEPPER` | Poivre pour hachage d’adresses IP |
-| `MFA_ENCRYPTION_KEY` | Clé AES-256-GCM (64 caractères hex) |
-| `AUTH_*` | Sessions, rate limit, verrouillage, cookies, rétention |
-| `MAIL_TRANSPORT` | `preview` (fichiers locaux) ou `smtp` |
-| `SMTP_*` / `EMAIL_FROM` | Paramètres SMTP si `MAIL_TRANSPORT=smtp` |
+Voix neuronale de Finboursa (optionnelle, carte NVIDIA conseillée) : `voice-service/start.ps1`. Le premier lancement installe l’environnement Python (plusieurs Go). Sans ce service, Finboursa utilise la voix du navigateur.
 
-**Ne publiez jamais** mots de passe, jetons, clés MFA ou secrets SMTP dans le README ou le dépôt.
+Hors production, un compte de démonstration est créé au démarrage (`test@gmail.com`, voir `DemoAccountInitializer`).
+
+Build : `npm run build` (backend puis frontend).
 
 ---
 
-## 15. Démarrage de l’application
-
-Depuis la racine du dépôt (Windows) :
-
-```bash
-# API Spring Boot
-npm run dev:api
-# équivalent : cd apps/api && .\mvnw.cmd spring-boot:run
-
-# Frontend Angular (port 4200)
-npm run dev:web
-# équivalent : npm start -w @mtrs/web
-```
-
-| Service | URL typique |
-| --- | --- |
-| Interface | http://localhost:4200 |
-| API | http://localhost:3002 |
-| Santé | http://localhost:3002/api/health |
-| OpenAPI / Swagger | http://localhost:3002/api/docs |
-
-Build de production :
-
-```bash
-npm run build:web
-npm run build:api
-```
-
-Hébergement statique Angular avec reverse-proxy `/api` (script frontend) :
-
-```bash
-npm run serve:host -w @mtrs/web
-```
-
----
-
-## 16. Tests et qualité
+## 16. Tests
 
 | Commande | Périmètre |
 | --- | --- |
-| `npm run test:web` | Tests unitaires Angular (Vitest via `ng test`) |
-| `npm run typecheck` | Vérification TypeScript (app + specs) |
-| `npm run lint` | ESLint Angular |
-| `npm run verify` | typecheck + lint + tests web |
-| `npm run test:api` | Tests Maven profil `database-tests` (`apps/api`) |
-| `npm run test:journey:auth` | Parcours Node authentification |
-| `npm run test:journey:trading` | Parcours trading |
-| `npm run test:journey:learning` | Parcours MarketQuest / FinStories |
-| `npm run test:journey:actuarial` | Parcours actuariel |
-| `node scripts/french-coverage-scan.mjs` | Audit heuristique du français UI |
-
-Les journeys et tests DB doivent utiliser une base `*_test`. **Interdiction** de pointer ces scripts vers la base principale `PIF` pour des opérations destructives.
-
-Les résultats chiffrés de suites (nombre de tests verts, couverture) évoluent ; ne les figez dans ce README qu’après exécution locale.
+| `npm run test:api` | Tests unitaires du backend (JUnit, sans base de données) |
+| `npm run test:web` | Tests unitaires Angular (Vitest) |
+| `npm run typecheck` | Vérification des types (application + specs) |
+| `npm run lint` | ESLint |
+| `npm run verify` | typecheck + lint + tous les tests |
 
 ---
 
 ## 17. Sécurité
 
-- **Authentification :** inscription avec vérification d’e-mail ; connexion par mot de passe (Argon2id) ; jeton d’accès JWT court ; refresh opaque en cookie HttpOnly.
-- **MFA :** TOTP + codes de récupération ; chiffrement du secret (AES-GCM) ; défi MFA à la connexion si activé. MFA administrateur recommandée / exigible selon politique.
+- **Authentification :** inscription avec vérification d’e-mail ; mot de passe Argon2id ; jeton d’accès JWT court ; refresh opaque en cookie HttpOnly.
+- **MFA :** TOTP + codes de récupération ; secret chiffré (AES-256-GCM).
 - **Sessions :** plafond configurable ; révocation depuis les paramètres.
-- **Rôles :** `INVESTOR`, `ADMIN` ; routes admin isolées.
-- **Protection :** rate limiting, verrouillage après échecs, poivre IP, audit (`audit_events`), CORS strict (origines listées).
-- **Données :** pas d’ordres réels ; montants en millimes ; journalisation corrélée.
-
-Décisions détaillées : `docs/identity-security-decisions.md`, `docs/migration/SECURITY_PARITY.md`.
+- **Rôles :** `INVESTOR`, `ADMIN` ; contrôle côté serveur sur chaque route d’administration.
+- **Protection :** limitation de débit, verrouillage après échecs, CSRF sur les routes à cookie, CORS strict, journal d’audit (`audit_events`).
+- **Données :** aucun ordre réel ; montants en millimes.
 
 ---
 
@@ -398,77 +328,19 @@ Décisions détaillées : `docs/identity-security-decisions.md`, `docs/migration
 
 ### Finance de marché (trading & MarketQuest)
 
-- Prix simulés à facteur unique + bruit idiosyncratique, régimes et sauts scriptés.
+- Prix simulés à facteur unique + bruit idiosyncratique, régimes et sauts scriptés ; rejeu des cotations historiques du terrain.
 - Exécution : bid/ask, profondeur, commissions, réservation de cash pour les achats au repos.
 - Valorisation : equity, poids, P&L latent/réalisé, concentration (HHI), VaR/ES historiques, scénarios de stress côté serveur.
-- **Limitations :** univers fictif ; pas de données live ; pas de conseil en investissement.
+- **Limitations :** pas de flux live ; pas de conseil en investissement.
 
 ### Actuariat non-vie
 
 - Fréquence / sévérité → perte agrégée → primes (pures, techniques, brutes) et ratios.
 - Monte Carlo seedé pour VaR / TVaR et validation des résultats analytiques.
-- Provisionnement déterministe (triangles) ; pas encore de mesure d’incertitude de réserve ni de capital économique réglementaire.
+- Provisionnement déterministe (triangles).
 - **Limitations :** hypothèses fictives ; usage pédagogique uniquement.
 
-Documents : `docs/architecture/financial-core.md`, `docs/actuarial/mathematical-models.md`, `docs/trading/MARKET_DATA_FOUNDATION.md`.
-
----
-
-## 19. État d’avancement
-
-### Opérationnel (code + API Spring + UI Angular)
-
-- Identité, MFA, sessions, administration de base
-- Marchés simulés, salle des marchés, portefeuilles
-- MarketQuest : **10 missions jouables**, évaluation, mentor à règles
-- Financial Time Machine (branches / comparaison)
-- FinStories (fil + lecteur)
-- Laboratoire actuariel : tarification, Monte Carlo, provisionnement
-- Documentation OpenAPI
-
-### Partiel / limité
-
-- Certaines chaînes dynamiques (provenance marché, ticket d’ordre, cartes actuarielles) peuvent encore exposer de l’anglais côté API
-- Pages **Analyse des risques** et **Backtesting** : UI / squelettes ; moteurs avancés incomplets au regard du cahier des charges
-- Quatre missions `CONFIGURED` : jouables, mais marquées calibration « en revue » pour la maîtrise
-
-### Prévu (cahier des charges / feuille de route)
-
-- Analyse technique / fondamentale enrichie
-- Backtesting de stratégies complet
-- Intelligence artificielle prédictive, agent de trading, sentiment
-- Stress testing bancaire (IA)
-- IA explicable (XAI)
-- Défis / concours / quiz étendus
-- Capital économique et ALM actuariel
-
----
-
-## 20. Perspectives
-
-Alignement avec `docs/requirements/PIF_Cahier_des_Charges_2026-2027.pdf` et `docs/requirements/REQUIREMENTS_TRACEABILITY_MATRIX.md` :
-
-1. Studio de risque portefeuille connecté de bout en bout  
-2. Backtesting et indicateurs techniques robustes  
-3. Modules IA / XAI / stress bancaire derrière les écrans d’aperçu actuels  
-4. Enrichissement admin et reporting pédagogique  
-5. Capital économique et ALM dans le laboratoire actuariel  
-
----
-
-## 21. Références
-
-| Document | Emplacement |
-| --- | --- |
-| Cahier des charges officiel | `docs/requirements/PIF_Cahier_des_Charges_2026-2027.pdf` |
-| Synthèse des exigences | `docs/requirements/REQUIREMENTS_SUMMARY.md` |
-| Matrice de traçabilité | `docs/requirements/REQUIREMENTS_TRACEABILITY_MATRIX.md` |
-| Architecture active | `docs/architecture/README.md` |
-| Trading | `docs/trading/README.md` |
-| Apprentissage | `docs/learning/README.md` |
-| Actuariat | `docs/actuarial/README.md` |
-| Design system UI | `docs/ui/DESIGN_SYSTEM.md` |
-| Statut des missions MarketQuest | `docs/migration/MARKETQUEST_MISSION_STATUS.md` |
+Cahier des charges : [docs/requirements/PIF_Cahier_des_Charges_2026-2027.pdf](docs/requirements/PIF_Cahier_des_Charges_2026-2027.pdf).
 
 ---
 

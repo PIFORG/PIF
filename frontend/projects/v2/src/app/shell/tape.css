@@ -1,0 +1,136 @@
+:host {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  height: 36px;
+  padding: 0 16px 0 24px;
+  font-size: 12px;
+}
+
+.label {
+  flex: none;
+  color: var(--k-text-3);
+  text-decoration: none;
+}
+
+a.label:hover {
+  color: var(--k-text);
+}
+
+.window {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 16px calc(100% - 16px), transparent);
+}
+
+.track {
+  display: flex;
+  width: max-content;
+  animation: slide linear infinite;
+}
+
+.track.still {
+  animation-play-state: paused;
+}
+
+/* No motion wanted: the line is scrolled by hand. */
+.window:has(.fixed) {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.track.fixed {
+  animation: none;
+}
+
+@keyframes slide {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+ul {
+  display: flex;
+  flex: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li a,
+li button {
+  display: flex;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 0;
+  background: none;
+  color: var(--k-text-2);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+li .name {
+  color: var(--k-text);
+}
+
+li a:hover,
+li button:hover {
+  color: var(--k-text);
+}
+
+li :focus-visible {
+  outline-offset: -2px;
+}
+
+:host > button {
+  flex: none;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--k-text-3);
+  cursor: pointer;
+}
+
+:host > button:hover {
+  color: var(--k-text);
+}
+
+.opened {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  right: 16px;
+  display: grid;
+  gap: 12px;
+  width: min(440px, calc(100% - 32px));
+  padding: 24px;
+  font-size: 14px;
+  box-shadow: var(--k-shadow);
+}
+
+.opened h2 {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+@media (max-width: 700px) {
+  :host {
+    padding: 0 12px;
+  }
+
+  .opened {
+    right: 12px;
+    width: calc(100% - 24px);
+  }
+}

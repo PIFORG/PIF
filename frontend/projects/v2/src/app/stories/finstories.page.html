@@ -1,0 +1,181 @@
+<div class="gallery" [attr.inert]="openIndex() !== null ? '' : null">
+  <header class="k-top">
+    <div class="k-who">
+      <span class="k-avatar" aria-hidden="true">{{ initials() }}</span>
+      <div class="k-account">
+        <h1>FinStories</h1>
+      </div>
+    </div>
+  </header>
+
+  @if (error(); as e) {
+    <p class="k-banner notice" data-tone="neg" role="alert">
+      <span>{{ e }}</span>
+      <button type="button" class="k-ghost" (click)="load()">Réessayer</button>
+    </p>
+  } @else if (stories(); as list) {
+    @if (list.length) {
+      <!-- One ring per story: it fills with what has been watched, and opens the story where it stopped. -->
+      <nav class="rings" aria-label="Reprendre une histoire">
+        @for (story of list; track story.slug; let index = $index) {
+          <button
+            type="button"
+            class="ring"
+            [attr.data-character]="story.character"
+            [attr.data-theme]="themeOf(story.slug)?.id ?? null"
+            [attr.data-status]="status(story)"
+            [style.--watched]="watched(story)"
+            [attr.aria-label]="story.title + ', ' + statusText[status(story)] + ' : ' + callToAction(story)"
+            (click)="open(index, $event.currentTarget)"
+          >
+            <span class="disc" aria-hidden="true"><img [src]="poster(story)" alt="" decoding="async" /></span>
+            <span class="faint" aria-hidden="true">{{ story.title }}</span>
+          </button>
+        }
+      </nav>
+    }
+    @for (story of list; track story.slug; let index = $index) {
+      @let episodes = episodesOf(story);
+      @let resumeAt = status(story) === 'IN_PROGRESS' ? resumeEpisode(story) : -1;
+      @let theme = themeOf(story.slug);
+      <section class="k-card story" [attr.data-character]="story.character" [attr.data-theme]="theme?.id ?? null" [attr.aria-labelledby]="'fs-' + story.slug">
+        <div class="head">
+          <div>
+            @if (theme) {
+              <p class="place">{{ theme.place }}</p>
+            }
+            <div class="titleRow">
+              <h2 [id]="'fs-' + story.slug">{{ story.title }}</h2>
+              <span class="chip" [attr.data-status]="status(story)">{{ statusText[status(story)] }}</span>
+            </div>
+            <p class="muted">{{ story.summary }}</p>
+            <p class="faint">
+              Avec {{ characterName[story.character] }} · {{ levelLabel[story.level] }} · {{ competencyLabel[story.competency] }} · {{ episodes.length }}
+              {{ episodes.length > 1 ? 'épisodes' : 'épisode' }} · {{ clock(videoDuration(story)) }}
+            </p>
+            <p class="faint">{{ sourceOf(story.slug) }}</p>
+            @if (notes(story); as note) {
+              <p class="note">{{ note }}</p>
+            }
+          </div>
+          <button type="button" class="k-cta play" [attr.aria-label]="callToAction(story) + ' : ' + story.title" (click)="open(index, $event.currentTarget)">
+            {{ callToAction(story) }}
+          </button>
+        </div>
+        <ol class="reels" [attr.aria-label]="'Épisodes de ' + story.title">
+          @for (ep of episodes; track ep.n; let i = $index) {
+            <li>
+              <button
+                type="button"
+                class="reel"
+                [attr.data-current]="i === resumeAt ? 'true' : null"
+                [attr.aria-label]="'Épisode ' + ep.n + ' sur ' + episodes.length + (ep.title ? ' : ' + ep.title : '') + (episodeWatched(story, i) >= 100 ? ', vu' : '')"
+                (click)="open(index, $event.currentTarget, i)"
+              >
+                <img [src]="ep.poster || story.media.posterUrl || ''" alt="" loading="lazy" decoding="async" />
+                <span class="gauge" aria-hidden="true"><span [style.width.%]="episodeWatched(story, i)"></span></span>
+                <span class="faint">Épisode {{ ep.n }}{{ episodeWatched(story, i) >= 100 ? ', vu' : '' }}</span>
+                @if (ep.title) {
+                  <span class="name">{{ ep.title }}</span>
+                }
+              </button>
+            </li>
+          }
+        </ol>
+      </section>
+    } @empty {
+      <p class="k-card k-empty">Aucune histoire pour le moment.</p>
+    }
+    @if (weakest(); as skill) {
+      <p class="faint priority">D'après vos missions, la compétence à travailler en premier : {{ competencyLabel[skill].toLowerCase() }}.</p>
+    }
+  } @else {
+    <p class="k-card k-empty" role="status">Chargement des histoires…</p>
+  }
+</div>
+
+@if (stories(); as list) {
+  @if (openStory(); as story) {
+    @let index = openIndex() ?? 0;
+    @let episodes = episodesOf(story);
+    <div
+      class="st-viewer"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-label]="'Histoire ' + (index + 1) + ' sur ' + list.length + ' : ' + story.title"
+      [attr.data-character]="story.character"
+      [attr.data-theme]="themeOf(story.slug)?.id ?? null"
+      [attr.data-info]="infoOpen() ? 'open' : null"
+      (keydown)="onViewerKey($event)"
+      (wheel)="onWheel($event)"
+    >
+      <div class="st-viewerBackdrop" aria-hidden="true" (click)="close()"></div>
+      <div class="st-viewerGlow" aria-hidden="true"></div>
+
+      <div class="st-viewerBar">
+        <button
+          type="button"
+          class="st-viewerTool st-viewerInfoToggle"
+          aria-controls="st-viewer-info"
+          [attr.aria-expanded]="infoOpen()"
+          [attr.aria-label]="infoOpen() ? 'Masquer les détails de l’histoire' : 'Afficher les détails de l’histoire'"
+          (click)="toggleInfo()"
+        >
+          <svg mtrIcon name="info" [size]="20" />
+        </button>
+        <button #closeButton type="button" class="st-viewerTool" aria-label="Fermer l’histoire" (click)="close()">
+          <svg mtrIcon name="close" [size]="20" />
+        </button>
+      </div>
+
+      <div class="st-viewerMain">
+        <div class="st-viewerStage" [attr.data-direction]="direction()">
+          @for (current of [story]; track current.slug) {
+            <div
+              mtr-story-video
+              class="st-viewerPlayer"
+              [summary]="current"
+              [active]="true"
+              [immersive]="true"
+              [autoplay]="!reducedMotion()"
+              [startEpisode]="startEpisode()"
+              [hasNext]="index < list.length - 1"
+              (next)="go(1)"
+              (swipe)="onSwipe($event)"
+              (finished)="onFinished()"
+              (progressSaved)="onProgress($event)"
+            ></div>
+          }
+          <mtr-story-social [slug]="story.slug" [character]="story.character" />
+        </div>
+
+        <aside id="st-viewer-info" class="st-viewerInfo" aria-label="Détails de l’histoire" [hidden]="!infoOpen()">
+          <p class="st-viewerKicker">{{ characterName[story.character] }} · {{ levelLabel[story.level] }}</p>
+          <h2>{{ story.title }}</h2>
+          <p class="st-viewerMeta">
+            {{ competencyLabel[story.competency] }} · {{ episodes.length }} {{ episodes.length > 1 ? 'épisodes' : 'épisode' }} ·
+            {{ clock(videoDuration(story)) }}{{ story.progress.completed ? ' · Vu' : '' }}
+          </p>
+          @if (story.relatedMissionSlug) {
+            <a [routerLink]="['/learn/missions', story.relatedMissionSlug]" class="k-pill" (click)="close()">Faire la mission liée</a>
+          }
+          <ul class="st-gestures">
+            <li><kbd>↑</kbd> <kbd>↓</kbd> ou glisser : Reel précédent / suivant</li>
+            <li><kbd>←</kbd> <kbd>→</kbd> ou toucher à gauche / à droite : épisode précédent / suivant</li>
+            <li><kbd>K</kbd> ou maintenir : pause · <kbd>M</kbd> : son</li>
+            <li><kbd>Échap</kbd> : fermer</li>
+          </ul>
+        </aside>
+      </div>
+
+      <div class="st-viewerNav">
+        <button type="button" class="st-viewerTool" aria-label="Reel précédent" [disabled]="!canStepBack()" (click)="step(-1)">
+          <svg mtrIcon name="arrow-up" [size]="18" />
+        </button>
+        <button type="button" class="st-viewerTool" aria-label="Reel suivant" [disabled]="!canStepOn()" (click)="step(1)">
+          <svg mtrIcon name="arrow-down" [size]="18" />
+        </button>
+      </div>
+    </div>
+  }
+}

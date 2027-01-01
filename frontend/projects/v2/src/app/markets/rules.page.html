@@ -1,0 +1,59 @@
+<header class="k-top">
+  <div class="k-who">
+    <span class="k-avatar" aria-hidden="true">{{ initials() }}</span>
+    <div class="k-account">
+      <h1>Règles des trois marchés</h1>
+    </div>
+  </div>
+</header>
+
+@if (error(); as e) {
+  <p class="k-banner notice" data-tone="neg" role="alert">
+    <span>{{ e }}</span>
+    <button type="button" class="k-ghost" (click)="load()">Réessayer</button>
+  </p>
+}
+
+<section class="k-card" aria-label="Règles">
+  <div class="k-tabs" role="group" aria-label="Marché affiché">
+    <button type="button" class="k-switch" [attr.aria-pressed]="only() === null" (click)="only.set(null)">Comparer les trois</button>
+    @for (p of places; track p.id) {
+      <button type="button" class="k-switch" [attr.aria-pressed]="only() === p.id" (click)="only.set(p.id)">{{ p.country }}</button>
+    }
+  </div>
+  @if (panel()) {
+    <ul class="tally">
+      @for (t of tally(); track t.status) {
+        <li><span class="k-tag" [attr.data-status]="t.status">{{ t.label }}</span> <span class="num">{{ t.count }}</span></li>
+      }
+    </ul>
+    <div class="wide rules" tabindex="0" role="region" aria-label="Tableau des règles">
+      <table [class.three]="only() === null">
+        <thead>
+          <tr>
+            <th scope="col">Règle</th>
+            @for (m of markets(); track m.id) {
+              <th scope="col">{{ m.name }} <span class="faint">{{ m.data }}</span></th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of rows(); track r.id) {
+            <tr>
+              <th scope="row">{{ r.topic }}</th>
+              @for (c of r.cells; track c.id) {
+                <td>
+                  <p>{{ c.rule }}</p>
+                  <p class="muted"><span class="k-tag" [attr.data-status]="c.status">{{ label[c.status] }}</span> {{ c.game }}</p>
+                  <p class="k-hint">Source : {{ c.source }}</p>
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else if (!error()) {
+    <p class="k-empty" role="status">Lecture des règles…</p>
+  }
+</section>

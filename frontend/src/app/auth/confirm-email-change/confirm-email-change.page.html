@@ -1,0 +1,26 @@
+<mtr-auth-layout
+  [title]="'Confirmez votre nouvel e-mail'"
+  lead="Votre ancienne adresse reste valable tant que vous n'avez pas confirmé."
+  [showFooter]="true"
+>
+  <mtr-form-error [message]="error()" />
+  <mtr-form-success [message]="success()" />
+  @if (success()) {
+    <a routerLink="/login" class="btn btn-primary" style="width: 100%">Continuer vers la connexion</a>
+  } @else {
+    <p>
+      {{
+        token()
+          ? 'Vous serez déconnecté sur tous les appareils après confirmation.'
+          : 'Cette page s\'ouvre avec le lien reçu par e-mail.'
+      }}
+    </p>
+    <button type="button" class="btn btn-primary" style="width: 100%" (click)="confirm()" [disabled]="busy() || !token()">
+      {{ busy() ? 'Confirmation…' : 'Confirmer le nouvel e-mail' }}
+    </button>
+  }
+
+  <ng-container ngProjectAs="[authFooter]">
+    <a routerLink="/login">Retour à la connexion</a>
+  </ng-container>
+</mtr-auth-layout>

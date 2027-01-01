@@ -1,0 +1,194 @@
+@if (portfolio(); as current) {
+  <form (submit)="onSubmit($event)" novalidate aria-label="Ticket d'ordre">
+    <div class="k-sides" role="group" aria-label="Sens">
+      @for (side of sides; track side) {
+        <button type="button" class="k-side" [attr.data-side]="side" [attr.aria-pressed]="draft().side === side" (click)="update({ side })">
+          {{ side === 'BUY' ? 'Achat' : 'Vente' }}
+        </button>
+      }
+    </div>
+
+    <div class="inputs">
+      <div class="group">
+        <label class="k-label" for="kt-symbol">Instrument</label>
+        <div class="k-field">
+          <select id="kt-symbol" (change)="update({ symbol: value($event) })" [attr.aria-invalid]="showErrors() && !!errors().symbol">
+            @if (!draft().symbol) {
+              <option value="">Choisir un instrument</option>
+            }
+            @for (i of instruments(); track i.symbol) {
+              <option [value]="i.symbol" [selected]="i.symbol === draft().symbol">{{ i.symbol | instrumentLabel: i.name }}@if (!(i.symbol | isIsin)) { · {{ i.name }} }</option>
+            }
+          </select>
+        </div>
+        @if (showErrors() && errors().symbol) {
+          <p class="k-error">{{ errors().symbol }}</p>
+        }
+      </div>
+
+      <div class="group">
+        <label class="k-label" for="kt-quantity">Quantité <span class="k-tag">Titres</span></label>
+        <div class="k-field">
+          <input
+            id="kt-quantity"
+            class="num"
+            inputmode="numeric"
+            autocomplete="off"
+            [value]="draft().quantity"
+            (input)="update({ quantity: value($event) })"
+            [attr.aria-invalid]="showErrors() && !!errors().quantity"
+            aria-describedby="kt-quantity-hint"
+          />
+        </div>
+        <p id="kt-quantity-hint" [class]="showErrors() && errors().quantity ? 'k-error' : 'k-hint'">
+          @if (showErrors() && errors().quantity) {
+            {{ errors().quantity }}
+          } @else if (draft().side === 'SELL') {
+            Vous détenez {{ units(held()) }}.
+          } @else {
+            Lot : {{ units(instrument()?.lotSize ?? 1) }} titre(s).
+          }
+        </p>
+        <div class="pills" role="group" aria-label="Quantités rapides">
+          @for (q of quick; track q) {
+            <button type="button" class="k-pill num" (click)="update({ quantity: '' + q })">{{ units(q) }}</button>
+          }
+        </div>
+      </div>
+
+      <div class="group">
+        <label class="k-label" for="kt-type">Type d'ordre</label>
+        <div class="k-field">
+          <select id="kt-type" (change)="update({ type: $any(value($event)) })">
+            @for (type of types(); track type) {
+              <option [value]="type" [selected]="draft().type === type">{{ type === 'MARKET' ? 'Au marché' : typeLabel[type] }}</option>
+            }
+          </select>
+        </div>
+        @if (isBond()) {
+          <p class="k-hint">BTA : prix plein coupon par titre (nominal 1 000 DT), coupon couru à J+2 inclus ; ordres au marché seulement.</p>
+        }
+        @if (showErrors() && errors().type) {
+          <p class="k-error" role="alert">{{ errors().type }}</p>
+        }
+      </div>
+
+      @if (draft().type !== 'MARKET') {
+        <div class="group">
+          <label class="k-label" for="kt-price">{{
+            draft().type === 'LIMIT' ? 'Cours limite' : draft().type === 'TAKE_PROFIT' ? 'Cours de prise de bénéfices' : 'Cours stop'
+          }}</label>
+          <div class="k-field" [attr.data-kind]="draft().type">
+            <input
+              id="kt-price"
+              class="num"
+              inputmode="decimal"
+              autocomplete="off"
+              [value]="draft().type === 'LIMIT' ? draft().limitPrice : draft().stopPrice"
+              (input)="update(draft().type === 'LIMIT' ? { limitPrice: value($event) } : { stopPrice: value($event) })"
+              [attr.aria-invalid]="showErrors() && !!priceError()"
+              aria-describedby="kt-price-hint"
+            />
+          </div>
+          <p id="kt-price-hint" [class]="showErrors() && priceError() ? 'k-error' : 'k-hint'">
+            @if (showErrors() && priceError()) {
+              {{ priceError() }}
+            } @else if (quote(); as q) {
+              Achat {{ price(q.bid) }} · Vente {{ price(q.ask) }}
+            } @else {
+              Aucune cotation disponible.
+            }
+          </p>
+        </div>
+      }
+    </div>
+
+    <dl class="k-lines">
+      <div>
+        <dt>{{ draft().side === 'BUY' ? 'Cash disponible' : 'Quantité détenue' }}</dt>
+        <dd class="num">{{ draft().side === 'BUY' ? dt(current.availableCash) : units(held()) }}</dd>
+      </div>
+      @if (review(); as r) {
+        <div>
+          <dt>{{ draft().side === 'BUY' ? (draft().type === 'LIMIT' ? 'Cours limite' : 'Cours vendeur') : 'Cours acheteur' }}</dt>
+          <dd class="num">{{ price(r.referencePrice) }}</dd>
+        </div>
+        <div>
+          <dt>{{ r.executesNow ? 'Exécuté maintenant' : 'Exécution immédiate' }}</dt>
+          <dd class="num">{{ r.executesNow ? units(r.fillableNow) : 'Non, il attend' }}</dd>
+        </div>
+        <div>
+          <dt>Frais estimés</dt>
+          <dd class="num">{{ dt(r.estimate.fee) }}</dd>
+        </div>
+        @if (r.estimate.transactionTax) {
+          <div>
+            <dt>{{ r.estimate.transactionTax > 0 ? 'dont taxe sur les transactions' : 'dont taxe remboursée' }} ({{ oneDecimal(r.estimate.transactionTaxPct ?? 0) }} %)</dt>
+            <dd class="num">{{ dt(r.estimate.transactionTax) }}</dd>
+          </div>
+        }
+        @if (r.estimate.secFee !== undefined) {
+          <div>
+            <dt>dont frais SEC ({{ r.estimate.secFeePerMillion }} $ par million)</dt>
+            <dd class="num">{{ dt(r.estimate.secFee) }}</dd>
+          </div>
+        }
+        <div>
+          <dt>Montant estimé</dt>
+          <dd class="num">{{ dt(r.estimate.notional) }}</dd>
+        </div>
+        <div class="total">
+          <dt>{{ draft().side === 'BUY' ? 'Coût total estimé' : 'Produit estimé' }}</dt>
+          <dd class="num">{{ dt(r.estimate.total) }}</dd>
+        </div>
+      } @else {
+        <div>
+          <dt>Frais et montant</dt>
+          <dd class="muted">après l'aperçu</dd>
+        </div>
+      }
+    </dl>
+
+    @if (review(); as r) {
+      <section class="review" [attr.data-tone]="r.rejection ? 'neg' : null" aria-live="polite" aria-label="Aperçu de l'ordre">
+        <h3>{{ r.rejection ? 'Cet ordre serait rejeté' : reviewTitle() }}</h3>
+        @if (r.rejection) {
+          <p>{{ r.rejection.message }} Modifiez l'ordre et relancez l'aperçu.</p>
+        }
+        @for (warning of r.warnings; track warning) {
+          <p class="warn">{{ warning }}</p>
+        }
+        <p class="k-hint">
+          Cotation {{ price(r.quote.bid) }} / {{ price(r.quote.ask) }}.
+          @if (quoteIsHistorical()) {
+            Clôture historique du {{ dateTime(r.quote.observationAsOf || r.quote.asOf) }} (pas un cours live).
+            {{ expired() ? 'Fenêtre de confirmation terminée : actualisez.' : 'Confirmation jusqu\'à ' + shortTime(r.quote.confirmUntil || r.quote.validUntil) + '.' }}
+          } @else {
+            À {{ shortTime(r.quote.asOf) }}@if (r.quote.dataKind === 'REPLAY') { · {{ r.quote.priceLabel }}}.
+            {{ expired() ? "Cotation expirée : la confirmation actualisera d'abord l'aperçu." : 'Valable jusqu\'à ' + shortTime(r.quote.validUntil) + '.' }}
+          }
+        </p>
+      </section>
+    }
+
+    @if (notice()) {
+      <p class="k-banner" data-tone="amber" role="status">{{ notice() }}</p>
+    }
+    @if (error()) {
+      <p class="k-banner" data-tone="neg" role="alert">{{ error() }}</p>
+    }
+
+    <div class="actions">
+      @if (confirmable()) {
+        <button type="submit" class="k-cta" [attr.data-side]="draft().side" [disabled]="busy() !== null">
+          {{ busy() === 'submit' ? "Passage de l'ordre…" : busy() === 'preview' ? 'Actualisation…' : expired() ? "Actualiser l'aperçu" : (draft().side === 'BUY' ? 'Acheter ' : 'Vendre ') + (draft().symbol | instrumentLabel) }}
+        </button>
+        <button type="button" class="k-ghost" [disabled]="busy() !== null" (click)="preview.set(null)">Modifier l'ordre</button>
+      } @else {
+        <button type="submit" class="k-cta" [attr.data-side]="draft().side" [disabled]="busy() !== null">{{ busy() === 'preview' ? 'Vérification…' : "Aperçu de l'ordre" }}</button>
+      }
+    </div>
+  </form>
+} @else {
+  <p class="k-empty">Créez un portefeuille pour négocier.</p>
+}

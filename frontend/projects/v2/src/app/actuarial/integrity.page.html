@@ -1,0 +1,178 @@
+<header class="k-top">
+  <div class="k-who">
+    <div class="k-account">
+      <h1>Risque de manipulation</h1>
+    </div>
+  </div>
+</header>
+<mtr-actuarial-nav />
+
+@if (error(); as e) {
+  <p class="k-banner notice" data-tone="neg" role="alert">{{ e }}</p>
+}
+
+@if (loading()) {
+  <p class="waiting" aria-live="polite">Chargement des événements…</p>
+} @else if (data(); as d) {
+  <div class="k-layout">
+    <div class="main">
+      <section class="k-card" aria-labelledby="mi-head" [class.old]="monitoring()">
+        <div class="k-tabs" role="group" aria-label="Événement">
+          @for (s of d.scenarios; track s.id) {
+            <button type="button" class="k-switch" [attr.aria-pressed]="monitor()?.id === s.id" (click)="choose(s.id)">{{ s.coin }}</button>
+          }
+        </div>
+        @if (monitor(); as m) {
+          <div class="head">
+            <div>
+              <h2 id="mi-head" class="muted">{{ m.coin }} contre bitcoin, le {{ date(m.tau) }}</h2>
+              @if (verdict(); as v) {
+                <p class="big" [class.down]="v.alert">{{ v.text }}</p>
+              }
+              @if (now(); as p) {
+                <p class="faint num">{{ when(p.hour) }} · cours {{ p.ret === null ? 'absent' : signedPercent(p.ret, 2) }} sur l'heure</p>
+              }
+            </div>
+            <dl class="returns">
+              <div><dt>Hausse maximale</dt><dd class="num up">{{ rate(m.maxGain, 0) }}</dd></div>
+              <div><dt>Perte 24 h après</dt><dd class="num down">{{ rate(m.lossRate24h) }}</dd></div>
+              <div><dt>Agitation habituelle, par heure</dt><dd class="num">{{ rate(m.estimation.returns.sd, 2) }}</dd></div>
+            <div><dt>Canaux qui l'ont annoncé</dt><dd class="num">{{ m.channels }}</dd></div>
+            </dl>
+          </div>
+          @if (!m.sufficient) {
+            <p class="k-banner notice" data-tone="amber">Pas assez d'historique : {{ m.estimation.returns.count }} heures sur {{ m.estimation.returns.required }} nécessaires. Rien n'est évalué.</p>
+          }
+          @if (chart(); as c) {
+            <div class="chart">
+              <p class="cap">Variation du cours, heure par heure <span class="faint">(échelle ± {{ rate(c.returnMax, 0) }})</span></p>
+              <div class="hours" role="img" [attr.aria-label]="'Cours de ' + m.coin + ' heure par heure autour du pump, et score d’anomalie'" (pointermove)="point($event)" (pointerdown)="point($event)">
+                @for (g of [{ h: c.returnHeight, stat: false }, { h: c.statHeight, stat: true }]; track g.stat) {
+                  @if (g.stat) {
+                    <p class="cap">Score d'anomalie et seuil d'alerte</p>
+                  }
+                  <svg [attr.viewBox]="'0 0 ' + c.width + ' ' + g.h" preserveAspectRatio="none" [style.height.px]="g.h">
+                    <clipPath [attr.id]="'mi-seen-' + g.stat"><rect x="0" y="0" [attr.width]="(c.width * reveal()) / 100" [attr.height]="g.h" /></clipPath>
+                    @for (b of c.bands; track $index) {
+                      <rect [attr.x]="b.x" y="0" [attr.width]="b.width" [attr.height]="g.h" [attr.class]="b.kind === 'ESTIMATION' ? 'band' : 'gap'" />
+                    }
+                    <line x1="0" [attr.x2]="c.width" [attr.y1]="g.stat ? c.thresholdY : c.zeroY" [attr.y2]="g.stat ? c.thresholdY : c.zeroY" [attr.class]="g.stat ? 'limit' : 'zero'" />
+                    <line [attr.x1]="c.pumpX" [attr.x2]="c.pumpX" y1="0" [attr.y2]="g.h" class="pump" />
+                    <path [attr.d]="g.stat ? c.statPath : c.returnPath" [attr.class]="g.stat ? 'stat' : 'ret'" [attr.clip-path]="'url(#mi-seen-' + g.stat + ')'" />
+                    @if (!g.stat) {
+                      @for (s of c.signals; track $index) {
+                        @if ((s.x / c.width) * 100 <= reveal() + 0.01) {
+                          <line [attr.x1]="s.x" [attr.x2]="s.x" [attr.y1]="s.series === 'VOLUME' ? 0 : s.y - 8" [attr.y2]="s.series === 'VOLUME' ? 12 : s.y + 8" [attr.class]="s.series === 'VOLUME' ? 'sigVolume' : 'sigReturn'" />
+                        }
+                      }
+                    }
+                  </svg>
+                }
+                <span class="cursor" [style.left.%]="reveal()" aria-hidden="true"></span>
+              </div>
+              <p class="ticks faint" aria-hidden="true">
+                @for (t of c.ticks; track t.x) {
+                  @if (t.major) {
+                    <span [style.left.%]="(t.x / c.width) * 100">{{ t.label === 'τ' ? 'pump' : t.label }}</span>
+                  }
+                }
+              </p>
+              <div class="row">
+                <button type="button" class="k-pill" (click)="play()">{{ playing() ? 'Pause' : 'Rejouer' }}</button>
+                <input class="grow" type="range" min="0" [max]="m.points.length - 1" step="1" aria-label="Heure regardée" [attr.aria-valuetext]="now() ? when(now()!.hour) : null" [value]="hour()" [style.--at.%]="reveal()" (input)="look(+$any($event.target).value)" />
+              </div>
+              <ul class="legend">
+                <li><i class="kBand"></i>Comportement habituel mesuré</li>
+                <li><i class="kGap"></i>Heure sans cours</li>
+                <li><i class="kReturn"></i>Alerte sur le cours</li>
+                <li><i class="kVolume"></i>Alerte sur le volume</li>
+              </ul>
+            </div>
+          }
+        } @else {
+          <p class="waiting">{{ monitoring() ? 'Calcul de la surveillance…' : 'Choisissez un événement.' }}</p>
+        }
+      </section>
+
+      <section class="k-card" aria-labelledby="mi-loss" [class.old]="busy()">
+        <div class="k-cardHead"><h2 id="mi-loss">Ce que perd celui qui achète trop tard</h2></div>
+        @if (result(); as r) {
+          @let o = r.outcome;
+          <p class="verdict">En {{ horizonLabel() }}, une perte de <strong class="num">{{ dt(o.expectedLoss) }}</strong> en moyenne, et de plus de <strong class="num">{{ dt(o.risk.valueAtRisk) }}</strong> une fois sur {{ o.risk.level === 0.99 ? 'cent' : 'vingt' }}.</p>
+          <div class="chart">
+            <mtr-histogram [from]="o.histogram.from" [binWidth]="o.histogram.binWidth" [values]="shares()" [markers]="marks()" [tailFrom]="o.risk.valueAtRisk" share="Part des tirages" [summary]="'Pertes simulées : ' + dt(o.expectedLoss) + ' en moyenne'" />
+          </div>
+          <dl class="metrics">
+            <div><dt>Probabilité de perdre au moins une fois</dt><dd class="value num">{{ chance(o.probabilityOfLoss, 1) }}</dd></div>
+            <div><dt>Capital indicatif</dt><dd class="value num">{{ dt(o.risk.economicCapital) }}</dd></div>
+            <div><dt>Perte moyenne, calcul exact</dt><dd class="value num">{{ dt(o.analyticExpectedLoss) }}</dd></div>
+            <div><dt>VaR, calcul exact</dt><dd class="value num">{{ dt(o.risk.exactValueAtRisk) }}</dd></div>
+          </dl>
+        } @else {
+          <p class="k-empty">{{ busy() ? 'Calcul des pertes…' : calibration() ? 'Réglez votre exposition.' : "Pas assez d'événements avant celui-ci pour mesurer les pertes." }}</p>
+        }
+        @if (calibration(); as cal) {
+          <p class="k-hint foot">Mesuré sur {{ cal.lossLaw.measured }} événements antérieurs : {{ share(cal.lossLaw.lossShare) }} ont fait perdre ceux qui achetaient dans les cinq premières minutes, {{ rate(cal.lossLaw.meanRate) }} en moyenne.</p>
+        }
+      </section>
+
+      <section class="k-card" aria-labelledby="mi-detect">
+        <div class="k-cardHead"><h2 id="mi-detect">La surveillance prévient-elle à temps ?</h2></div>
+        <div class="body">
+          @let det = d.detection;
+          <ul class="lineTable">
+            <li><span>Alerte dans les trois jours avant le pump</span><span class="bar" aria-hidden="true"><i class="cyan" [style.width.%]="(det.early / det.evaluable) * 100"></i></span><span class="num">{{ share(det.early / det.evaluable) }}</span></li>
+            <li><span>Fausse alerte, loin de tout pump</span><span class="bar" aria-hidden="true"><i [style.width.%]="(det.control / det.controlEvaluable) * 100"></i></span><span class="num">{{ share(det.control / det.controlEvaluable) }}</span></li>
+            <li><span>Alerte au plus tard à l'heure du pump</span><span class="bar" aria-hidden="true"><i class="cyan" [style.width.%]="(det.atPump / det.evaluable) * 100"></i></span><span class="num">{{ share(det.atPump / det.evaluable) }}</span></li>
+          </ul>
+          <p class="k-hint">Sur {{ det.evaluable }} pumps réels, de 2019 à 2022.</p>
+        </div>
+      </section>
+
+      <details class="k-card">
+        <summary>Méthode et sources</summary>
+        <div class="body">
+          <ul class="list">
+            <li>Le comportement habituel est mesuré sur les 30 jours qui précèdent, puis un score cumulé (CUSUM) additionne les écarts. Il donne l'alerte au-delà de {{ decimal(d.parameters.hReturns, 2) }}.</li>
+            @if (calibration(); as cal) {
+              <li>Coût d'un événement : loi {{ lawLabel(cal.lossLaw) }}, choisie parce qu'elle colle le mieux aux pertes mesurées. Nombre d'événements : loi de Poisson.</li>
+              <li>Repère de fréquence : {{ decimal(cal.referenceLambda, 2) }} par an et par monnaie. C'est une hypothèse, pas une probabilité universelle.</li>
+            }
+            <li>{{ d.conventions.var }}. {{ d.conventions.tvar }}.</li>
+            <li>Sources : journal Telegram de Hu et al. (SIGMOD 2023), {{ d.events }} pumps dont {{ d.withBars }} avec cours ; cours publics de Binance.</li>
+          </ul>
+        </div>
+      </details>
+    </div>
+
+    <aside class="column">
+      <section class="k-card stay" aria-labelledby="mi-form">
+        <div class="k-cardHead"><h2 id="mi-form">Votre exposition</h2></div>
+        <div class="fields">
+          <mtr-slider-field fieldId="mi-exposure" label="Montant exposé" unit="DT" [value]="shown(exposure)" [min]="100" [max]="1000000" log (changed)="exposure = number($event); later()" />
+          <mtr-slider-field fieldId="mi-horizon" label="Durée" unit="mois" [value]="shown(horizonMonths)" [min]="1" [max]="60" (changed)="horizonMonths = number($event); later()" />
+          @if (calibration(); as cal) {
+            <mtr-slider-field fieldId="mi-lambda" label="Pumps rencontrés par an" [value]="lambda === null ? decimalPlain(cal.referenceLambda) : shown(lambda)" [min]="0" [max]="12" [step]="0.05" [hint]="'Mesuré : ' + decimal(cal.referenceLambda, 2)" (changed)="lambda = number($event); later()" />
+          }
+          <div class="switches" role="group" aria-label="Niveau de confiance">
+            @for (l of [0.95, 0.99]; track l) {
+              <button type="button" class="k-switch" [attr.aria-pressed]="confidence === l" (click)="setConfidence(l); later()">Confiance {{ levelLabel(l) }}</button>
+            }
+          </div>
+          @if (!ready()) {
+            <p class="k-error">Une valeur est à corriger.</p>
+          }
+        </div>
+      </section>
+    </aside>
+  </div>
+} @else if (overview(); as o) {
+  @if (!o.loaded) {
+    <section class="k-card">
+      <div class="body">
+        <p>Les événements réels ne sont pas présents sur ce poste. Commande à lancer à la racine du projet :</p>
+        <p class="formula">{{ o.instruction }}</p>
+      </div>
+    </section>
+  }
+}

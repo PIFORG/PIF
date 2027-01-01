@@ -1,0 +1,203 @@
+<header class="k-top">
+  <div class="k-who">
+    <span class="k-avatar" aria-hidden="true">{{ initials() }}</span>
+    <div class="k-account">
+      <h1>{{ greeting() }}</h1>
+    </div>
+  </div>
+  <a routerLink="/trading/marche" class="k-pill go">Choisir un marché</a>
+</header>
+
+@if (error(); as e) {
+  <p class="k-banner notice" data-tone="neg" role="alert">
+    <span>{{ e }}</span>
+    <button type="button" class="k-ghost" (click)="loadAccounts()">Réessayer</button>
+  </p>
+}
+
+@if (portfolios(); as list) {
+  @if (list.length > 0) {
+    <div class="accounts" role="group" aria-label="Vos comptes">
+      @for (a of list; track a.id) {
+        <button type="button" class="account" [attr.aria-pressed]="a.id === activeId()" (click)="choose(a.id)">
+          <span class="who"><span class="name">{{ a.name }}</span> <span class="faint">{{ accountPlace(a) }}</span></span>
+          <strong class="num">{{ amountIn(a.equity, a.baseCurrency) }}</strong>
+          <span class="gain" title="Depuis l'ouverture du compte"><span class="num" [class.up]="a.profit > 0" [class.down]="a.profit < 0">{{ signedIn(a.profit, a.baseCurrency) }}</span><span class="sr-only"> depuis l'ouverture</span></span>
+        </button>
+      }
+    </div>
+  } @else {
+    <section class="k-card start" aria-labelledby="hm-start">
+      <h2 id="hm-start">Commencez par ouvrir un compte</h2>
+      <p class="muted">Un compte se rattache à un marché : la Tunisie en dinars, la France en euros ou les États-Unis en dollars. L'argent est virtuel, les séances sont vraies.</p>
+      <a routerLink="/portfolios" class="k-pill go">Ouvrir un compte</a>
+    </section>
+  }
+} @else if (!error()) {
+  <p class="k-card k-empty" role="status">Chargement de vos comptes…</p>
+}
+
+<div class="k-layout">
+  <div class="main">
+    @if (portfolio(); as p) {
+      <section class="k-card" aria-labelledby="hm-day">
+        @if (detailError(); as e) {
+          <p id="hm-day" class="k-empty" role="alert">{{ e }} <button type="button" class="k-ghost" (click)="loadDetail(p.id)">Réessayer</button></p>
+        } @else if (detail()) {
+          <div class="head">
+            <div>
+              @if (today(); as t) {
+                <h2 id="hm-day" class="muted">« {{ p.name }} » {{ t.opening ? "depuis son ouverture" : "aujourd'hui" }}</h2>
+                <p class="big num" [class.up]="t.amount > 0" [class.down]="t.amount < 0">{{ signed(t.amount) }}</p>
+                <p class="faint">
+                  @if (t.share !== null) {
+                    <span class="num">{{ pct(t.share, true) }}</span>
+                  }
+                </p>
+              } @else {
+                <h2 id="hm-day" class="muted">« {{ p.name }} »</h2>
+                <p class="big num">{{ money(p.equity) }}</p>
+              }
+            </div>
+            <dl class="returns">
+              <div>
+                <dt>Disponible pour acheter</dt>
+                <dd class="num">{{ money(p.availableCash) }}</dd>
+              </div>
+              <div>
+                <dt>Perte possible en une séance</dt>
+                @if (risk(); as r) {
+                  @if (idle()) {
+                    <dd>Aucune</dd>
+                  } @else if (r.value !== null) {
+                    <dd class="num">{{ money(r.value) }}</dd>
+                  } @else {
+                    <dd class="why">{{ r.unavailableReason }}</dd>
+                  }
+                }
+              </div>
+            </dl>
+          </div>
+          @if (chart(); as c) {
+            <div class="chart">
+              <h3 class="muted">Gain du compte, jour après jour</h3>
+              <figure mtr-line-chart [series]="c.series" [summary]="c.summary" [formatY]="wholeNumber" [xLabels]="c.ends" [pointLabels]="c.labels" [minSpan]="c.minSpan" [height]="200"></figure>
+            </div>
+          } @else {
+            <p class="k-empty">La courbe commence après la première fin de journée du compte.</p>
+          }
+          <p class="foot links"><a routerLink="/portfolios">Voir les positions</a> <a routerLink="/risk">Comprendre le risque</a> <a routerLink="/trading">Négocier</a></p>
+        } @else {
+          <p id="hm-day" class="k-empty" role="status">Lecture du compte…</p>
+        }
+      </section>
+    }
+
+    <section class="k-card" aria-labelledby="hm-markets">
+      <div class="k-cardHead"><h2 id="hm-markets">Les trois marchés en ce moment</h2></div>
+      @if (marketError(); as e) {
+        <p class="k-empty" role="alert">{{ e }} <button type="button" class="k-ghost" (click)="loadMarkets()">Réessayer</button></p>
+      } @else if (market()) {
+        <ul class="markets">
+          @for (m of markets(); track m.id) {
+            <li>
+              <div class="place">
+                <strong>{{ m.country }}</strong>
+                <span class="faint">{{ m.session ? 'Séance du ' + frDate(m.session) : 'Aucune séance' }}</span>
+                @if (m.closure) {
+                  <span class="k-tag shut">Fermé par l'opérateur</span>
+                }
+              </div>
+              <div class="breadth">
+                @if (m.up + m.flat + m.down > 0) {
+                  <div class="split" aria-hidden="true">
+                    @if (m.up > 0) { <span class="rise" [style.flex-grow]="m.up"></span> }
+                    @if (m.flat > 0) { <span class="still" [style.flex-grow]="m.flat"></span> }
+                    @if (m.down > 0) { <span class="fall" [style.flex-grow]="m.down"></span> }
+                  </div>
+                  <p class="num"><span class="up">{{ m.up }} en hausse</span> @if (m.flat > 0) { <span class="muted">{{ m.flat }} stable{{ m.flat > 1 ? 's' : '' }}</span> } <span class="down">{{ m.down }} en baisse</span></p>
+                } @else {
+                  <p class="faint">Pas encore de cours.</p>
+                }
+              </div>
+              <dl class="extremes">
+                @if (m.best; as b) {
+                  <div><dt title="{{ b.name }}">{{ b.name }}</dt><dd class="num up">{{ change(b.changePct!) }}</dd></div>
+                }
+                @if (m.worst; as w) {
+                  <div><dt title="{{ w.name }}">{{ w.name }}</dt><dd class="num down">{{ change(w.changePct!) }}</dd></div>
+                }
+              </dl>
+              @if (m.held; as a) {
+                <a class="open" routerLink="/trading" (click)="useAccountOn(a)" [attr.aria-label]="'Négocier ' + m.at">Négocier</a>
+              } @else if (portfolios()) {
+                <a class="open" routerLink="/portfolios" [queryParams]="{ compte: m.account }" [attr.aria-label]="'Ouvrir un compte ' + m.at">Ouvrir un compte</a>
+              }
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="k-empty" role="status">Lecture des marchés…</p>
+      }
+    </section>
+  </div>
+
+  <aside class="column">
+    @if (todos().length > 0) {
+      <section class="k-card" aria-labelledby="hm-todo">
+        <div class="k-cardHead"><h2 id="hm-todo">À faire pour votre profil</h2></div>
+        <ul class="todos">
+          @for (t of todos(); track t.title) {
+            <li>
+              <strong>{{ t.title }}</strong>
+              <a [routerLink]="t.href">{{ t.action }}</a>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    <section class="k-card" aria-labelledby="hm-learn">
+      <div class="k-cardHead"><h2 id="hm-learn">Votre parcours</h2></div>
+      @if (learning(); as l) {
+        <div class="learn">
+          <p><span class="num">{{ l.stats.missionsPassed }} mission{{ l.stats.missionsPassed > 1 ? 's' : '' }} réussie{{ l.stats.missionsPassed > 1 ? 's' : '' }} sur {{ l.stats.playableMissions }}</span></p>
+          <div class="track" aria-hidden="true"><span [style.width.%]="l.stats.playableMissions ? (l.stats.missionsPassed / l.stats.playableMissions) * 100 : 0"></span></div>
+          @if (mission(); as m) {
+            <div class="mission">
+              <strong>{{ m.title }}</strong>
+              <a [routerLink]="m.href" class="k-pill go">{{ m.action }}</a>
+            </div>
+          } @else {
+            <p class="muted">Aucune mission en attente. <a routerLink="/learn">Voir toutes les missions</a></p>
+          }
+        </div>
+      } @else if (learningError(); as e) {
+        <p class="k-empty" role="alert">{{ e }}</p>
+      } @else {
+        <p class="k-empty" role="status">Lecture de votre parcours…</p>
+      }
+    </section>
+
+    @if (watched().length > 0) {
+      <section class="k-card" aria-labelledby="hm-watch">
+        <div class="k-cardHead"><h2 id="hm-watch">Titres suivis</h2></div>
+        <ul class="watch">
+          @for (w of watched(); track w.instrument.symbol) {
+            <li>
+              @if (heldOn(w.instrument); as a) {
+                <a routerLink="/trading" [queryParams]="{ symbol: w.instrument.symbol }" (click)="useAccountOn(a)">{{ w.instrument.name }}</a>
+              } @else {
+                <span>{{ w.instrument.name }}</span>
+              }
+              <span class="num">{{ price(w.instrument.quote?.mid) }}</span>
+              @if (w.instrument.changePct !== null) {
+                <span class="num" [class.up]="w.instrument.changePct > 0" [class.down]="w.instrument.changePct < 0">{{ change(w.instrument.changePct) }}</span>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  </aside>
+</div>

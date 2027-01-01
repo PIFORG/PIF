@@ -1,51 +1,38 @@
-# Historical backtesting (v1)
+# Backtest
 
-Synchronous strategy replay on **fictional** daily closes from `SimulatedMarketProvider`. No job queue, no database writes, no Flyway changes.
+Rejoue une stratégie sur les vraies séances que le jeu a déjà montrées, avec les prix et les coûts du desk. Rien n'est
+écrit en base.
 
-## Endpoints
+## Routes (compte connecté)
 
-| Method | Path | Auth | Notes |
-| --- | --- | --- | --- |
-| `POST` | `/api/backtests/run` | Required | Body: strategy, symbols[], start, end, params, initialCash, feeBps, slippageBps. Returns equity curve, drawdown, metrics, trades, assumptions, FICTIONAL provenance. |
-| `GET` | `/api/market/instruments/{symbol}/indicators` | Same as market | Query: `range`, `kinds=SMA,EMA,RSI,MACD,BB`. Warm-up values are null. |
+| Méthode | Chemin | Rôle |
+| --- | --- | --- |
+| `GET` | `/api/backtests/strategies` | Les stratégies, et pour chaque marché les séances utilisables |
+| `POST` | `/api/backtests/run` | `strategy`, `symbols` (1 à 7, un seul marché), `start`, `end`, `params`, `initialCash` (1 000 à 1 000 000) |
 
-## Execution convention: NEXT_CLOSE
+La réponse donne la courbe, celle d'« acheter et conserver », les mesures des deux, les ordres, les frais et les hypothèses.
 
-After bar `t` closes, the strategy emits a target using only data through `t`. That target fills at the **close of bar `t+1`**. No same-bar fill, no look-ahead.
+## Stratégies
 
-## Strategies
+- `BUY_AND_HOLD` : parts égales, un seul achat.
+- `MA_CROSSOVER` : un seul titre, détenu tant que la moyenne courte dépasse la longue (`shortPeriod`, `longPeriod` ; 1 et 50
+  par défaut, première règle de Brock, Lakonishok et LeBaron 1992).
+- `PERIODIC_REBALANCE` : au moins deux titres, remis à parts égales toutes les `rebalanceEvery` séances (21 par défaut).
 
-- `BUY_AND_HOLD` - equal weight on selected symbols
-- `MA_CROSSOVER` - long first symbol when SMA(short) > SMA(long); else cash (`shortPeriod`, `longPeriod`)
-- `PERIODIC_REBALANCE` - equal weight every `rebalanceEvery` bars (default 21); hold between rebalances
+## Exécution
 
-## Costs and sizing
+- Décision après la clôture de la séance t, ordre à la clôture de t+1. La période s'arrête à la veille de la séance rejouée.
+- Prix : clôture × (1 ± κ√Q), le fixing de clôture du desk, avec κ = σ/√V sur les 21 séances précédentes.
+- Lots entiers, au plus le volume moyen V d'une séance ; le reste attend. Rien un jour où le titre n'a pas coté.
+- Frais de `TradingRules.FEE_SCHEDULES`, taxe française sur les achats, frais de la SEC sur les ventes.
+- Cours corrigés des divisions et actions gratuites ; dividendes versés à Tunis seulement, comme au desk.
 
-- Buy fill = mid * (1 + slippageBps/10000); sell fill = mid * (1 - slippageBps/10000)
-- Fee = notional * feeBps / 10000 (no minimum in v1)
-- Fractional shares allowed; no lot size or depth limits
+## Mesures
 
-## Annualization
-
-- Total return = endEquity / initialCash - 1
-- Annualized return = (1+R)^(365/nDays) - 1 where nDays is calendar span of the equity curve (min 1)
-- Volatility and Sharpe scale daily sample stats by sqrt(365)
-- Sharpe excess vs 0 risk-free unless `params.riskFreeAnnual` is set (daily RF = annual/365)
-- Single-symbol runs also report buy-and-hold benchmark return on the same close series
-
-## Known limitations
-
-- Daily bars only (provider daily closes); no intraday fills
-- MA crossover trades only `symbols[0]`
-- No dividends, borrowing, overnight financing, or persistence of runs
-- Prices are deterministic FICTIONAL series, not a real market
+- Par séance, puis × √252 ; taux sans risque nul, car le cash ne rapporte rien dans le jeu (`RiskAdjusted`).
+- Rendement annualisé, (1 + R)^(252/n) − 1, seulement à partir de 252 séances (normes GIPS).
+- Erreur type du Sharpe : Lo (2002).
 
 ## Tests
 
-```text
-cd apps/api
-set JAVA_HOME=..\..\.tools\jdk-25.0.5+8
-mvnw.cmd -q "-Dtest=TechnicalIndicatorsTest,BacktestEngineTest" test
-```
-
-Angular: `apps/web` `npx ng test` (includes `backtesting.page.spec.ts`).
+`BacktestEngineTest`, `BacktestServiceTest`, et `backtesting.page.spec.ts` dans les deux fronts.

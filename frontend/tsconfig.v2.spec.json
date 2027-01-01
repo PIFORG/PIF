@@ -1,0 +1,9 @@
+/* Unit tests of the new front (projects/v2). */
+{
+  "extends": "./tsconfig.v2.json",
+  "compilerOptions": {
+    "types": ["vitest/globals"]
+  },
+  "include": ["projects/v2/src/**/*.spec.ts", "src/styles/css.d.ts"],
+  "exclude": []
+}

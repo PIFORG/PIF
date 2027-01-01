@@ -1,0 +1,67 @@
+@if (status() !== 'unauthenticated') {
+  <p class="faint landWait" role="status">Un instant…</p>
+} @else {
+  <header class="entryTop">
+    <mtr-entry-brand />
+    <a class="k-pill" routerLink="/login">Se connecter</a>
+  </header>
+
+  <main class="land">
+    <section class="landHero" aria-labelledby="land-title">
+      <div class="landCopy">
+        <h1 id="land-title">Les marchés, sans le risque du réel.</h1>
+        <p class="muted">Un simulateur de salle des marchés : l'argent est virtuel, les cours viennent de séances réelles.</p>
+        <div class="landActions">
+          <a class="k-cta" routerLink="/register">Créer un compte</a>
+        </div>
+        <div class="landPlaces" role="group" aria-label="Les marchés">
+          @for (p of places; track p.id) {
+            <button type="button" class="k-switch" [attr.aria-pressed]="place().id === p.id" (click)="pick(p.id)">{{ p.country }}</button>
+          }
+        </div>
+        <p class="landPlace" role="status">
+          <strong>Compte en {{ place().currency }}</strong>
+          <span class="muted">Actions et {{ besides() }}.</span>
+        </p>
+      </div>
+      <div class="landGlobe">
+        @defer (on idle) {
+          <mtr-market-globe [places]="places" [busy]="turning()" (picked)="pick($event)" />
+        }
+      </div>
+    </section>
+
+    <section aria-labelledby="land-what">
+      <h2 id="land-what">Ce que vous pouvez y faire</h2>
+      <ul class="landPillars">
+        @for (p of pillars; track p.title) {
+          <li class="k-card">
+            <svg mtrIcon [name]="p.icon" [size]="20" />
+            <div>
+              <h3>{{ p.title }}</h3>
+              <p class="muted">{{ p.body }}</p>
+            </div>
+          </li>
+        }
+      </ul>
+      <h3 class="landNowTitle">Disponible maintenant</h3>
+      <ul class="landNow muted">
+        @for (item of liveNow; track item) {
+          <li>{{ item }}</li>
+        }
+      </ul>
+    </section>
+
+    <section aria-labelledby="land-how">
+      <h2 id="land-how">Pour commencer</h2>
+      <ol class="landSteps">
+        @for (s of steps; track s.title) {
+          <li>
+            <h3>{{ s.title }}</h3>
+            <p class="muted">{{ s.body }}</p>
+          </li>
+        }
+      </ol>
+    </section>
+  </main>
+}

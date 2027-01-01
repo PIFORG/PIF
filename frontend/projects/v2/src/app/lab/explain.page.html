@@ -1,0 +1,113 @@
+<header class="k-top">
+  <div class="k-who">
+    <div class="k-account">
+      <h1>Explicabilité</h1>
+    </div>
+  </div>
+  <div class="switches" role="group" aria-label="Marché">
+    @for (p of places; track p.id) {
+      <button type="button" class="k-switch" [attr.aria-pressed]="p.id === choice.market()" (click)="chooseMarket(p.id)">{{ p.country }}</button>
+    }
+  </div>
+</header>
+
+@if (error(); as e) {
+  <p class="k-banner notice" data-tone="neg" role="alert">{{ e }}</p>
+}
+
+@if (why(); as w) {
+  <div class="k-layout">
+    <div class="main">
+      <section class="k-card" aria-labelledby="xp-what">
+        <div class="head">
+          <div>
+            <h2 id="xp-what" class="muted">{{ moved() ? 'Et si ' + w.name + ' avait ce passé récent ?' : w.name + ', séance du ' + readable(w.gameDate) }}</h2>
+            <p class="big num" [class.up]="w.prediction > 0" [class.down]="w.prediction < 0" [class.busy]="busy()" aria-live="polite">{{ signed(w.prediction, 3) }}</p>
+          </div>
+          @if (moved()) {
+            <dl class="returns">
+              <div>
+                <dt>Vraie prévision</dt>
+                <dd class="num">{{ signed(w.actualPrediction, 3) }}</dd>
+              </div>
+              <div><button type="button" class="k-pill" (click)="reset()">Revenir aux vraies valeurs</button></div>
+            </dl>
+          }
+        </div>
+        <div class="sliders">
+          @for (s of sliders(); track s.feature; let i = $index) {
+            <div class="slider" [class.focus]="focus() === i">
+              <label [attr.for]="'xp-' + i">{{ label(s.feature) }}</label>
+              <output class="num" [class.cyan]="s.changed">{{ value(s.feature, s.value) }}</output>
+              <input [id]="'xp-' + i" type="range" [min]="s.min" [max]="s.max" [step]="s.step" [value]="s.value" [style.--at.%]="s.at" [attr.aria-valuetext]="value(s.feature, s.value)" (focus)="focus.set(i)" (input)="move(i, $any($event.target).value)" />
+            </div>
+          }
+        </div>
+      </section>
+
+      @if (curve(); as c) {
+        <section class="k-card" aria-labelledby="xp-curve">
+          <div class="k-cardHead"><h2 id="xp-curve">Si seul ce curseur bougeait : {{ c.name }}</h2></div>
+          @if (c.flat) {
+            <p class="waiting">Le modèle ne se sert pas de cette variable ici : sa réponse ne change pas.</p>
+          } @else {
+            <div class="chart">
+              <figure mtr-line-chart [series]="c.series" [summary]="'Prévision du modèle selon : ' + c.name" [formatY]="axis" [xLabels]="c.ends" [pointLabels]="c.points" [minSpan]="0.001" [height]="220"></figure>
+            </div>
+          }
+        </section>
+      }
+    </div>
+
+    <aside class="column">
+      <section class="k-card" aria-labelledby="xp-pick">
+        <div class="k-cardHead"><h2 id="xp-pick">À expliquer</h2></div>
+        <div class="body">
+          <div class="pair">
+            <label class="k-label" for="xp-share">Titre</label>
+            <span class="k-field">
+              <select id="xp-share" (change)="choice.share.set($any($event.target).value)">
+                @for (s of shares(); track s.symbol) { <option [value]="s.symbol" [selected]="s.symbol === picked()">{{ s.name }}</option> }
+              </select>
+            </span>
+          </div>
+          <div class="switches" role="group" aria-label="Modèle">
+            @for (m of models; track m.id) {
+              <button type="button" class="k-switch" [attr.aria-pressed]="m.id === choice.model()" (click)="choice.model.set(m.id)">{{ m.label }}</button>
+            }
+          </div>
+        </div>
+      </section>
+
+      <section class="k-card" aria-labelledby="xp-why">
+        <div class="k-cardHead"><h2 id="xp-why">Du titre moyen à cette prévision</h2></div>
+        <div class="body">
+          <mtr-share-reasons [why]="w" />
+        </div>
+      </section>
+
+      @if (card()) {
+        <section class="k-card" aria-labelledby="xp-global">
+          <div class="k-cardHead"><h2 id="xp-global">Sur quoi le modèle s'appuie</h2></div>
+          <div class="body">
+            <dl class="global">
+              @for (r of importance().rows; track r.feature) {
+                <div>
+                  <dt>{{ label(r.feature) }}</dt>
+                  <dd class="num">{{ points(r.importanceMean, 4) }}</dd>
+                  <mtr-gap-bar [value]="r.importanceMean" [low]="importance().low" [high]="importance().high" />
+                </div>
+              }
+            </dl>
+            @if (!importance().useful) {
+              <p class="k-hint">Aucune ne dépasse le bruit : le modèle n'a rien trouvé de solide.</p>
+            }
+          </div>
+        </section>
+      }
+      <a routerLink="/ai" class="k-pill go">Ce que valent ces prévisions</a>
+    </aside>
+  </div>
+} @else if (!error()) {
+  <section class="k-card"><p class="waiting" role="status">Lecture du modèle…</p></section>
+}
